@@ -14,7 +14,8 @@
 //      <video>/audio_meta.json        the narration's word times (`reelplanner narrate`); not read with --silent
 // Out: <video>/compositions/frames/NN-slug.html   the frame its storyboard's `- src:` names
 //      <video>/assets/diagram/kit.js, assets/vendor/gsap.min.js   the moves and gsap, copied
-//      <video>/assets/diagram/fonts/SpaceGrotesk.woff2   the heads' face (the render supplies Inter and JetBrains Mono)
+//      <video>/assets/diagram/fonts/*.woff2   the kit's three faces (Space Grotesk, Inter, JetBrains Mono): shipped with the
+//                                             video, since a face the render lacks falls back to Helvetica unseen
 //      <video>/.hyperframes/caption-skin.html     captions in the frames' type, when the video has no skin of its own
 //      <video>/.hyperframes/holds.json            each scene's tail or hold, read by `build`
 //
@@ -159,9 +160,11 @@ mkdirSync(join(dir, ".hyperframes"), { recursive: true });
 const holds = existsSync(holdsPath) ? JSON.parse(readFileSync(holdsPath, "utf8")) : {};
 for (const d of ["compositions/frames", "assets/diagram", "assets/vendor"]) mkdirSync(join(dir, d), { recursive: true });
 copyFileSync(join(KIT, "kit.js"), join(dir, "assets/diagram/kit.js"));
-// the heads' face: the render supplies Inter and JetBrains Mono itself, not Space Grotesk
+// the kit's faces go with the video: the render supplies none of them for sure, and a missing face falls back
+// to Helvetica without a word (narrower, so an overflow is not seen either)
+const FACES = ["SpaceGrotesk.woff2", "inter-latin-wght-normal.woff2", "jetbrains-mono-latin-wght-normal.woff2"];
 mkdirSync(join(dir, "assets/diagram/fonts"), { recursive: true });
-copyFileSync(join(KIT, "fonts", "SpaceGrotesk.woff2"), join(dir, "assets/diagram/fonts/SpaceGrotesk.woff2"));
+for (const f of FACES) copyFileSync(join(KIT, "fonts", f), join(dir, "assets/diagram/fonts", f));
 try { copyFileSync(depFile(...GSAP), join(dir, "assets/vendor/gsap.min.js")); } catch (e) { die(e.message); }
 // captions in the frames' type (Inter on a dark pill), not HyperFrames' default Roboto pill; a video's own skin is kept
 const skin = join(dir, ".hyperframes", "caption-skin.html");
@@ -170,6 +173,7 @@ const CSS = readFileSync(join(KIT, "kit.css"), "utf8").replace(/\/\*[\s\S]*?\*\/
 const TOK = [...Object.entries(T).map(([k, v]) => `--${k}:${v}`), ...A.map((a) => `--a-${a}:${COL[a]}`)].join(";");
 const WORLD = worldMarkup();
 let bad = 0;
+const layouts = {};   /* each scene's real layout, for the storyboard's `- layout:` that build's variety check counts */
 for (const f of files) {
   const id = f.replace(/\.html$/, ""), n = parseInt(f, 10);
   if (only.size && !only.has(n)) continue;
@@ -177,6 +181,9 @@ for (const f of files) {
   const start = JSON.parse((/<!--\s*start:\s*(\{[\s\S]*?\})\s*-->/.exec(src) || [0, "{}"])[1]);
   const tail = +((/<!--\s*tail:\s*([\d.]+)\s*-->/.exec(src) || [0, 0])[1]), hold = +((/<!--\s*hold:\s*([\d.]+)\s*-->/.exec(src) || [0, 0])[1]);
   const sm = /<script>([\s\S]*?)<\/script>/.exec(src); if (!sm) die(`${f}: no <script> with the scene's moves`);
+  /* what the scene shows: a title card, or the layout it starts in and the one it moves to */
+  const to = [...sm[1].matchAll(/K\.move\(\s*["'](\w+)["']/g)].map((m) => m[1]).filter((l) => l !== start.layout);
+  layouts[f] = /class="[^"]*\bdk-title\b/.test(src) ? "diagram title" : `diagram ${[start.layout || "row", ...new Set(to)].join(" to ")}`;
   const markup = fill(src.slice(0, sm.index).replace(/<!--[\s\S]*?-->/g, "").trim(), f);
   const voice = voices[n];
   let dur, code, note = "";
@@ -195,6 +202,8 @@ for (const f of files) {
 <!-- Written by \`reelplanner diagram\` from scenes/${f}: edit the scene, not this file. -->
 <style>
 @font-face { font-family: "Space Grotesk"; font-weight: 500 700; font-style: normal; src: url("assets/diagram/fonts/SpaceGrotesk.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 100 900; font-style: normal; src: url("assets/diagram/fonts/inter-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; font-style: normal; src: url("assets/diagram/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); }
 #root{${TOK}}
 ${CSS}
 </style>
@@ -222,6 +231,18 @@ ${code}
 if (!SILENT) {
   for (const k of Object.keys(holds)) if (/^\d+$/.test(k) && !files.some((f) => parseInt(f, 10) === +k)) delete holds[k];
   writeFileSync(holdsPath, JSON.stringify(holds, null, 1) + "\n");
+}
+// the storyboard says each frame's layout as the scene draws it, so build's variety check counts something real
+// (one stage for every scene would read as "every scene shares one layout")
+const sbPath = join(dir, "STORYBOARD.md");
+if (existsSync(sbPath)) {
+  const sb = readFileSync(sbPath, "utf8");
+  const out = sb.split(/(?=^## )/m).map((block) => {
+    const src = (/^- src:\s*compositions\/frames\/(\S+)\s*$/m.exec(block) || [])[1];
+    if (!src || !layouts[src]) return block;
+    return /^- layout:.*$/m.test(block) ? block.replace(/^- layout:.*$/m, `- layout: ${layouts[src]}`) : block.replace(/^(- src:.*)$/m, `$1\n- layout: ${layouts[src]}`);
+  }).join("");
+  if (out !== sb) { writeFileSync(sbPath, out); console.log("· STORYBOARD.md: each frame's layout, as its scene draws it"); }
 }
 for (const f of readdirSync(join(dir, "compositions", "frames"))) if (/^\d+-.+\.html$/.test(f) && !files.includes(f)) { unlinkSync(join(dir, "compositions", "frames", f)); console.log(`· removed compositions/frames/${f}: no scene of that name`); }
 if (bad) process.exit(1);

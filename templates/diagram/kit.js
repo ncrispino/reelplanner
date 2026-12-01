@@ -71,7 +71,10 @@
         else tl.fromTo(e, { opacity: 0, y: "+=18" }, { opacity: 1, y: "-=18", duration: 0.5, ease: "power2.out", immediateRender: false }, at);
       });
     };
-    K.hide = function (sel, t, d) { tl.to(qa(sel), { opacity: 0, duration: d || 0.4 }, t); };
+    /* eased at both ends: a large panel that starts fading at full speed reads as a jolt in the render */
+    K.hide = function (sel, t, d) { tl.to(qa(sel), { opacity: 0, duration: d || 0.4, ease: "sine.inOut" }, t); };
+    /* something sent: it slides by (dx, dy) from where it stands to what it is sent to (relative, so it never flies off the frame) */
+    K.send = function (sel, t, dx, dy, d) { tl.to(qa(sel), { x: dx, y: dy, scale: 0.85, duration: d || 1.0, ease: "power2.inOut" }, t); };
     K.dim = function (sel, t, to) { tl.to(qa(sel), { opacity: to == null ? 0.22 : to, duration: 0.5 }, t); };
     K.pulse = function (sel, t, n) { tl.to(qa(sel), { scale: 1.06, duration: 0.18, repeat: (n || 1) * 2 - 1, yoyo: true, ease: "sine.inOut" }, t); };
     /* exact words revealed line by line */
@@ -112,7 +115,9 @@
         .to(d, { x: h[0], y: h[1], duration: 0.7, ease: "back.out(1.4)" }, t + 0.55);
     };
     /* the slot's words change (a state from world.json) */
-    K.state = function (a, key, t) { tl.to(qa('[data-state^="' + a + ':"]'), { opacity: 0, duration: 0.25 }, t); tl.to(q('[data-state="' + a + ":" + key + '"]'), { opacity: 1, duration: 0.35 }, t + 0.25); };
+    /* two states of one slot at most every 0.6 s: closer, the old words are still fading while the new ones come, and both show */
+    var stateAt = {};
+    K.state = function (a, key, t) { t = Math.max(t, (stateAt[a] == null ? -9 : stateAt[a]) + 0.6); stateAt[a] = t; tl.to(qa('[data-state^="' + a + ':"]'), { opacity: 0, duration: 0.25 }, t); tl.to(q('[data-state="' + a + ":" + key + '"]'), { opacity: 1, duration: 0.35 }, t + 0.25); };
 
     /* who can deliver to whom: an arrow draws; its words; one lit for a moment; each in turn */
     function arrow(f, to) { return q('[data-arrow="' + f + ">" + to + '"]'); }
@@ -149,7 +154,7 @@
     };
     K.uncarry = function (to, t) { tl.to(q('[data-copy="' + to + '"]'), { opacity: 0, duration: 0.4 }, t); };
     /* the actor's own item goes into its own slot (once it can); and back out */
-    K.drop = function (a, t) { var f = pos(K.layout, a).slot; tl.to(el("item", a), { x: f[0] + 466, y: f[1] + 48, scale: 0.7, duration: 0.7, ease: "power2.inOut" }, t); tl.to(el("item", a).querySelector(".dk-itemlab"), { opacity: 0, duration: 0.3 }, t); };
+    K.drop = function (a, t) { var f = pos(K.layout, a).slot; tl.set(el("item", a), { zIndex: 6 }, t); tl.to(el("item", a), { x: f[0] + 466, y: f[1] + 48, scale: 0.7, duration: 0.7, ease: "power2.inOut" }, t); tl.to(el("item", a).querySelector(".dk-itemlab"), { opacity: 0, duration: 0.3 }, t); };
     K.undrop = function (a, t) { var h = pos(K.layout, a).item; tl.to(el("item", a), { x: h[0], y: h[1], scale: 1, duration: 0.6, ease: "power2.inOut" }, t); tl.to(el("item", a).querySelector(".dk-itemlab"), { opacity: 1, duration: 0.3 }, t + 0.5); };
 
     /* the camera: in on one actor, or back to the whole picture; the world scaled and moved; faded under something */

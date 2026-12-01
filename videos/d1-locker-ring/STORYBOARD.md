@@ -32,6 +32,7 @@ invisible; a scene that plays something out takes it back before it ends.
 - transition_in: cut
 - status: storyboard
 - src: compositions/frames/01-title.html
+- layout: diagram title
 - defines: round
 - type: hook
 - voiceover: "The locker ring: a puzzle about who can open what."
@@ -43,6 +44,7 @@ invisible; a scene that plays something out takes it back before it ends.
 - transition_in: cut
 - status: storyboard
 - src: compositions/frames/02-ring.html
+- layout: diagram row to ring
 - type: step
 - voiceover: "Ana, Ben and Cleo each carry a parcel to a locker in the hallway. But no courier's key opens their own locker. Only a neighbour's does: Ben's opens Ana's, Cleo's opens Ben's, and Ana's opens Cleo's."
 
@@ -53,6 +55,7 @@ invisible; a scene that plays something out takes it back before it ends.
 - transition_in: cut
 - status: storyboard
 - src: compositions/frames/03-ways.html
+- layout: diagram ring
 - defines: finish
 - type: step
 - voiceover: "There are two ways to finish. A neighbour delivers it, or the manager's master key opens any locker."
@@ -64,5 +67,6 @@ invisible; a scene that plays something out takes it back before it ends.
 - transition_in: cut
 - status: storyboard
 - src: compositions/frames/04-check.html
+- layout: diagram ring
 - type: resolved
 - voiceover: "Each night a check looks in every locker. So each courier finishes only through a neighbour, or the master key."
