@@ -111,7 +111,7 @@ function hint(e, what) {
   const st = e.status, model = what === "speech" ? s.model : s.timingsApi?.model, keyEnv = what === "speech" ? s.keyEnv : s.timingsApi?.keyEnv, base = what === "speech" ? s.base : s.timingsApi?.base;
   const modelFlag = what === "speech" ? "--model or narration.model" : "narration.timings_model";
   if (what === "speech" && s.tts === "kokoro" || what === "timings" && s.timings === "local") return `run \`${RP_COMMAND} setup --local-voice\` (it installs Kokoro and whisper, even when narration here is hosted), or \`${RP_COMMAND} setup --dry-run\` to see what is missing`;
-  if (st === 401 || st === 403) return `check ${keyEnv}: it is set but refused${KEY_PAGES[keyEnv] ? `; make a new one at ${KEY_PAGES[keyEnv]}` : ""}`;
+  if (st === 401 || st === 403) return `check ${keyEnv}: it is set but refused (expired, or wrong)${KEY_PAGES[keyEnv] ? `; make a new one at ${KEY_PAGES[keyEnv]}` : ""}`;
   if (st === 402) return "the account has no credit left: add some on the provider's site";
   if (st === 404) return `check the model "${model}" (${modelFlag}) and the base URL ${base}${what === "speech" ? " (--base-url or narration.base_url)" : ""}`;
   if (st === 400 || st === 422) return what === "speech" ? `check the voice "${s.voice}" (--voice or narration.voice) is one of ${model}'s, and the model (${modelFlag})` : `check that ${model} gives word timestamps (verbose_json, timestamp_granularities[]=word)`;
