@@ -93,7 +93,7 @@ try {
   // ── a refused key, an unknown model ──
   const BAD = "sk-or-wrong-key-123456";
   const r5 = await check(["--tts", "openrouter", "--model", "hexgrad/kokoro-82m", "--base-url", `${BASE}/openrouter/api/v1`], { OPENROUTER_API_KEY: BAD });
-  ok("a refused key (401): the status and the API's answer, what to change, exit 1", r5.code === 1 && /^✗ speech: openrouter hexgrad\/kokoro-82m \/audio\/speech refused the key in OPENROUTER_API_KEY \(HTTP 401: .*Invalid key: …/m.test(r5.out) && /→ check OPENROUTER_API_KEY: it is set but refused; make a new one at https:\/\/openrouter\.ai\/settings\/keys/.test(r5.out), r5.out);
+  ok("a refused key (401): the status and the API's answer, what to change, exit 1", r5.code === 1 && /^✗ speech: openrouter hexgrad\/kokoro-82m \/audio\/speech refused the key in OPENROUTER_API_KEY \(HTTP 401: .*Invalid key: …/m.test(r5.out) && /→ check OPENROUTER_API_KEY: it is set but refused \(expired, or wrong\); make a new one at https:\/\/openrouter\.ai\/settings\/keys/.test(r5.out), r5.out);
   ok("…and no key is printed, though the API's answer quoted it", noKeyIn(r5.out, [BAD]), r5.out);
   const r6 = await check(["--tts", "deepinfra", "--base-url", `${BASE}/deepinfra/v1`, "--model", "nobody/no-model"]);
   ok("a model the API does not have (404): says to check the model and the base URL", r6.code === 1 && /^✗ speech: deepinfra nobody\/no-model: HTTP 404/m.test(r6.out) && /→ check the model "nobody\/no-model" \(--model or narration\.model\) and the base URL/.test(r6.out), r6.out);

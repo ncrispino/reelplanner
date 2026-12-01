@@ -21,6 +21,8 @@
 // line says "it's.", and the captions want the line's words, punctuation and all, as local whisper gives them.
 
 import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { machineDirShown } from "./env.mjs";
 
 export class FatalApiError extends Error {}
 // an error that carries the API's HTTP status (`status`), when there was one
@@ -38,7 +40,7 @@ export async function fetchRetry(url, init, { label, keyEnv, retries = 4, retryM
       if (res.ok) return res;
       const body = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
       if (res.status === 401 || res.status === 403)
-        throw httpError(FatalApiError, `${label} refused the key${keyEnv ? ` in ${keyEnv}` : ""} (HTTP ${res.status}${body ? `: ${body}` : ""}) — check that it is right and has access to this model`, res.status);
+        throw httpError(FatalApiError, `${label} refused the key${keyEnv ? ` in ${keyEnv}` : ""} (HTTP ${res.status}${body ? `: ${body}` : ""}) — it may have expired, be wrong, or lack access to this model${keyEnv ? `: renew it where it is set (${join(machineDirShown(), ".env")} on this machine, or the environment)` : ""}`, res.status);
       why = `HTTP ${res.status}${body ? `: ${body}` : ""}`;
       if (res.status !== 429 && res.status < 500) throw httpError(Error, `${label}: ${why}`, res.status);
     } catch (e) {

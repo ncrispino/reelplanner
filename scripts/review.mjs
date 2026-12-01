@@ -54,7 +54,8 @@
 //                 packed again, and Send lands in the inbox of the repo you run it in. Each of its
 //                 videos' plan map is compared with the checkout's, and a difference is said: the
 //                 video was built from another version of the plan.
-//   --out         where to put the bundle (default: <tmp>/reelplanner-review/<owning repo key>)
+//   --out         where to put the bundle (default: ~/.reelplanner/review/<owning repo key>: not the OS temp folder,
+//                 which macOS clears of files unread for a few days, under a server that keeps running)
 //   --port        first port to try (default 8787; the next free one is used)
 //   --no-open     print the URL, don't launch a browser
 //   --workspace   browser, terminal-browser, or cmux; overrides review-setup's saved choice (default browser)
@@ -78,10 +79,10 @@
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync } from "node:fs";
 import { resolve, join, dirname, basename, extname, normalize, relative } from "node:path";
-import { tmpdir, hostname } from "node:os";
+import { hostname } from "node:os";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { ROOT, RP_LOCAL_COMMAND, repoRoot, rpInitialized, hasRp, realPath, rpDirOf } from "./lib/env.mjs";
+import { ROOT, RP_LOCAL_COMMAND, repoRoot, rpInitialized, hasRp, realPath, rpDirOf, machineDir } from "./lib/env.mjs";
 import { notify, waitingLine, readPlanMap, splitCommand } from "./lib/notify.mjs";
 import { unsandboxedNote } from "./lib/sandbox.mjs";
 import { harnessForCommand, activeSession } from "./lib/agents.mjs";
@@ -129,7 +130,7 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { 
 async function runningServer(r) {
   let s; try { s = JSON.parse(readFileSync(serverFile(r), "utf8")); } catch { return null; }
   if (!s?.pid || !alive(s.pid)) return null;
-  try { const res = await fetch(new URL("api/review", s.base), { signal: AbortSignal.timeout(15000) }); if (res.ok && (await res.json()).ok) return s; } catch {}
+  try { const res = await fetch(new URL("api/review", s.base), { signal: AbortSignal.timeout(15000) }); if (res.ok && (await res.json()).ok) return { ...s, gone: !!s.out && !existsSync(join(s.out, "index.html")) }; } catch {}
   return null;
 }
 if (args.includes("--stop")) {
@@ -293,7 +294,9 @@ if (args.includes("--detach")) {
   if (running && packedDir) { console.error(`✗ the review server already running (pid ${running.pid}) serves its own folder; a packed folder needs a server of its own: \`reelplanner review --stop\`, then this again (or run it without --detach)`); process.exit(1); }
   if (running) {
     // one server per repo: put these videos in the folder it serves, and point at them
+    // (a server whose page has gone, its folder cleared under it, gets these videos bundled back in)
     bundle(running.out);
+    if (running.gone) console.log(`· its page had gone (${shownPath(running.out)} was cleared under it): bundled again`);
     const url = pageUrl(running.base, running.out);
     console.log(`✓ review page: ${url}`);
     console.log(`  (the review server already running, pid ${running.pid}; \`reelplanner review --stop\` stops it)`);
@@ -328,7 +331,7 @@ if (args.includes("--detach")) {
 
 // The owning repo, not a video's usual basename (`video`), isolates each live server's files.
 // repoKey canonicalizes symlink spellings and distinguishes clones with the same folder name.
-const out = packedDir || resolve(flag("out", join(tmpdir(), "reelplanner-review", repoKey(REPO))));
+const out = packedDir || resolve(flag("out", join(machineDir(), "review", repoKey(REPO))));
 bundle(out);
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -542,7 +545,15 @@ const server = createServer((req, res) => {
   let file = join(out, path);
   if (!file.startsWith(out)) { res.writeHead(403).end(); return; }
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
-  if (!existsSync(file)) { res.writeHead(404).end("not found"); return; }
+  if (!existsSync(file)) {
+    // the page itself gone: say so and how to put it back, not a bare "not found"
+    if (!existsSync(join(out, "index.html"))) {
+      res.writeHead(404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" })
+        .end(`<!doctype html><meta charset="utf-8"><title>Review page gone</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:40em;margin:3em auto;padding:0 1em"><h1 style="font-size:1.3em">This review page's files are gone</h1><p>The server is running, but the folder it serves (<code>${shownPath(out).replace(/[<&>]/g, "")}</code>) no longer holds the page.</p><p>Put it back with <code>reelplanner review &lt;video-dir&gt; --detach</code>, then reload.</p></body>`);
+      return;
+    }
+    res.writeHead(404).end("not found"); return;
+  }
   // the top page says it is served here, so the player asks /api/review only when there is one (a
   // plain static server would answer that probe with a 404 in the console)
   // (a video's guide page too: its questions go to the waiting session the same way)
