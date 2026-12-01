@@ -67,6 +67,12 @@ else {
   ok(cli(paused, "--strict").code === 1, "--strict exits 1 past the bar");
   const js = JSON.parse(cli(paused, "--json").out);
   ok(js.passes === false && js.longest >= 4.5 && js.longest <= 5.2, `--json gives the numbers — longest ${js.longest}`);
+  // a large box that sits, jumps once at 5 s, and sits again: a jolt; --strict-jolts stops on it, not on a moving box
+  const jump = make("jump", "if(lt(t,5),40,360)", 60, 220, 220);
+  const jr = JSON.parse(cli(jump, "--json").out);
+  ok(jr.jolts.length >= 1 && jr.jolts.some(([t]) => t > 4.6 && t < 5.4), `one frame where the picture jumps is a jolt — ${JSON.stringify(jr.jolts)}`);
+  ok(cli(jump).code === 0 && cli(jump, "--strict-jolts").code === 1, "a jolt is listed, not judged; --strict-jolts exits 1 on it");
+  ok(cli(make("glide", "t*50", 80), "--strict-jolts").code === 0, "--strict-jolts passes a picture with no jolt");
   // the stage sits still above; only a box in the bottom sixth (the caption band) moves
   const band = cli(make("band", "mod(t*120,560)", 320, 80, 30));
   ok(/^△ stillness {2}100% still/m.test(band.out), `a change only in the caption band is not motion — ${band.out.split("\n")[0]}`);

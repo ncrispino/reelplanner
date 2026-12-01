@@ -9,12 +9,14 @@
 //
 // The bar: under 25% of the video in still stretches, and none over 3 s. A video one reviewer called "most things
 // not changing" measured 97% still with a 10.6 s stretch; redesigned so that every spoken phrase had a move, 13% and
-// 2.6 s. The number says how static a video is, never whether its motion means anything.
+// 2.6 s. The number says how static a video is, never whether its motion means anything: ambient motion (a float,
+// a breathing scale, a drifting background) passes it while the video shows nothing more, and is never the fix.
 //
 // Jolts are reported beside it: a single frame at which the whole picture jumps (ffmpeg's scene score over `jolt`,
 // with the frames either side scoring under a third of it). On a continuous stage a jolt is usually a mistake (a
 // transform reset at a scene cut, an element that starts somewhere else than where the last scene left it); a hard
-// cut to a new picture is one too, so jolts are listed, not judged.
+// cut to a new picture is one too, so jolts are listed, not judged (`--strict-jolts` fails on them, for a video
+// on one continuous stage).
 import { spawnSync } from "node:child_process";
 
 export const BAR = { share: 0.25, longest: 3.0 };
