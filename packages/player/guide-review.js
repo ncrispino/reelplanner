@@ -696,7 +696,7 @@ ${step ? `### Step ${step.n} — ${step.title}\n${clip(step.text, 5000)}` : "(no
     }
     // ── Finish review (light mode; page mode amends D-264 and D-276): a page with no video to review it in is the review. The bar at the bottom says
     // what is answered, takes Approve or Ask for changes and a note, and Send files it as the player's Send does
-    // (POST /api/review on the local review server; else the download and the command). A wrong quick check never
+    // (POST /api/review on the local review server; else the download, the whole row so the note goes too, and the command). A wrong quick check never
     // stops it (Q2). Approve takes the choices left unjudged as listed (D-221), never accepted
     let finish = null;
     mapReady.then(() => { if (planMap?.frameless && !EMBED) finish = finishBar(); });
@@ -730,7 +730,7 @@ ${step ? `### Step ${step.n} — ${step.title}\n${clip(step.text, 5000)}` : "(no
       }
       async function send() {
         const body = payload();
-        if (!served()) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(body.review, null, 2)], { type: "application/json" })); a.download = "annotations.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); status("Downloaded annotations.json: record it with the command below."); return; }
+        if (!served()) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(body, null, 2)], { type: "application/json" })); a.download = "annotations.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); status("Downloaded annotations.json: record it with the command below."); return; }
         status("Sending…");
         try {
           const r = await fetch(new URL("/api/review", location.origin), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });

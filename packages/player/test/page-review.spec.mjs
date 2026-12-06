@@ -8,10 +8,10 @@
 // usage: node packages/player/test/page-review.spec.mjs
 import { chromium } from "playwright-core";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { launchOpts, testPort, staticServer } from "../../../scripts/lib/env.mjs";
+import { launchOpts, testPort, staticServer, ROOT } from "../../../scripts/lib/env.mjs";
 import { bundlePage } from "../../../scripts/lib/page-bundle.mjs";
 import { until } from "./wait.mjs";
 
@@ -147,7 +147,8 @@ try {
   const sendAndRead = async (p) => {
     const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 10000 }), p.locator("[data-fsend]").click()]);
     const file = join(tmp, `dl-${Date.now()}.json`); await dl.saveAs(file);
-    return { name: dl.suggestedFilename(), review: JSON.parse(readFileSync(file, "utf8")), status: await p.locator(".rpn-finish .st").textContent() };
+    const row = JSON.parse(readFileSync(file, "utf8"));
+    return { name: dl.suggestedFilename(), row, review: row.review, status: await p.locator(".rpn-finish .st").textContent() };
   };
 
   // ── the plan page ──
@@ -173,7 +174,15 @@ try {
     const d = r.review.decisions?.find((x) => x.id === "q1");
     ok(r.name === "annotations.json" && r.review.reviewKind === "plan" && r.review.verdict === "approve" && r.review.from === "guide", "Send downloads annotations.json: a plan review, approved, from the page", JSON.stringify(r.review).slice(0, 600));
     ok(d?.option === "a" && d.recommended === true && d.planStep === 1, "the answer goes with it, marked as the recommended one", JSON.stringify(r.review.decisions));
+    ok(r.row.note === "ship it" && r.row.verdict === "approve" && r.row.planDir === ".reelplanner/plans/2026-12-06-rename-flag", "the file is the whole row, so your note goes with it", JSON.stringify({ ...r.row, review: undefined }));
     ok(/Downloaded annotations\.json/.test(r.status), `the bar says what happened — "${r.status}"`);
+    // the command the bar gives records the file as downloaded
+    const file = join(tmp, "annotations.json"); writeFileSync(file, JSON.stringify(r.row));
+    const env = { ...process.env, HOME: join(tmp, "home"), REELPLANNER_HOME: join(tmp, "home", ".reelplanner") };
+    let rec = ""; try { rec = execFileSync("node", [join(ROOT, "scripts", "reel.mjs"), "record", pd, file], { cwd: repo, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }); } catch (e) { rec = `failed: ${e.stdout}${e.stderr}`; }
+    const L = JSON.parse(readFileSync(join(rp, "decisions.json"), "utf8")).decisions;
+    const filed = readdirSync(join(pd, "reviews")).filter((x) => x.endsWith(".json")).map((x) => JSON.parse(readFileSync(join(pd, "reviews", x), "utf8")));
+    ok(L.length === 1 && L[0].questionId === "q1" && L[0].chosenId === "a" && filed.some((x) => x.note === "ship it"), "reel record takes the download: the answer in the ledger, your note with the review", rec + JSON.stringify(filed).slice(0, 400));
     await p.close();
   }
 
