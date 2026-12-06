@@ -20,6 +20,7 @@ import { snapshotsIn, attachThumbs } from "./lib/thumbs.mjs";
 import { guideParts } from "./lib/guide/model.mjs";
 import { nextSuggestions } from "./lib/explainer.mjs";
 import { framelessMap } from "./lib/light.mjs";
+import { isTour, tourMap, tourModel } from "./lib/tour.mjs";
 
 const dir = process.argv.slice(2).find((a) => !a.startsWith("--"));
 if (!dir) { console.error("usage: reelplanner plan-map <project-dir> [--thumbs]"); process.exit(1); }
@@ -36,6 +37,14 @@ if (process.argv.includes("--thumbs")) {
 // A plan reviewed on its page (light mode, lib/light.mjs): a plan folder with plan.md and no storyboard gets a map with
 // no frames, beside plan.md. It carries the open questions, walkthrough.md's quick checks and the calls the page asks
 // about, which is all `reel record` reads from a map.
+// A codebase tour (lib/tour.mjs): an explainer read on its page gets a map with no frames beside explain.md, which
+// Finish reads (Done, Explain more, Plan this) and `reel record` files its quick checks and findings from.
+if (!existsSync(join(dir, "STORYBOARD.md")) && isTour(dir)) {
+  const m = tourMap(dir, tourModel(dir));
+  writeFileSync(join(dir, "plan-map.json"), JSON.stringify(m, null, 2) + "\n");
+  console.log(`plan-map.json (a tour, read on its page): ${m.stops} stop(s), ${m.findings.length} finding(s), ${m.quizzes.length} quick check(s)`);
+  process.exit(0);
+}
 if (!existsSync(join(dir, "STORYBOARD.md")) && existsSync(join(dir, "plan.md"))) {
   const m = framelessMap(dir);
   writeFileSync(join(dir, "plan-map.json"), JSON.stringify(m, null, 2) + "\n");

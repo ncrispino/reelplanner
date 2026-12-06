@@ -58,7 +58,7 @@ import { guideTarget } from "./lib/guide/model.mjs";
 import { readWalkthrough } from "./lib/guide/built.mjs";
 import { choicesOf, choiceCounts } from "./lib/guide/reader.mjs";
 import { readSources, commitsSince, plannedFrom, endOf, END_WORDS } from "./lib/explainer.mjs";
-import { pagePlans, bundlePage, slugForPage } from "./lib/page-bundle.mjs";
+import { pagePlans, pageTours, bundlePage, slugForPage } from "./lib/page-bundle.mjs";
 import { reviewMode } from "./lib/light.mjs";
 const argv = process.argv.slice(2);
 const rpAt = Math.max(argv.indexOf("--reelplanner"), argv.indexOf("--reelplanning")); const RP = rpAt >= 0 ? resolve(argv[rpAt + 1]) : null;   // (--reelplanning: its old name)
@@ -333,6 +333,13 @@ if (RP) for (const d of pagePlans(RP)) {
   if (why) console.log(`△ ${basename(d)}: reviewed on its page, but ${why}; left off`);
   else { PAGES[d] = slug; console.log(`· ${slug}: reviewed on its page (no video), its guide and plan map`); }
 }
+// the codebase tours (lib/tour.mjs): explainers read on their page, packed the same way, <explainer>--explainer/
+const TOURS = {};
+if (RP) for (const d of pageTours(RP)) {
+  const slug = slugForPage(`${d}--explainer`, [...slugs, ...Object.values(PAGES), ...Object.values(TOURS)]), why = bundlePage(d, join(OUT, slug), { withRepo, pointFaces });
+  if (why) console.log(`△ ${basename(d)}: a tour, but ${why}; left off`);
+  else { TOURS[d] = slug; console.log(`· ${slug}: a tour, read on its page, its guide and map`); }
+}
 // ---- the library: what the page lists ----
 const titleOf = (slug) => readJson(join(where[slug], "plan-map.json"))?.title || null;
 const planTitle = (dir) => { try { return (readFileSync(join(dir, "plan.md"), "utf8").match(/^# (.+)$/m) || [])[1]?.trim() || null; } catch { return null; } };
@@ -381,12 +388,18 @@ const LIBRARY = {
     return { slug: s, name: basename(ed), title: titleOf(s) || src.title || basename(ed), date: src.created || basename(ed).slice(0, 10), at: src.commit ? String(src.commit).slice(0, 7) : null, since,
       seconds: readJson(join(where[s], "plan-map.json"))?.watchedSeconds ?? null, end: end ? END_WORDS[end] : null, reviewed: !!last, reviewedAt: last?.at || null,
       planned: RP ? plannedFrom(RP, basename(ed)) : [] };
-  }),
+  }).concat(Object.entries(TOURS).map(([ed, page]) => {
+    // a tour: no video, so no slug to play; its row opens its page
+    const src = readSources(ed) || {}, last = listReviews(ed).filter((r) => r.kind === "explainer").at(-1) || null, end = endOf(last?.review);
+    return { slug: null, page, tour: true, name: basename(ed), title: src.title || basename(ed), date: src.created || basename(ed).slice(0, 10), at: src.commit ? String(src.commit).slice(0, 7) : null,
+      since: commitsSince(RP ? dirname(RP) : dirname(dirname(dirname(ed))), src.commit), seconds: null, end: end ? END_WORDS[end] : null, reviewed: !!last, reviewedAt: last?.at || null, planned: RP ? plannedFrom(RP, basename(ed)) : [] };
+  })),
   other: slugs.filter((s) => s !== "system" && !/\.reelplann(?:er|ing)\/(?:plans|explainers)\//.test(where[s])).map((s) => ({ slug: s, title: titleOf(s) || s })),
 };
 // an explainer's Finish offers "explain the commits since" (explain-first step 3): the packed plan map says how many
 // have landed since the commit it explains, and the first few of them, so a hosted page can say so with no server
 for (const e of LIBRARY.explainers) {
+  if (!e.slug) continue;
   const p = join(OUT, e.slug, "plan-map.json"), m = readJson(p); if (!m?.explainer || !e.since) continue;
   const ed = dirname(where[e.slug].replace(/\/+$/, "")), repoDir = RP ? dirname(RP) : dirname(dirname(dirname(ed)));
   let subjects = []; try { subjects = execFileSync("git", ["-C", repoDir, "log", "--format=%s", "-n", "3", `${readSources(ed)?.commit}..HEAD`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean); } catch {}
@@ -453,6 +466,7 @@ for (const p of LIBRARY.plans) {
 }
 // an explainer needs you until it is reviewed, and again when Explain more rebuilt it after that review
 for (const e of LIBRARY.explainers) {
+  if (!e.slug) continue;   // a tour: its row says so itself (it has no video to open on)
   const m = readJson(join(where[e.slug], "plan-map.json")), total = m?.totalSeconds || 0;
   const what = "Nothing to decide. Watch it, comment or Ask about this where it is unclear, then Finish: Done, Explain more, or Plan this.";
   if (!e.reviewed) TO_REVIEW.push({ slug: e.slug, title: e.title, kind: "Explainer", sig: sigOf(m), what, time: mins(total) });
@@ -594,11 +608,12 @@ const LIBRARY_JS = `
   const vrow = (slug, name, title, date = "") => { const t = needs(slug);
     return \`<div class="prow"\${slug === project ? " data-here" : ""}><span class="pn" title="\${esc(title || name)}">\${esc(name)}</span><span class="pd">\${esc(date)}</span><span class="ps"\${t ? " data-need" : ""} title="\${esc(t ? t.what : "")}">\${t ? \`to review · \${esc(t.time)}\` : ""}</span><span class="seg">\${cell(slug, "Watch", title || name)}</span></div>\`; };
   // an explainer (explain-first step 2): its title, its date, the commit it explains and how many since, what came of it
-  const xrow = (e) => { const t = needs(e.slug), came = e.planned.length ? \`planned: \${e.planned.map((p) => p.replace(/^\\d{4}-\\d{2}-\\d{2}-/, "")).join(", ")}\` : e.end || "";
+  const xneeds = (e) => (e.tour ? (e.reviewed ? null : { what: "Read it, judge its findings, then Finish: Done, Explain more, or Plan this.", time: "on its page" }) : needs(e.slug));
+  const xrow = (e) => { const t = xneeds(e), came = e.planned.length ? \`planned: \${e.planned.map((p) => p.replace(/^\\d{4}-\\d{2}-\\d{2}-/, "")).join(", ")}\` : e.end || "";
     const r = Math.round(e.seconds || 0), len = r ? \`\${Math.floor(r / 60)}:\${String(r % 60).padStart(2, "0")}\` : "";
     const at = e.at ? \`explained at \${e.at}\${e.since != null ? \`, \${e.since} commit\${e.since === 1 ? "" : "s"} since\` : ""}\` : "";
-    return \`<div class="prow xrow"\${e.slug === project ? " data-here" : ""} data-explainer="\${esc(e.name)}"><span class="pn" title="\${esc(e.title)}"><span class="xk">Explainer</span> \${esc(e.title)}</span><span class="pd">\${esc(day(e.date))}</span><span class="ps"\${t ? " data-need" : ""} title="\${esc(t ? t.what : at)}">\${esc(t ? \`to review · \${t.time}\` : [len, at, came].filter(Boolean).join(" · "))}</span><span class="seg">\${cell(e.slug, "Watch", e.title)}</span></div>\`; };
-  const waitingX = LIBRARY.explainers.filter((e) => needs(e.slug)), restX = LIBRARY.explainers.filter((e) => !needs(e.slug));
+    return \`<div class="prow xrow"\${e.slug === project ? " data-here" : ""} data-explainer="\${esc(e.name)}"><span class="pn" title="\${esc(e.title)}"><span class="xk">Explainer</span> \${esc(e.title)}</span><span class="pd">\${esc(day(e.date))}</span><span class="ps"\${t ? " data-need" : ""} title="\${esc(t ? t.what : at)}">\${esc(t ? \`to review · \${t.time}\` : [len, at, came].filter(Boolean).join(" · "))}</span><span class="seg">\${e.tour ? \`<a href="\${esc(e.page)}/guide/index.html" title="A tour, read on its page: there is no video">Page</a>\` : cell(e.slug, "Watch", e.title)}</span></div>\`; };
+  const waitingX = LIBRARY.explainers.filter((e) => xneeds(e)), restX = LIBRARY.explainers.filter((e) => !xneeds(e));
   // first what needs you, then the recent plans, then the rest behind one "Earlier plans (N)"
   const RECENT = 5;
   const waitingPlans = LIBRARY.plans.filter((p) => waitingOf(p).length), restPlans = LIBRARY.plans.filter((p) => !waitingOf(p).length);
@@ -697,7 +712,7 @@ if (!page.includes("<reelplanner-guide")) { console.error("✗ the review page h
 // no video at all (every plan is reviewed on its page): the page is a short list of those pages, not a player with nothing in it
 if (!slugs.length) {
   const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const rows = LIBRARY.plans.filter((p) => p.page);
+  const rows = [...LIBRARY.plans.filter((p) => p.page), ...LIBRARY.explainers.filter((e) => e.tour).map((e) => ({ page: e.page, title: e.title, status: e.reviewed ? e.end || "reviewed" : "a tour to read" }))];
   page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="reelplanning-repo" content="${REPO_ID}"><title>Plans to review</title>
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:48px auto;padding:0 20px;color:#141413;background:#FAF9F5}h1{font-size:22px}li{margin:8px 0}.s{color:#5C5953;font-size:14px;margin-left:8px}@media (prefers-color-scheme:dark){body{color:#EEEAE1;background:#1D1C19}.s{color:#A29C90}}</style></head>
 <body><h1>Plans to review</h1><p>Each is reviewed on its page: read it, answer what it asks, then Finish review at the bottom.</p><ul>${rows.map((p) => `<li><a href="${esc(p.page)}/guide/index.html">${esc(p.title)}</a><span class="s">${esc(p.status)}</span></li>`).join("") || "<li>None yet.</li>"}</ul></body></html>\n`;

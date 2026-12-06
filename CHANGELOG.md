@@ -12,6 +12,16 @@
   - up to three quick checks from walkthrough.md's `## Quick checks`; a wrong answer never blocks Send;
   - `reel init --review page|video`; the system video is not kept current in page mode;
   - off the review server, Send downloads the whole review row, so the note goes with it.
+- **A codebase tour** (light mode, step 4): `explain --tour` makes an explainer read on its page, with no video, that
+  walks the files the system map names, at one commit, riskiest first:
+  - **What needs you:** the agent's findings (a silent fallback, a magic constant, …), each answered That's a bug or
+    That's intended; the answers stay in the review, and none becomes a rule unless you plan it;
+  - **The tour** in chapters of about ten: Needs your eyes (silent or costly by what the code does, not what a
+    comment says), Core logic (the most imported first), Glue (folded); each stop with what it does, who imports it,
+    its lines and Mark as read;
+  - **The pipelines**, stage by stage from the system map, each arrow labelled by what flowed in a saved run
+    (`runs/`, secrets masked), with **Risky stages only**; a stage that names no files is shown as a gap;
+  - Finish: Done, Explain more or Plan this. A new run of a pipeline is made only when asked, with an estimate first.
 
 ## 0.5.0 (2026-11-19)
 

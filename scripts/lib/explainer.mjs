@@ -409,9 +409,21 @@ export function explainerReviewMd({ id, review, name }) {
   if (end === "more") { const scenes = [...new Set([pick?.scene, ...cs.map((c) => c.scene)].filter((x) => x != null))].sort((a, b) => a - b);
     L.push("", `**For the next version:** ${[scenes.length ? `rebuild scene${scenes.length === 1 ? "" : "s"} ${scenes.join(", ")}` : "", qs.length ? `a scene for each question above` : "", pick && pick.scene == null ? `a scene for ${quote(nx.edited && next[0] ? next[0] : pick.text)}` : ""].filter(Boolean).join("; ") || "what you wrote above"}, keeping frame ids; fresh eyes again.`); }
   const missed = checks.filter((k) => k.correct === false);
-  if (checks.length) L.push("", "## Quick checks", "", `${checks.length - missed.length} of ${checks.length} answered as the video did${missed.length ? `; missed: ${missed.map((k) => String(k.id).toUpperCase()).join(", ")} (the scene before it may not have made it plain)` : ""}.`);
+  if (checks.length) L.push("", "## Quick checks", "", `${checks.length - missed.length} of ${checks.length} answered as the ${review?.findings ? "tour" : "video"} did${missed.length ? `; missed: ${missed.map((k) => String(k.id).toUpperCase()).join(", ")} (${review?.findings ? "the chapter it is on" : "the scene before it"} may not have made it plain)` : ""}.`);
+  // a codebase tour (lib/tour.mjs): what you said of each finding, and how much you read. They stay here: a finding
+  // becomes a rule only when you plan it (Plan this), never by being judged
+  const fs = findingsOf(review);
+  if (Array.isArray(review?.findings)) {
+    L.push("", "## Findings you judged", "");
+    if (!fs.length) L.push("_None judged._");
+    for (const f of fs) L.push(`- **${f.id}** ${f.verdict === "bug" ? "That's a bug" : "That's intended"}${f.note ? `: ${quote(f.note)}` : ""}`);
+    if (fs.some((f) => f.verdict === "bug")) L.push("", `The ones you called a bug are not in the decision log: Plan this, or \`reel new-plan <repo> <slug> --from .reelplanner/explainers/${name}\`, turns them into a plan.`);
+  }
+  if (Array.isArray(review?.read)) L.push("", `Stops read: ${review.read.length}.`);
   return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
 }
+/** A tour's findings as the review has them: [{ id, verdict: "bug" | "intended", note }] (the judged ones). */
+export const findingsOf = (review) => (Array.isArray(review?.findings) ? review.findings : []).filter((f) => f && ["bug", "intended"].includes(f.verdict)).map((f) => ({ id: String(f.id), verdict: f.verdict, note: String(f.note || "").trim() || null }));
 
 /** The words a plan quotes in its problem when it starts from an explainer (step 4): the review's, by scene. */
 export function planQuotes({ name, review, reviewId }) {
@@ -422,6 +434,7 @@ export function planQuotes({ name, review, reviewId }) {
   const nx = nextOf(review), pick = nx?.pick && (!nx.end || nx.end === "plan") ? nx.pick : null;
   if (pick) L.push(`- **Picked at Finish:** ${quote(pick.text)} (suggested from ${pick.why || "the video"})${nx.edited ? ", then put in your words:" : ""}`);
   for (const w of next) if (!(pick && !nx.edited && w === pick.text)) L.push(`- **What you want next:** ${quote(w)}`);
-  if (!cs.length && !qs.length && !next.length && !pick) L.push("- (nothing written in the review: the plan's problem is in your words from the conversation)");
+  for (const f of findingsOf(review).filter((x) => x.verdict === "bug")) L.push(`- **You called finding ${f.id} a bug**${f.note ? `: ${quote(f.note)}` : ""}`);
+  if (!cs.length && !qs.length && !next.length && !pick && !findingsOf(review).some((x) => x.verdict === "bug")) L.push("- (nothing written in the review: the plan's problem is in your words from the conversation)");
   return L.join("\n");
 }

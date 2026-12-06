@@ -24,6 +24,7 @@ import { revisedOf } from "./revised.mjs";
 import { pictureOf, prunePictures, stepPictures, themedPicture } from "./pictures.mjs";
 import { reviewMode, riskyGlobs, parseQuickChecks } from "../light.mjs";
 import { tierCategories, TIERS } from "./risk.mjs";
+import { tourModel, TOUR_TIERS } from "../tour.mjs";
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 const has = (p) => existsSync(p);
@@ -46,7 +47,9 @@ export function guideTarget(dir) {
     const built = name === "walkthrough-video";
     return { kind: built ? "walkthrough" : "plan-video", videoDir: d, planDir: up, outDir: join(d, "guide"), slug: `${basename(up)}${built ? "--walkthrough" : ""}`, own: built ? "built" : "plan" };
   }
-  if (has(join(d, "explain.md")) || has(join(d, "sources.json"))) return has(join(d, "video")) ? guideTarget(join(d, "video")) : { kind: "none", why: `${dir}: an explainer with no video/ yet, so no guide to build (\`reelplanner explain\` starts its video/)` };
+  // a codebase tour (lib/tour.mjs) has no video: its guide is the page it is read and reviewed on, beside explain.md
+  if (has(join(d, "sources.json")) && readSources(d)?.tour) return { kind: "explainer", videoDir: null, explainerDir: d, outDir: join(d, "guide"), slug: `${name}--explainer`, own: "explainer", frameless: true };
+  if (has(join(d, "explain.md")) || has(join(d, "sources.json"))) return has(join(d, "video")) ? guideTarget(join(d, "video")) : { kind: "none", why: `${dir}: an explainer with no video/ yet, so no guide to build (\`reelplanner explain\` starts its video/; \`--tour\` makes one read on its page)` };
   if (has(join(up, "sources.json"))) return explainer();
   if (planVideo(up)) return { kind: "plan-video", videoDir: d, planDir: up, outDir: join(d, "guide"), slug: basename(up), own: "plan" };
   return { kind: "none", why: `${dir}: not a plan folder, a plan's video/ or walkthrough-video/, or an explainer's video/ (no plan.md or sources.json here or beside it): give one of those` };
@@ -461,7 +464,7 @@ const FILES_SAID = /\b(\d+|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|nin
 async function explainerModel(t, { repo, scenes, gaps, made, outside }) {
   const pinned = readSources(t.explainerDir) || { sources: [] };
   const explain = has(join(t.explainerDir, "explain.md")) ? readFileSync(join(t.explainerDir, "explain.md"), "utf8") : "";
-  const sb = has(join(t.videoDir, "STORYBOARD.md")) ? storyboardFrames(readFileSync(join(t.videoDir, "STORYBOARD.md"), "utf8")) : [];
+  const sb = t.videoDir && has(join(t.videoDir, "STORYBOARD.md")) ? storyboardFrames(readFileSync(join(t.videoDir, "STORYBOARD.md"), "utf8")) : [];
   // the lines each scene quotes (`- source: <id>[:<from>-<to>]`), to mark them in their source
   const quoted = {};
   for (const f of sb) for (const ref of String(f.meta.source || "").split(/\s*[,;]\s+|\s+·\s+/).map((x) => x.replace(/`/g, "").trim()).filter(Boolean)) {
@@ -489,7 +492,15 @@ async function explainerModel(t, { repo, scenes, gaps, made, outside }) {
   made.push("The sources: `sources.json`, each read as it was pinned (a repo file at its commit), secrets, email addresses and home paths masked.");
   const data = { v: 1, kind: "explainer", title: pinned.title || scenes?.title || basename(t.explainerDir), question: pinned.question || null, created: pinned.created || null, commit: pinned.commit || null,
     explain, own: "explainer", side: "plan", slug: t.slug, videos: { explainer: scenes && { slug: t.slug, title: scenes.title, dir: relative(repo, t.videoDir), total: scenes.total, scenes: scenes.frames.map(({ narration, file, ...f }) => f) } },
-    sources, gaps, made, reader: { ...explainerReader(explain, pinned), words: wordsOf(t.videoDir) } };
+    sources, gaps, made, reader: { ...explainerReader(explain, pinned), words: t.videoDir ? wordsOf(t.videoDir) : [] } };
+  // a codebase tour: its stops in tiers and chapters, its findings, its pipelines; read and reviewed on this page
+  if (pinned.tour) {
+    const tour = tourModel(t.explainerDir, { repo });
+    for (const g of tour.gaps) gaps.push(g);
+    made.push(`The tour: ${tour.counts.stops} stops from .reelplanner/system.json's components, read at \`${String(tour.commit).slice(0, 7)}\`, in tiers by the same rule as the Built side (lib/guide/risk.mjs); ${tour.findings.length} finding(s) and ${tour.quiz.length} quick check(s) from explain.md; ${tour.pipelines.length} pipeline(s), ${tour.counts.runs} saved trace(s) from runs/, secrets masked.`);
+    data.tour = { ...tour, tiers: TOUR_TIERS };
+    data.review = { mode: "page", page: true, tiers: TOUR_TIERS, notInPlan: null, quiz: tour.quiz.map(({ id, question, chapter, options, answer, explain }) => ({ id, question, category: chapter, chapter, options, answer, explain })) };
+  }
   return { data, target: t, repo, parts: partsOf(data) };
 }
 // the glossary's plain meanings, for the words the page uses (the page marks each where it first appears)
@@ -530,6 +541,7 @@ function slimBuilt(B, { cats = [], runs = [], calls = null, texts = false } = {}
 export function partsOf(G) {
   const P = [];
   if (G.kind === "explainer") {
+    if (G.tour) return P;   // a tour is one page: it has no video to open a part from
     P.push({ name: "sources", title: "The sources", kind: "overview", planStep: null, data: { ...G, sources: G.sources.map((s) => ({ ...s, files: undefined, entries: undefined, table: undefined, text: undefined })) } });
     for (const s of G.sources.filter((x) => x.part)) P.push({ name: s.part, title: s.id, kind: "source", planStep: null, data: { ...G, sources: G.sources.map((x) => (x === s ? x : { ...x, files: undefined, entries: undefined, table: undefined, text: undefined })) } });
     return P;

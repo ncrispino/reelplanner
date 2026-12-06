@@ -62,7 +62,7 @@ export function riskyGlobs(rp, { config } = {}) {
  * → [{ id: "k1", n, question, category, options: [{ id: "a", label, text }], answer: "a", explain }]. A check with fewer
  * than two options or no answer naming one of them is left out, with its reason in `skipped`.
  */
-export function parseQuickChecks(md) {
+export function parseQuickChecks(md, { max = 3 } = {}) {
   const text = String(md || "").replace(/\r\n/g, "\n"), m = /^## Quick checks[^\n]*$/m.exec(text);
   const out = [], skipped = [];
   if (!m) return Object.assign(out, { skipped });
@@ -78,12 +78,14 @@ export function parseQuickChecks(md) {
       if (answer && line.trim()) explain = `${explain} ${line.trim()}`.trim();
     }
     const n = +h[1], category = (/\(category\s+`?([a-z0-9][a-z0-9-]*)`?\)/i.exec(h[3]) || [])[1] || null;
+    // a tour's checks name their chapter instead: "(chapter 2)" (lib/tour.mjs keeps three a chapter)
+    const chapter = (/\(chapter\s+`?(?:ch)?(\d+)`?\)/i.exec(h[3]) || [])[1];
     if (options.length < 2) { skipped.push(`check ${n}: fewer than two options`); continue; }
     if (!answer || !options.some((o) => o.id === answer)) { skipped.push(`check ${n}: no "Answer: <letter>" naming one of its options`); continue; }
-    out.push({ id: `k${out.length + 1}`, n, question: h[2].trim(), category, options: options.slice(0, 4), answer, explain });
+    out.push({ id: `k${out.length + 1}`, n, question: h[2].trim(), category, ...(chapter ? { chapter: `ch${chapter}` } : {}), options: options.slice(0, 4), answer, explain });
   }
   // three at most: the page asks a few, the build's quick checks are not an exam
-  if (out.length > 3) { skipped.push(`${out.length - 3} check(s) past the third`); out.length = 3; }
+  if (out.length > max) { skipped.push(`${out.length - max} check(s) past the ${max === 3 ? "third" : `${max}th`}`); out.length = max; }
   return Object.assign(out, { skipped });
 }
 

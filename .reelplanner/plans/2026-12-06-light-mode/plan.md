@@ -92,6 +92,40 @@ logic, Glue; Accept or Flag on the agent's choices; up to three quick checks.
 NEEDS YOUR EYES 2 · Not in the plan · The help text (costly if wrong: calls a model or an API)
 ```
 
+### Step 4 — A codebase tour, and its pipelines traced
+
+`reelplanner explain --tour` makes an explainer read on its page, with no video, that walks the files the system
+map's components name, at one commit, riskiest first, by the same rule as step 3; and traces each pipeline in the
+system map stage by stage. Its findings are answered That's a bug or That's intended, and stay in the review: none
+becomes a rule unless you plan it (settled before this step, the light-mode doc's Q5).
+
+#### Cases
+
+| Case | Input | What happens | Example |
+|---|---|---|---|
+| A model call in a stop | `c.messages.create(...)` in `src/agent.py` | tier 1, "costly if wrong" | chapter 1, Needs your eyes |
+| "retry" only in a comment or a doc | `# we used to retry here` | not tier 1: the code is read, not the prose | core logic, or glue for a doc |
+| A finding | `1. **Silent fallback** \`src/cache.py:3-4\`: …` | its file is tier 1; the page asks bug or intended | the lines are marked |
+| A step with components | `{ "say": "The agent answers", "components": ["agent-loop"] }` | traced to its files | stage 1 |
+| A step that is only words | `"the scorer grades the answers"` | matched to the component it names, and says so | stage 2 |
+| A step with neither | `"Someone looks at the chart"` | a gap the page shows | stage 3 |
+| A saved run | `runs/eval-<when>.json` | each arrow says what flowed (`answer × 50`), each stage its sample; secrets masked | |
+| No system map | `explain --tour` | refused, saying so | |
+| A run that would cost | no log of the pipeline | the agent asks first, with an estimate | nothing runs by itself |
+
+#### Interface
+
+`scripts/lib/tour.mjs` `tourModel`, `tourMap`, `pipelinesOf`, `readRuns`, `readFindings`; `scripts/explain.mjs`
+`--tour`; the guide's tour sections (`templates/guide/guide.js`); Finish's Done, Explain more and Plan this on the page
+(`packages/player/guide-review.js`); `explainerReviewMd`'s findings (`scripts/lib/explainer.mjs`).
+
+#### Example
+
+```
+WHAT NEEDS YOU · 3 findings · THE TOUR 8 stops in 3 chapters, 1 of 8 read
+The eval: the agent answers ─ answer × 50 → the scorer grades ─ score × 1 → someone looks at the chart (no files)
+```
+
 ## Decisions in force
 
 - **D-313** Remote reviews go as far as the local loop and portable exports: still so. A page review is sent the same
@@ -155,8 +189,10 @@ I recommend A: nothing it checks depends on the video.
 
 - guide (templates/guide/), the review page (packages/player/guide-review.js, scripts/bundle-player.mjs,
   scripts/review.mjs), the record (scripts/reel.mjs, scripts/lib/reviews.mjs), the plan map (scripts/plan-map.mjs)
+- the explainer (scripts/explain.mjs, scripts/lib/explainer.mjs) and the tour (scripts/lib/tour.mjs), step 4
 
 ## How it is judged
 
 `scripts/test/light.spec.mjs` passes, and a page-mode plan in a scratch repo is answered on its page and recorded
-with `reel record`.
+with `reel record` (`packages/player/test/page-review.spec.mjs`). For step 4, `scripts/test/tour.spec.mjs` and
+`packages/player/test/tour-page.spec.mjs` pass, and a tour of this repo reads riskiest first with its gaps said.
