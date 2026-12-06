@@ -58,7 +58,7 @@ const SCRIPT = ["version", "package", "case-study", "numerals", "hyperframes-ski
 // reach with the guide open (every comment, a way to each, Marks on or off, the last review after a rebuild), and every
 // kind of question still a stop when the page goes seconds between ticks (stall).
 const PLAYER = ["answer-on-frame", "size", "band", "access", "stop", "details", "handoff", "revisit", "controls", "changes", "local-review",
-  "marks", "finish", "rounds", "review-keys", "unclear", "group", "list", "parts-copy", "own-answer", "sound", "quiz", "decisions", "player", "frame-room", "ask", "explainer-finish", "guide-under", "guide-notes", "working", "record-reach", "stall"].map(P);
+  "marks", "finish", "rounds", "review-keys", "unclear", "group", "list", "parts-copy", "own-answer", "sound", "quiz", "decisions", "player", "frame-room", "ask", "explainer-finish", "guide-under", "guide-notes", "working", "record-reach", "stall", "page-review"].map(P);
 const FAST = ["answer-on-frame", "size", "band", "access", "controls", "quiz", "decisions", "player", "frame-room", "ask", "guide-under", "guide-notes", "record-reach", "stall"].map(P);
 // run on its own, over a built bundle (`npm run bundle:check`)
 const APART = [P("bundle")];
