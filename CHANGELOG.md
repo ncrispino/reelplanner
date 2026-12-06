@@ -10,7 +10,8 @@
   - once built, the Built side riskiest first: **Needs your eyes** (silent or costly if wrong, each reason named),
     **Not in the plan**, **Planned logic** and **Glue**; Accept or Flag on the agent's choices;
   - up to three quick checks from walkthrough.md's `## Quick checks`; a wrong answer never blocks Send;
-  - `reel init --review page|video`; the system video is not kept current in page mode.
+  - `reel init --review page|video`; the system video is not kept current in page mode;
+  - off the review server, Send downloads the whole review row, so the note goes with it.
 
 ## 0.5.0 (2026-11-19)
 
