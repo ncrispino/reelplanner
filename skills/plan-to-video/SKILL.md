@@ -36,6 +36,10 @@ Three levels; the person chooses, and can move up at any time:
 
 A level-3 repo can still skip one plan's walkthrough (**Skipping the walkthrough video**).
 
+**Review mode**, apart from the level, from the walkthrough level up: `video` (the default) or `page`, where the
+plan and what was built are reviewed on the guide's own page and no video is made (**Light: the page**). Take it
+from their words: "no video", "just the page" or "light" is page.
+
 **Depth**, apart from the level: how deep a video's checks go, `depth: low | medium | high` in its BRIEF.md's front
 matter (#34). Take it from their words: "quick", "rough", "a first look" or "low depth" is low; "thorough",
 "polished" or "high depth" is high; anything else, medium. Write it before the storyboard. A brief with none reads
@@ -165,6 +169,47 @@ and the questions still open. Nothing else from this skill applies: no `reel ini
 
 To move to the full loop later: `$RP reel init <repo> …`, then `$RP reel new-plan <repo> <slug> --plan
 <file>` (**A new plan**).
+
+## Light: the page
+
+A plan reviewed on its page, with no video: the guide is the review (in page mode it is the page, not under a video, amending D-264). For the walkthrough level and up, once
+`reel init` has run. `$RP reel init <repo> --review page` sets it for the repo (`review.mode` in
+`.reelplanner/config.json`; on a set-up repo it changes only that); a plan's own `**Review:** page` or
+`**Review:** video` line, before its first step, wins over it.
+
+1. **Plan** as **A new plan** says, but skip **Build a video**: no storyboard, script, narration, frames or fresh
+   eyes. The plan's open questions are answered on the page, each with its options and "in my own words".
+2. **Open it:** `$RP review <plan-dir> --detach`. The page shows the plan's guide with **Finish review** at the
+   bottom: Approve or Ask for changes, a note, and Send, which reaches the waiting session as a video's Send does.
+   `--wait` and `reel record` work the same (an answer goes into the guide's own review, as there is no player: D-276 in page
+   mode).
+3. **Implement** as **Implement, check, walk through, fix** says, writing walkthrough.md with its `## Calls` and,
+   optionally, a `## Quick checks` section (below); then skip the walkthrough video. Open the same page again: its
+   Built side is now the review, riskiest first.
+   - **Needs your eyes:** a kind of change where a mistake would be silent (prompts, agent environments, data, eval,
+     metrics) or costly (model or API calls, job launches, retry loops, checkpoint and resume, deletes or writes
+     outside the repo), a call tagged `deviation` or `hard-to-undo`, or a file an open code-check finding names.
+     Each says which half and why; the paths in `review.risky` (config.json) are only where to look first. Above
+     them, **Not in the plan**: the files no category or Interface names, and the findings still open.
+   - **Planned logic**, its diff folded past 40 changed lines; **Glue** (tests, docs, config, generated files, the
+     record), folded to a line each.
+   - The choices worth a look take Accept or Flag on their cards, the rest Flag; Approve lists the rest, never
+     accepts them.
+4. **The system video** is skipped in page mode (D-003 does not apply): `reel status` says it is behind but not kept current.
+
+**Quick checks** in walkthrough.md, at most three, each about one category:
+
+```
+## Quick checks
+
+1. **Which flag does `build` read first?** (category flag)
+   - **A · `--to`.** The new name.
+   - **B · `--out`.** The old one.
+   Answer: A. `--out` only warns now.
+```
+
+A wrong answer never blocks Send (Q2): it marks the category "read again" and goes back as something to say more
+plainly next time.
 
 ## A new plan
 

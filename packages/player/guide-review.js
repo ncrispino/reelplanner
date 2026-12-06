@@ -124,7 +124,14 @@
 .rpn-list .foot button{height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--ink,#141413);background:var(--ink,#141413);color:var(--paper,#FAF9F5);font:500 13px/1 var(--sans,system-ui,sans-serif);cursor:pointer}
 .rpn-list .foot p{margin:8px 0 0;font-size:12.5px;color:var(--ink-3,#5C5953)}
 .rpn-list .foot code{display:block;margin-top:4px;padding:6px 8px;border-radius:4px;background:var(--ink-06,rgba(20,20,19,.06));font:12px/1.5 var(--mono,ui-monospace,monospace);color:var(--ink,#141413);overflow-wrap:anywhere;user-select:all}
-@media (prefers-reduced-motion:reduce){.rpn-box.in{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.rpn-box.in{animation:none}}
+.rpn-finish{margin:48px 0 24px;padding:20px;border:1px solid var(--ink-20,rgba(20,20,19,.2));border-radius:8px;font-family:var(--sans,system-ui,sans-serif)}
+.rpn-finish h2{margin:0 0 6px}.rpn-finish .tl{margin:0 0 12px;color:var(--ink-2,#3D3B37)}
+.rpn-finish .vs{display:flex;gap:8px;flex-wrap:wrap}.rpn-finish .vs button{height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--ink-20,rgba(20,20,19,.2));background:none;color:inherit;font:500 14px/1 inherit;cursor:pointer}
+.rpn-finish .vs button[aria-checked="true"]{border-color:var(--ink,#141413);background:var(--ink,#141413);color:var(--paper,#FAF9F5)}
+.rpn-finish .nt{display:block;margin:12px 0;font-size:13px;color:var(--ink-3,#5C5953)}.rpn-finish textarea{display:block;width:100%;margin-top:4px;font:15px/1.4 inherit;padding:6px 8px;border-radius:4px;border:1px solid var(--ink-20,rgba(20,20,19,.2));background:none;color:inherit}
+.rpn-finish .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.rpn-finish .send{height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--ink,#141413);background:var(--ink,#141413);color:var(--paper,#FAF9F5);font:500 14px/1 inherit;cursor:pointer}.rpn-finish .send[disabled]{opacity:.45;cursor:default}
+.rpn-finish .st{font-size:13px;color:var(--ink-2,#3D3B37)}.rpn-finish .fine{font-size:12.5px;color:var(--ink-3,#5C5953)}.rpn-finish code{display:block;margin-top:4px;padding:6px 8px;border-radius:4px;background:var(--ink-06,rgba(20,20,19,.06));overflow-wrap:anywhere;user-select:all}`;
 
   function init({ slug, src, map = "../plan-map.json", root = document.body, partOf = {}, frames = false } = {}) {
     const params = new URLSearchParams(location.search);
@@ -662,11 +669,14 @@ ${step ? `### Step ${step.n} — ${step.title}\n${clip(step.text, 5000)}` : "(no
         + `<ol>${[...all.map(item), ...qs.map((q) => `<li><span class="go" aria-disabled="true">asked${q.detail ? ` · ${esc(q.detail.title || q.detail.name)}` : q.frame ? ` · scene ${q.frame.index}` : ""}</span><span class="c">${esc(q.question)}</span>${q.answer ? `<span class="qt">${esc(q.answer.slice(0, 200))}</span>` : ""}</li>`)].join("") || "<li>Nothing yet.</li>"}</ol>`
         + (EMBED ? "" : `<div class="foot"><button type="button" data-export>Export your review</button><p>Downloads annotations.json, as the review page's Finish does. Then, at the repo's root:</p><code>${RP_COMMAND} reel record ${esc(dir)} ~/Downloads/annotations.json</code></div>`);
     }
-    function exportReview() {
+    function exportReview({ download = true } = {}) {
       const out = { version: 1, src, project: planMap?.project || null, exportedAt: new Date().toISOString(), from: "guide",
         watch: { firstPlayAt: null, maxTimeReached: 0, durationSeconds: planMap?.totalSeconds || null, completion: null, moments: [], details: [] },
-        decisions: Object.entries(read(DK, {}) || {}).map(([id, v]) => ({ id, ...v })), quizzes: [], autonomy: [],
+        ...(planMap?.frameless ? { reviewKind: planMap.review || "plan" } : {}),
+        decisions: Object.entries(read(DK, {}) || {}).map(([id, v]) => ({ id, ...v })), quizzes: Object.entries(read(`${KEY}:quizzes`, {}) || {}).map(([id, v]) => ({ id, ...v })),
+        autonomy: Object.entries(read(`${KEY}:autonomy`, {}) || {}).map(([id, v]) => ({ id, ...v })),
         questions: read(QK, []).map(({ status, askId, ...q }) => ({ ...q, ...(q.answer ? {} : { answered: false }) })), verdict: null, annotations: read(KEY, []) };
+      if (!download) return out;
       const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "annotations.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       say(`Exported annotations.json with ${out.annotations.length} note${out.annotations.length === 1 ? "" : "s"}`);
@@ -684,8 +694,67 @@ ${step ? `### Step ${step.n} — ${step.title}\n${clip(step.text, 5000)}` : "(no
       list.addEventListener("keydown", (e) => { if (e.key === "Escape") { list.hidden = true; yb.focus(); } });
       document.addEventListener("pointerdown", (e) => { if (!list.hidden && !list.contains(e.target) && !yb.contains(e.target)) list.hidden = true; });
     }
+    // ── Finish review (light mode; page mode amends D-264 and D-276): a page with no video to review it in is the review. The bar at the bottom says
+    // what is answered, takes Approve or Ask for changes and a note, and Send files it as the player's Send does
+    // (POST /api/review on the local review server; else the download and the command). A wrong quick check never
+    // stops it (Q2). Approve takes the choices left unjudged as listed (D-221), never accepted
+    let finish = null;
+    mapReady.then(() => { if (planMap?.frameless && !EMBED) finish = finishBar(); });
+    function finishBar() {
+      const bar = document.createElement("section"); bar.className = "rpn-finish"; bar.id = "finish"; bar.setAttribute("aria-label", "Finish review");
+      (document.getElementById("main") || root).appendChild(bar);
+      let verdict = null, posted = null, pollT = null;
+      const built = planMap.review === "walkthrough";
+      const tally = () => {
+        const dk = read(DK, {}) || {}, au = read(`${KEY}:autonomy`, {}) || {}, qz = read(`${KEY}:quizzes`, {}) || {};
+        const qs = (planMap.decisions || []).filter((d) => !d.answered), aq = qs.filter((d) => dk[d.id]).length;
+        const calls = (planMap.autonomy || []), ac = calls.filter((c) => au[c.id]).length, checks = planMap.quizzes || [], kc = checks.filter((k) => qz[k.id]).length;
+        const parts = [qs.length && `${aq} of ${qs.length} question${qs.length === 1 ? "" : "s"} answered`, calls.length && `${ac} of ${calls.length} choice${calls.length === 1 ? "" : "s"} judged`, checks.length && `${kc} of ${checks.length} quick check${checks.length === 1 ? "" : "s"}`].filter(Boolean);
+        return parts.join(" · ") || "Nothing on this page needs an answer";
+      };
+      const served = () => !!document.querySelector('meta[name="reelplanning-review-server"]');
+      function render() {
+        const dir = planMap.planDir || "<plan-dir>";
+        bar.innerHTML = `<h2>Finish review</h2><p class="tl">${esc(tally())}. Nothing has to be answered to send it.</p>
+          <div class="vs" role="radiogroup" aria-label="Your verdict"><button type="button" role="radio" data-fv="approve" aria-checked="${verdict === "approve"}">${built ? "Approve what was built" : "Approve the plan"}</button><button type="button" role="radio" data-fv="changes" aria-checked="${verdict === "changes"}">Ask for changes</button></div>
+          <label class="nt">A note for your agent (optional)<textarea rows="2" data-fnote></textarea></label>
+          <div class="row"><button type="button" class="send" data-fsend${verdict ? "" : " disabled"}>${verdict === "approve" ? "Send your approval" : verdict === "changes" ? "Send your changes" : "Send this review"}</button><span class="st" aria-live="polite"></span></div>
+          ${served() ? "" : `<p class="fine">This page isn't on the local review server, so Send downloads annotations.json. Then, at the repo's root: <code>${RP_COMMAND} reel record ${esc(dir)} ~/Downloads/annotations.json</code></p>`}`;
+      }
+      const status = (t) => { const e = bar.querySelector(".st"); if (e) e.textContent = t; };
+      function payload() {
+        const review = exportReview({ download: false }); review.verdict = verdict;
+        if (verdict === "approve" && built && (planMap.autonomyGroups || []).some((g) => g.list)) review.autonomy.push({ id: "list-page", verdict: "accept" });
+        const note = bar.querySelector("[data-fnote]")?.value.trim() || "";
+        return { project: planMap.project || null, planDir: planMap.planDir || null, title: planMap.title || null, verdict, note, submittedAt: review.exportedAt, status: "submitted", review };
+      }
+      async function send() {
+        const body = payload();
+        if (!served()) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(body.review, null, 2)], { type: "application/json" })); a.download = "annotations.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); status("Downloaded annotations.json: record it with the command below."); return; }
+        status("Sending…");
+        try {
+          const r = await fetch(new URL("/api/review", location.origin), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+          const j = await r.json().catch(() => null); if (!r.ok || !j?.ok) throw new Error(j?.error || String(r.status));
+          posted = { id: j.id || null }; status(`Sent to the repo. ${j.message ? j.message.charAt(0).toUpperCase() + j.message.slice(1) : "Your agent picks it up from there"}.`);
+          if (posted.id) poll();
+        } catch { status("The review server did not take it: Send again, or export your review from Your notes."); }
+      }
+      async function poll() {
+        clearTimeout(pollT);
+        try { const r = await fetch(new URL(`/api/review/status?id=${encodeURIComponent(posted.id)}`, location.origin), { cache: "no-store" }); const j = r.ok ? await r.json() : null;
+          if (j?.ok) { status(j.state === "done" ? "Done: reload the page for the new version." : j.state === "working" ? `Your agent is working on it${j.step ? `: ${j.step}` : ""}.` : j.state === "stopped" ? "The run on it stopped: see the repo's inbox." : "Sent: waiting for your agent to pick it up."); if (j.state === "done" || j.state === "stopped") return; } } catch {}
+        pollT = setTimeout(poll, 4000);
+      }
+      bar.addEventListener("click", (e) => {
+        const v = e.target.closest("[data-fv]"); if (v) { verdict = v.dataset.fv; const note = bar.querySelector("[data-fnote]").value; render(); bar.querySelector("[data-fnote]").value = note; return; }
+        if (e.target.closest("[data-fsend]") && verdict) send();
+      });
+      addEventListener("rp-page-review", () => { const t = bar.querySelector(".tl"); if (t) t.textContent = `${tally()}. Nothing has to be answered to send it.`; });
+      render();
+      return { bar, payload, send };
+    }
     resolveAll(); byHash();
-    const api = { open: openNew, openNote, close, goTo, notes, exportReview, key: KEY, resolve: resolveAll, live };
+    const api = { open: openNew, openNote, close, goTo, notes, exportReview, key: KEY, resolve: resolveAll, live, finish: () => finish, ready: mapReady };
     window.RPGuideReview.page = api;   // the page's own (its tests read it)
     return api;
   }

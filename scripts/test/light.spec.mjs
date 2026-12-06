@@ -13,6 +13,7 @@
 //                     records its calls (the listed ones listed, not judged) and a quick check disagreed with as a fix
 //   the Built side  — tiers: a prompt or a model call is tier 1 with its half named, the planned logic tier 2 (folded
 //                     past 40 lines), tests and docs tier 3, and a file no category or Interface names "Not in the plan"
+//   the review page — a page-mode plan with no video is packed as its guide and its frameless map (lib/page-bundle.mjs)
 //   reel status     — in page mode the system video is not called behind
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
@@ -23,6 +24,7 @@ import { reviewMode, parseQuickChecks, framelessMap, mapOf, DEFAULT_RISKY } from
 import { reviewKind, planStage } from "../lib/reviews.mjs";
 import { guideTarget, buildModel } from "../lib/guide/model.mjs";
 import { tierCategories, isRisky } from "../lib/guide/risk.mjs";
+import { pagePlans, bundlePage } from "../lib/page-bundle.mjs";
 
 const tmp = mkdtempSync(join(tmpdir(), "reel-light-"));
 const home = join(tmp, "home"); mkdirSync(home, { recursive: true });
@@ -228,11 +230,21 @@ try {
     ok("risky globs: the defaults match a prompt, data, eval and a launch script", ["a/prompts/x.txt", "x/data/y.csv", "evals/run.py", "jobs/launch_train.sh", "train.slurm"].every((p) => isRisky(p, DEFAULT_RISKY)) && !isRisky("src/util.mjs", DEFAULT_RISKY));
   }
 
+  // ── the review page carries it: its guide and its map, no video ──
+  {
+    const out = join(tmp, "bundle", "2026-12-06-rename-flag");
+    ok("page bundle: a page-mode plan with no video is listed", pagePlans(rp).length === 1 && pagePlans(rp)[0] === pd);
+    const why = bundlePage(pd, out);
+    const html = why ? "" : readFileSync(join(out, "guide", "index.html"), "utf8");
+    ok("page bundle: its guide (in page mode, the built side) and its frameless map beside it", !why && /"page":true/.test(html) && /RPGuideReview\.init/.test(html) && json(join(out, "plan-map.json")).frameless === true, why || html.slice(0, 300));
+    ok("page bundle: the guide carries Accept and Flag, the quick checks and the tiers", /verdictHtml/.test(html) && /checksSection/.test(html) && /"tiers":\{"1":"Needs your eyes"/.test(html) && /rpn-finish/.test(html));
+  }
+
   // a page review of what was built: A1 accepted, the list approved, a quick check disagreed with
   const wtReview = { project: m1.project, planDir: m1.planDir, title: m1.title, verdict: "approve", submittedAt: "2026-12-06T12:00:00Z",
     review: { version: 1, src: "2026-12-06-rename-flag/index.html", project: m1.project, exportedAt: "2026-12-06T12:00:00Z", reviewKind: "walkthrough", verdict: "approve",
       decisions: [], autonomy: [{ id: "a1", verdict: "accept" }, { id: "list-page", verdict: "accept" }],
-      quizzes: [{ id: "k2", option: "a", correct: false, note: "I thought the help was a file" }], questions: [], annotations: [] } };
+      quizzes: [{ id: "k2", answer: "a", correct: false, note: "I thought the help was a file" }], questions: [], annotations: [] } };
   write(join(tmp, "wt-review.json"), JSON.stringify(wtReview, null, 2));
   const r2 = reel("record", pd, join(tmp, "wt-review.json"));
   const L2 = json(join(rp, "decisions.json")).decisions;

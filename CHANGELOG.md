@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Light mode: review on the page, with no video** (amending D-264, D-276 and D-003 in page mode). `review.mode: page` in config.json, or
+  a plan's `**Review:** page` line, makes the guide the review:
+  - a frameless `plan-map.json` beside plan.md, and **Finish review** at the bottom of the guide: Approve or Ask
+    for changes, a note and Send, as the player's Finish does;
+  - open questions answered on the page, or in your own words;
+  - once built, the Built side riskiest first: **Needs your eyes** (silent or costly if wrong, each reason named),
+    **Not in the plan**, **Planned logic** and **Glue**; Accept or Flag on the agent's choices;
+  - up to three quick checks from walkthrough.md's `## Quick checks`; a wrong answer never blocks Send;
+  - `reel init --review page|video`; the system video is not kept current in page mode.
+
 ## 0.5.0 (2026-11-19)
 
 - **Narration is an explanation, not a memo** (#46, style guide §4). Five patterns to read every script line for
