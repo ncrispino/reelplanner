@@ -61,6 +61,7 @@ import { splitCommand } from "./lib/notify.mjs";
 import { inForce, isRule, isHistory, specCites, specHas, FOLDED_INTO } from "./lib/ledger.mjs";
 import { callsTouched, callsOutlived, callWords } from "./lib/call-lines.mjs";
 import { keepVersion, keepLines } from "./lib/versions.mjs";
+import { reviewMode, framelessMap, MODES } from "./lib/light.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TPL = join(ROOT, "templates", "reelplanner");
@@ -138,7 +139,7 @@ function matchComponents(names, sys) {
 
 // ---------- commands ----------
 function init() {
-  const usage = "usage: reel init <repo> [--name <n>] [--kind greenfield|brownfield] [--agent claude|codex|none]";
+  const usage = "usage: reel init <repo> [--name <n>] [--kind greenfield|brownfield] [--agent claude|codex|none] [--review page|video]";
   const repo = resolve(argv[1] || die(usage));
   const name = flag("name", basename(repo)), kind = flag("kind", "brownfield");
   // the headless command a review starts when no session waits (lib/agents.mjs): none unless --agent names one. The
@@ -147,6 +148,12 @@ function init() {
   const asked = flag("agent");
   if (asked && !AGENTS.includes(asked)) die(`--agent ${asked}: one of ${AGENTS.join(", ")}\n${usage}`);
   const agent = asked || "none";
+  // how plans are reviewed here (light mode, lib/light.mjs): on their guide page with no video, or with videos (the
+  // default). A plan's own `**Review:**` line in plan.md wins over it.
+  const review = flag("review");
+  if (review && !MODES.includes(review)) die(`--review ${review}: one of ${MODES.join(", ")}\n${usage}`);
+  const sayReview = (mode) => console.log(mode === "page" ? "✓ review: page: each plan is reviewed on its guide page, with no video (a plan's `**Review:** video` line asks for one); --review video changes it"
+    : "✓ review: video: each plan gets a plan video and a walkthrough video; --review page reviews them on their guide page instead");
   const dir = rpDirOf(repo);
   // the agent line init ends on: what a review sent with no session waiting does now, and how to change it
   const sayAgent = (command, said) => {
@@ -159,17 +166,19 @@ function init() {
   // before any plan) is set up over, keeping them; a real one is left alone, but for --agent, which changes its
   // config.json's agent and nothing else (how a set-up repo turns the headless run on or off)
   if (rpInitialized(dir)) {
-    if (!asked) die(`${dir} exists already: \`reel status ${argv[1]}\` says where its plans stand (\`reel init ${argv[1]} --agent claude|codex|none\` changes only its headless command)`);
+    if (!asked && !review) die(`${dir} exists already: \`reel status ${argv[1]}\` says where its plans stand (\`reel init ${argv[1]} --agent claude|codex|none\` changes only its headless command, \`--review page|video\` only how plans are reviewed)`);
     const f = join(dir, "config.json");
     let config = {};
     if (existsSync(f)) {
       try { config = JSON.parse(read(f)); } catch (e) { die(`${f} is not valid JSON (${e.message}): fix it, then run reel init --agent again`); }
       if (!config || typeof config !== "object" || Array.isArray(config)) die(`${f} is not a JSON object: fix it, then run reel init --agent again`);
     }
-    config.agent = agentBlock(asked, JSON.parse(read(join(TPL, "config.json"))).agent);
+    if (asked) config.agent = agentBlock(asked, JSON.parse(read(join(TPL, "config.json"))).agent);
+    if (review) config.review = { ...(config.review && typeof config.review === "object" ? config.review : {}), mode: review };
     writeFileSync(f, JSON.stringify(config, null, 2) + "\n");
-    console.log(`✓ ${f}: set up already, so only its agent changed`);
-    return sayAgent(config.agent.command, `${asked} (--agent)`);
+    console.log(`✓ ${f}: set up already, so only its ${[asked && "agent", review && "review mode"].filter(Boolean).join(" and ")} changed`);
+    if (review) sayReview(review);
+    return asked ? sayAgent(config.agent.command, `${asked} (--agent)`) : undefined;
   }
   const before = existsSync(dir) ? readdirSync(dir) : null;
   let theirs = null;
@@ -194,6 +203,7 @@ function init() {
       if (k === "agent" && v?.command !== undefined) agentKept = true;
     }
   }
+  if (review) config.review = { ...(config.review && typeof config.review === "object" ? config.review : {}), mode: review };   // (--review wins over theirs)
   writeFileSync(join(dir, "config.json"), JSON.stringify(config, null, 2) + "\n");
   // .gitignore: the template's lines, then any of its own the folder had (its .env line is the template's too)
   const tplIgnore = read(join(TPL, "gitignore")), had = existsSync(join(dir, ".gitignore")) ? read(join(dir, ".gitignore")).split("\n").map((l) => l.trim()) : [];
@@ -209,6 +219,7 @@ function init() {
     console.log(`✓ set up over the setup files already there (no decision log yet): ${what.join("; ") || "nothing in it to keep"}`);
   }
   sayAgent(config.agent?.command, agentKept ? "kept from your config.json" : asked ? `${agent} (--agent)` : "none (the default)");
+  sayReview(config.review?.mode === "page" ? "page" : "video");
 }
 
 function newPlan() {
@@ -420,8 +431,9 @@ function record() {
   const named = /^walkthrough-/.test(basename(given)) ? "walkthrough" : /^plan-/.test(basename(given)) && resolve(dirname(given)) === reviewsDir(pd) ? "plan" : null;
   const kind = ["plan", "walkthrough"].includes(flag("kind")) ? flag("kind") : named || reviewKind(ann, row);
   const filed = fileGiven(pd, got, ann, kind);
-  const mapPath = [join(pd, "video", "plan-map.json"), flag("map", "")].find((p) => p && existsSync(p));
-  const map = mapPath ? json(mapPath) : null;
+  // a plan reviewed on its page has its map beside plan.md, with no frames (light mode, lib/light.mjs)
+  const mapPath = [join(pd, "video", "plan-map.json"), flag("map", ""), join(pd, "plan-map.json")].find((p) => p && existsSync(p));
+  const map = mapPath ? json(mapPath) : reviewMode(pd) === "page" ? framelessMap(pd) : null;
   const sys = json(join(rp, "system.json")); const ledgerPath = join(rp, "decisions.json"); const ledger = json(ledgerPath);
   const before = JSON.parse(JSON.stringify(ledger.decisions));
   const plan = parsePlan(read(join(pd, "plan.md"))); const { ids: touched } = matchComponents(plan.components, sys);
@@ -492,8 +504,8 @@ function record() {
   // A quick check the reviewer disagreed with is a fix there too, even in a review with no calls.
   const wtPath = join(pd, "walkthrough.md"), wt = existsSync(wtPath) ? read(wtPath) : "";
   // the video this review came from defines its checks and calls: the walkthrough's own map for a walkthrough review
-  const wtMapPath = [join(pd, "walkthrough-video", "plan-map.json"), flag("walkthrough-map", "")].find((p) => p && existsSync(p));
-  const reviewedMap = kind === "walkthrough" && wtMapPath ? json(wtMapPath) : map;
+  const wtMapPath = [join(pd, "walkthrough-video", "plan-map.json"), flag("walkthrough-map", ""), join(pd, "plan-map.json")].find((p) => p && existsSync(p));
+  const reviewedMap = kind === "walkthrough" && wtMapPath ? json(wtMapPath) : map;   // (a page's map is both)
   if (kind === "walkthrough" && !wt) console.log(`△ this review judged ${(ann.autonomy || []).length} call(s) and answered ${(ann.quizzes || []).length} check(s), but ${wtPath} does not exist — nothing to judge them against`);
   // Several people (the contributing plan, step 2): in a repo whose config.json lists `maintainers`, a
   // walkthrough review by anyone else is the contributor's own check before the PR. Its reviews/<id>.md
@@ -740,6 +752,7 @@ async function status() {
   if (bar.due) console.log(`\n△ walkthroughs: still accepted without a look (${bar.missed} of ${bar.reviews.length}), a plan to drop the walkthrough video is due`);
 }
 
+const configMode = (rp) => { try { return JSON.parse(readFileSync(join(rp, "config.json"), "utf8"))?.review?.mode || "video"; } catch { return "video"; } };
 function systemVideoStatus(rp) {
   // The system video is made from spec.md, system.json and glossary.md. When any of them moved on
   // since it was last built, it describes a system that no longer exists — and new people trust it.
@@ -757,6 +770,9 @@ function systemVideoStatus(rp) {
   const undef = existsSync(join(sv, "STORYBOARD.md")) ? definesIndex(rp).undefined : [];
   if (!newer.length && !undef.length) { console.log("✓ the system video is current"); return; }
   if (undef.length && !newer.includes("glossary.md")) newer.push("glossary.md");
+  // reviewed on the page (light mode, the repo's config.json): no plan asks for the system video, so it is not kept
+  // current, and its being behind is said once, plainly, with no update's cost (D-003 skipped in page mode)
+  if (configMode(rp) === "page") { console.log(`· the system video is behind ${newer.join(", ")}; reviews here are on the page, so it is not kept current (\`reelplanner spec-diff\` says what a rebuild would touch, if you want one)`); return; }
   console.log(`△ the system video is behind ${newer.join(", ")}${undef.length ? `: no beat explains ${undef.length > 6 ? `${undef.slice(0, 6).join(", ")} and ${undef.length - 6} more` : undef.join(", ")}` : ""}`);
   // what an update would touch, before anything runs (D-003: it has to stay cheap, so say the cost first)
   try {

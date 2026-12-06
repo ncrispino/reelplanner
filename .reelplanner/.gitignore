@@ -43,6 +43,8 @@ explainers/*/video/guide/
 plans/*/guide/index.html
 plans/*/guide/parts.json
 plans/*/guide/.cache/
+# a plan reviewed on its page (light mode): its map with no frames, made again from plan.md and walkthrough.md
+plans/*/plan-map.json
 
 # reviews submitted on the local review page, claims, waiting-session heartbeats and headless-run
 # logs: machine-local and untrusted until `reel-intake` checks a row (what it writes is the record)

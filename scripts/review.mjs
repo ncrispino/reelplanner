@@ -372,7 +372,8 @@ const afterRun = (id) => ({ code, signal, done }) => {
 // started is done only once it has ended and the page was rebuilt (`inbox done` comes before the run's commit and
 // exit); one that ended without `inbox done` stopped. A run started by an earlier server: its pid says whether it runs.
 const ran = new Map();   // id → { ended, done?, at? }, for the runs this server started
-const sigOf = (m) => m ? m.changes?.at || JSON.stringify((m.frames || []).map((f) => [f.compositionId, f.start, f.end])) : null;
+// (a page's map, light mode, has no frames: its `sig` changes with plan.md and walkthrough.md)
+const sigOf = (m) => m ? m.sig || m.changes?.at || JSON.stringify((m.frames || []).map((f) => [f.compositionId, f.start, f.end])) : null;
 // the review's video: its folder from the row (planDir and project, as plan-map.mjs names them), its slug as
 // bundle-player names it, and the plan map served under that slug (else the one in the repo)
 function buildFor(row) {

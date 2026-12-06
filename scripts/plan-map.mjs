@@ -3,6 +3,8 @@
 // (composition ids in index.html) and the plan (step numbers, open questions).
 // The annotation player reads this to turn a stroke at t=41s into "step 2".
 //
+// A plan folder with no storyboard (a plan reviewed on its page, light mode) gets a map with no frames: lib/light.mjs.
+//
 // usage: reelplanner plan-map <project-dir>
 //        reelplanner plan-map <project-dir> --thumbs    only each frame's thumbnail, from the snapshots/ there now
 //                                                       (snapshot.sh runs it after taking them: lib/thumbs.mjs)
@@ -17,6 +19,7 @@ import { parseScript } from "./lib/narration.mjs";
 import { snapshotsIn, attachThumbs } from "./lib/thumbs.mjs";
 import { guideParts } from "./lib/guide/model.mjs";
 import { nextSuggestions } from "./lib/explainer.mjs";
+import { framelessMap } from "./lib/light.mjs";
 
 const dir = process.argv.slice(2).find((a) => !a.startsWith("--"));
 if (!dir) { console.error("usage: reelplanner plan-map <project-dir> [--thumbs]"); process.exit(1); }
@@ -28,6 +31,15 @@ if (process.argv.includes("--thumbs")) {
   const n = attachThumbs(frames, snaps);
   writeFileSync(p, JSON.stringify(map, null, 2) + "\n");
   console.log(`${n === frames.length ? "✓" : "△"} plan-map.json thumbnails: ${n} of ${frames.length} frames, from ${snaps.length} snapshot(s)${n < frames.length ? ` (none for frame${frames.length - n > 1 ? "s" : ""} ${frames.filter((f) => !f.thumb).map((f) => f.index).join(", ")}: reelplanner snapshot ${dir})` : ""}`);
+  process.exit(0);
+}
+// A plan reviewed on its page (light mode, lib/light.mjs): a plan folder with plan.md and no storyboard gets a map with
+// no frames, beside plan.md. It carries the open questions, walkthrough.md's quick checks and the calls the page asks
+// about, which is all `reel record` reads from a map.
+if (!existsSync(join(dir, "STORYBOARD.md")) && existsSync(join(dir, "plan.md"))) {
+  const m = framelessMap(dir);
+  writeFileSync(join(dir, "plan-map.json"), JSON.stringify(m, null, 2) + "\n");
+  console.log(`plan-map.json (no video, reviewed on the page): ${m.decisions.length} open question(s), ${m.quizzes.length} quick check(s), ${m.autonomy.length} call(s) asked on their own, ${m.autonomyGroups?.[0]?.ids.length || 0} on the list`);
   process.exit(0);
 }
 const sb = readFileSync(join(dir, "STORYBOARD.md"), "utf8");

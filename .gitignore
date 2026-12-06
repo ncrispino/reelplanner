@@ -61,6 +61,7 @@ videos/*/fresh-eyes/shots/
 .reelplanner/plans/*/guide/index.html
 .reelplanner/plans/*/guide/parts.json
 .reelplanner/plans/*/guide/.cache/
+.reelplanner/plans/*/plan-map.json
 
 # keys (narration-check, narrate): never committed
 .env
