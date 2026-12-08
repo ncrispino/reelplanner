@@ -216,6 +216,34 @@ it, and a plan's own `**Review:** page|video` line wins over it. In page mode a 
   lines) and **Glue** (`scripts/lib/guide/risk.mjs`).
 - The system video is not kept current (D-003 does not apply in page mode): `reel status` says so instead of calling it behind.
 
+### A codebase tour
+
+`explain --tour "<question>"` makes an explainer read on its page, with no video (`sources.json` says `tour: true`;
+its source defaults to `.reelplanner/system.json`, and it is refused when there is none). `scripts/lib/tour.mjs` reads it:
+
+- **Stops:** the files the components name (a folder stands for its files), read at the pinned commit with `git show`;
+  secrets, email addresses and home paths masked. At most 300 (glue cut first); a stop quotes up to 400 lines, glue 120.
+- **Tiers**, by the rule of the Built side: 1 **Needs your eyes** when a code line (not a comment, not a doc) shows a
+  model or API call, a job launch, a retry, a checkpoint, a delete or a write outside the repo, a prompt or a metric,
+  when `review.risky` names its path, or when a finding names it; 3 **Glue** for tests, docs and config; 2 **Core
+  logic** for the rest, ordered by importers among the stops (×3), system-map edges into its component (×2) and
+  churn. Chapters of about ten, tier by tier, cut at a component's edge where one is near.
+- **explain.md:** `## Stops` (`- \`path\`: what it does`, where its header comment says nothing), `## Findings`
+  (`1. **Kind** \`path:from-to\`: text`; the kinds silent fallback, magic constant, overriding config, duplicate
+  paths, split leakage, or one of its own), `## Quick checks` with `(chapter N)`, three a chapter.
+- **Pipelines:** `system.json`'s `pipelines`, `{ id, name, steps }`; a step is `{ say, components, files }` or words,
+  matched to the components they name (an id only when it has a hyphen; a name without its "The"). A step with no
+  files is a gap. A trace is `runs/<pipeline>-<when>.json` (`{ pipeline, at, from: "log" | "run", command, stages: [{
+  stage, seconds, cost, input: { shape, count, sample }, output, agent: { prompt, reply, tools }, error }] }`), masked
+  when read; an arrow is labelled with the stage's output as shape × count.
+- **The page:** `guide <explainer-dir>` builds it, and `plan-map` writes its frameless map (`review: "explainer"`,
+  `tour: true`, the quick checks with their chapters, the findings). The review page packs it beside the videos
+  (`pageTours`, `bundlePage`) with a Page link on its Explainer row. The page keeps `:findings` (`bug` or `intended`,
+  a note), `:tour` (stops read) and `:quizzes`; Finish offers Done, Explain more and Plan this, and Send carries them as
+  the review's `findings` and `read`. `reel record` writes them into the review's `.md` and never the ledger.
+- The page's download, off the review server, is the whole row (verdict, note, folder and review), which `reel record`
+  reads as it reads a hosted one.
+
 ## Review a video and annotate it (the L4 player)
 
 In any repo: `reelplanner review videos/<project>` packs the player with the video into a temporary folder, serves it on `127.0.0.1` and opens the browser. This is what the agent runs when a video is ready. The page also carries the videos it builds on ("Before you watch": the system video, the explainer or plan it starts from) that are built in the repo's `.reelplanner/`, so their links play there, at the chapter named; one not built yet, or not in this repo, says so on its row. What the page keeps in the browser (your comments and answers, what you watched) is kept per repo, so two repos reviewed on the same port never share it; your settings (sound, size, quick checks, marks) are the same on every page. `--no-open` only prints the URL, `--port` picks the first port to try, and `--out` keeps the bundle somewhere you choose. `--detach` runs the server as a process of its own that outlives the session that started it (it records itself in `.reelplanner/inbox/.server.json` and logs to `inbox/server.log`); a second `--detach` reuses it, and `--stop` stops it. Send works in a repo with no set-up `.reelplanner/` too (a quick video): the server keeps that repo's inbox, `.server.json` and `server.log` in this machine's `~/.reelplanner/inbox/<repo-key>/` instead, so nothing is added to the repo, and `review --wait` there finds it; with no agent command, a review no session is waiting for stays there until one runs `review --wait` or `inbox`, which the page says. The page offers **Download annotations.json** only where no review server takes the review. When a headless run it started on a review exits, the server rebuilds its page and tells the reviewer the video is ready (or that the run stopped short, with its log): the run's own shell is sandboxed (D-082) and cannot reach the server, so `--detach` from inside such a run only says so. After Send, a line above the video follows the review (waiting, working, done or stopped, with the time since Send) from `GET /api/review/status?id=<id>`, which reads the inbox and claim files; when it is done and the video was rebuilt, "The new version is ready" offers **Watch what changed**, a reload into just the changes.

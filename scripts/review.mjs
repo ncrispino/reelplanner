@@ -83,7 +83,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ROOT, RP_LOCAL_COMMAND, repoRoot, rpInitialized, hasRp, realPath, rpDirOf } from "./lib/env.mjs";
 import { notify, waitingLine, readPlanMap, splitCommand } from "./lib/notify.mjs";
-import { pagePlans } from "./lib/page-bundle.mjs";
+import { pagePlans, pageTours } from "./lib/page-bundle.mjs";
 import { reviewMode } from "./lib/light.mjs";
 import { unsandboxedNote } from "./lib/sandbox.mjs";
 import { harnessForCommand, activeSession } from "./lib/agents.mjs";
@@ -177,7 +177,8 @@ if (!projects.length) {
   const exps = existsSync(join(rp, "explainers")) ? readdirSync(join(rp, "explainers")).sort().reverse() : [];
   for (const e of exps) if (built(join(rp, "explainers", e, "video"))) projects.push(join(rp, "explainers", e, "video"));
   // a plan reviewed on its page (light mode) needs no video: the page carries its guide (lib/page-bundle.mjs)
-  if (!projects.length && pagePlans(rp).length) console.log(`· no built videos; ${pagePlans(rp).length} plan(s) reviewed on their page`);
+  const onPage = pagePlans(rp).length + pageTours(rp).length;
+  if (!projects.length && onPage) console.log(`· no built videos; ${pagePlans(rp).length} plan(s) reviewed on their page${pageTours(rp).length ? `, ${pageTours(rp).length} tour(s)` : ""}`);
   else if (!projects.length) { console.error(`✗ ${rp} has no built videos yet (${plans.length} plan(s)) — ask your agent for a plan, or load the plan-to-video skill (/plan-to-video in Claude Code, $plan-to-video in Codex)`); process.exit(1); }
   }
 }

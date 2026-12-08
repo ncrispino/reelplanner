@@ -90,7 +90,7 @@
       "id": "explainer",
       "name": "The explainer",
       "role": "authoring",
-      "files": ["scripts/explain.mjs", "scripts/check-sources.mjs", "scripts/lib/explainer.mjs", "scripts/lib/codex-session.mjs", "scripts/session.mjs"]
+      "files": ["scripts/explain.mjs", "scripts/check-sources.mjs", "scripts/lib/explainer.mjs", "scripts/lib/tour.mjs", "scripts/lib/codex-session.mjs", "scripts/session.mjs"]
     },
     {
       "id": "guide",

@@ -707,3 +707,25 @@ blockquote.said{margin:4px 0 0;padding:0 0 0 12px;box-shadow:inset 2px 0 0 var(-
 .half{font:600 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.04em;margin-right:4px}.half.silent{color:var(--warn)}.half.costly{color:var(--bad)}
 .cat.reread>h3::after{content:"read again";margin-left:10px;font:600 12px/1 var(--sans);color:var(--warn);text-transform:uppercase;letter-spacing:.04em}
 .qk{margin:22px 0}
+/* a codebase tour (lib/tour.mjs): findings to judge, stops by chapter with what is read, the pipelines left to right */
+.findings .finding{list-style:none}
+.fv .fvb[aria-pressed="true"]{color:var(--ink);font-weight:600;text-decoration-color:currentColor}
+.fv .fvb[data-fv="bug"][aria-pressed="true"]{color:var(--bad)}
+.chap>h3 .n,.chap>details>summary .n{margin-left:10px;font:500 13px/1 var(--sans);color:var(--ink-3)}
+.stop{margin:18px 0 0;padding:12px 0 0;border-top:1px solid var(--ink-10, var(--ink-20))}
+.stop h4{margin:0 0 2px;font:600 15px/1.35 var(--mono, monospace);overflow-wrap:anywhere}
+.stop .say1{margin:6px 0;max-width:64ch}
+.stop.read h4::after{content:" · read";font:500 12px/1 var(--sans);color:var(--ink-3)}
+.stop.tier1{border-left:3px solid var(--bad);padding-left:12px}
+.readrow{margin:8px 0 0}
+.readrow [data-read][aria-pressed="true"]{color:var(--ink-3)}
+.pipe .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;list-style:none;padding:0;margin:10px 0 0}
+.pipe .stg{flex:1 1 200px;max-width:340px;padding:10px 12px;border:1px solid var(--ink-20);border-radius:6px;font-size:15px}
+.pipe .stg.risky{border-color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}
+.pipe .stg p{margin:0 0 6px}
+.pipe .arr{display:flex;align-items:center;font:500 12px/1.2 var(--sans);color:var(--ink-3);max-width:110px;text-align:center}
+.pipe .arr span::after{content:" →";white-space:nowrap}
+.pipe pre.tr{max-height:260px;overflow:auto;font:12px/1.45 var(--mono, monospace);white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 10px;padding:8px;background:var(--ink-06)}
+.risky-only .stg:not(.risky),.risky-only .arr{display:none}
+.sw{display:inline-flex;gap:8px;align-items:center;font:500 14px/1 var(--sans);cursor:pointer}
+@media (max-width:600px){.pipe .flow{flex-direction:column}.pipe .stg{max-width:none}.pipe .arr{max-width:none;justify-content:flex-start}.pipe .arr span::after{content:" ↓"}}

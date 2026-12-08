@@ -7,8 +7,9 @@ import { join, basename } from "node:path";
 import { spawnSync } from "node:child_process";
 import { ROOT } from "./env.mjs";
 import { reviewMode } from "./light.mjs";
+import { isTour } from "./tour.mjs";
 
-const DRAWN_BY = ["templates/guide/guide.js", "templates/guide/guide.css", "packages/player/guide-review.js", "scripts/lib/guide/page.mjs", "scripts/lib/guide/model.mjs", "scripts/lib/guide/risk.mjs", "scripts/lib/light.mjs"];
+const DRAWN_BY = ["templates/guide/guide.js", "templates/guide/guide.css", "packages/player/guide-review.js", "scripts/lib/guide/page.mjs", "scripts/lib/guide/model.mjs", "scripts/lib/guide/risk.mjs", "scripts/lib/light.mjs", "scripts/lib/tour.mjs"];
 
 /** The plans in a .reelplanner/ reviewed on their page that have no video built (plan or walkthrough). */
 export function pagePlans(rp) {
@@ -17,8 +18,14 @@ export function pagePlans(rp) {
     && !existsSync(join(d, "video", "index.html")) && !existsSync(join(d, "walkthrough-video", "index.html")));
 }
 
+/** The codebase tours in a .reelplanner/ (explainers read on their page, lib/tour.mjs): each is packed as a plan on its page is. */
+export function pageTours(rp) {
+  const dir = join(rp, "explainers"); if (!existsSync(dir)) return [];
+  return readdirSync(dir).sort().reverse().map((e) => join(dir, e)).filter((d) => isTour(d) && !existsSync(join(d, "video", "index.html")));
+}
+
 /**
- * Packs one page-reviewed plan into dst (<out>/<slug>/): its frameless plan map and its guide, the faces pointed at the
+ * Packs one page-reviewed plan (or tour) into dst (<out>/<slug>/): its frameless plan map and its guide, the faces pointed at the
  * bundle's fonts/ and the page named for its repo. Returns null when it is packed, else why not.
  */
 export function bundlePage(planDir, dst, { withRepo = (h) => h, pointFaces = (h) => h } = {}) {
@@ -27,7 +34,7 @@ export function bundlePage(planDir, dst, { withRepo = (h) => h, pointFaces = (h)
   const pm = node("plan-map.mjs", planDir);
   if (pm.status !== 0 || !existsSync(join(planDir, "plan-map.json"))) return `its plan map could not be made (${last(pm)})`;
   const own = join(planDir, "guide", "index.html");
-  const sources = [join(planDir, "plan.md"), join(planDir, "walkthrough.md"), join(planDir, "plan-map.json"), ...DRAWN_BY.map((f) => join(ROOT, f))].filter((f) => existsSync(f));
+  const sources = [join(planDir, "plan.md"), join(planDir, "walkthrough.md"), join(planDir, "explain.md"), join(planDir, "sources.json"), join(planDir, "plan-map.json"), ...DRAWN_BY.map((f) => join(ROOT, f))].filter((f) => existsSync(f));
   if (!existsSync(own) || sources.some((f) => statSync(f).mtimeMs > statSync(own).mtimeMs)) {
     const g = node("guide.mjs", planDir, "--quiet");
     if (!existsSync(own)) return `its guide could not be built (${last(g)})`;

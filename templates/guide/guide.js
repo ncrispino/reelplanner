@@ -50,6 +50,8 @@ const BUILT = !!G.built && G.own === "built";
 // and quick checks go into the same record the player keeps (reelplanning:annotations:<src>), and the Finish bar at the
 // bottom (guide-review.js) sends them
 const PAGE = !!G.review?.page && FULL;
+// a codebase tour (lib/tour.mjs): an explainer with no video, read and reviewed here
+const TOUR = G.kind === "explainer" && G.tour ? G.tour : null;
 const pageSrc = () => params.get("src") || `${V.plan?.slug || G.slug}/index.html`;
 const pageGet = (k) => { try { return JSON.parse(localStorage.getItem(`${recordKey(pageSrc())}:${k}`) || "{}"); } catch { return {}; } };
 const pageSet = (k, id, v) => { try { const all = pageGet(k); if (v == null) delete all[id]; else all[id] = v; localStorage.setItem(`${recordKey(pageSrc())}:${k}`, JSON.stringify(all)); dispatchEvent(new CustomEvent("rp-page-review")); return true; } catch { return false; } };
@@ -705,7 +707,9 @@ function hero() {
   const steps = G.steps || [], done = steps.filter((s) => s.built?.status === "done").length, waiting = steps.filter((s) => s.built?.status === "waiting");
   const open = (G.questions || []).filter((q) => !q.answered);
   let kicker, status;
-  if (G.kind === "explainer") { kicker = "An explainer: a video of something already in the repo, made so you understand it before deciding anything"; status = G.commit ? `As the repo was at <code>${esc(G.commit.slice(0, 7))}</code>${G.created ? `, ${esc(dateOf(G.created))}` : ""}.` : ""; }
+  if (G.kind === "explainer" && TOUR) { kicker = "A codebase tour: the repo as it was at one commit, riskiest first, read here with no video";
+    status = `Explained at <code>${esc(String(TOUR.commit || "").slice(0, 7))}</code>${G.created ? `, ${esc(dateOf(G.created))}` : ""}${TOUR.since != null ? `, ${TOUR.since === 0 ? "and nothing has landed since" : `${count(TOUR.since, "commit")} since`}` : ""}: a snapshot, never rebuilt on its own. ${cap(count(TOUR.counts.stops, "stop"))} in ${count(TOUR.chapters.length, "chapter")}, ${TOUR.counts.tiers[1] ? `${count(TOUR.counts.tiers[1], "stop")} worth your eyes first` : "none that needs your eyes first"}. Read it, judge the findings, then press Finish at the bottom: Done, Explain more or Plan this.`; }
+  else if (G.kind === "explainer") { kicker = "An explainer: a video of something already in the repo, made so you understand it before deciding anything"; status = G.commit ? `As the repo was at <code>${esc(G.commit.slice(0, 7))}</code>${G.created ? `, ${esc(dateOf(G.created))}` : ""}.` : ""; }
   else if (BUILT) {
     kicker = "What was built, and what it means for you";
     const rv = R.review;
@@ -985,7 +989,7 @@ function choicesSection() {
 // walkthrough.md's Quick checks, on the page (light mode): pick an answer to see why. A wrong one names the part of the
 // change to read again and marks it there; it never stops Send (Q2). Kept under <record>:quizzes as the player keeps
 // them ({ answer, correct, note }), so a miss reaches the next walkthrough as "say this more plainly"
-const catName = (id) => { const c = (G.built?.cats || []).find((x) => x.id === id); return c ? (c.id === "everything-else" ? "Other files the change touched" : c.name) : null; };
+const catName = (id) => { const ch = TOUR?.chapters.find((x) => x.id === id); if (ch) return ch.title; const c = (G.built?.cats || []).find((x) => x.id === id); return c ? (c.id === "everything-else" ? "Other files the change touched" : c.name) : null; };
 function checksSection() {
   const Q = G.review?.quiz || [];
   return `<section data-flow class="q" id="checks"><h2>Quick checks</h2><p class="say">${cap(count(Q.length, "question"))} the walkthrough asks about what was built, to see whether this page made it clear. A wrong answer never stops you sending: it tells the next walkthrough what to say more plainly.</p>
@@ -1060,7 +1064,7 @@ function questionHtml(s, q) {
     ${fold("The question as the plan wrote it", md(q.text, { anchor: `question ${q.n}`, editable: true }))}</div>`;
 }
 document.addEventListener("click", (e) => {
-  const b = e.target.closest(".qq .opt"); if (b) { const box = b.closest(".qq"), s = G.steps.find((x) => String(x.n) === box.dataset.step), q = s?.questions.find((x) => String(x.n) === box.dataset.q); if (q) showOption(box, q, b.dataset.l); }
+  const b = e.target.closest(".qq:not(.qk) .opt"); if (b) { const box = b.closest(".qq"), s = (G.steps || []).find((x) => String(x.n) === box.dataset.step), q = s?.questions.find((x) => String(x.n) === box.dataset.q); if (q) showOption(box, q, b.dataset.l); }
   const w = e.target.closest("[data-own-answer]"); if (w) { const box = w.closest(".qq"), s = G.steps.find((x) => String(x.n) === box.dataset.step), q = s?.questions.find((x) => String(x.n) === box.dataset.q), text = $("textarea", w.parentNode).value.trim(); if (q && text) answerOnGuide(q, "own", w, text); }
   const a = e.target.closest("[data-answer]"); if (a) { const box = a.closest(".qq"), s = G.steps.find((x) => String(x.n) === box.dataset.step), q = s?.questions.find((x) => String(x.n) === box.dataset.q); if (q) answerOnGuide(q, a.dataset.answer, a); }
 });
@@ -1232,6 +1236,95 @@ function madeFooter() {
 
 /* ── an explainer ─────────────────────────────────────────────────────────────────────────────────────── */
 function explainerSections() {
+  const S0 = sourceSections();
+  if (!TOUR) return S0;
+  // a tour: what it shows, then what needs you (the findings), the chapters, the pipelines; then the sources and the rest
+  const at = (id) => S0.find((x) => x.id === id);
+  return [at("covers"), { id: "needs-you", toc: "What needs you", html: () => findingsSection() }, { id: "tour", toc: "The tour, riskiest first", html: () => tourSection() },
+    ...(TOUR.pipelines.length ? [{ id: "pipelines", toc: "The pipelines, stage by stage", html: () => pipelinesSection() }] : []), at("left-out"), at("sources"), at("explain-md")].filter(Boolean);
+}
+/* ── a codebase tour ──────────────────────────────────────────────────────────────────────────────────── */
+const STOPS = new Map((TOUR?.stops || []).map((x) => [x.id, x])), STOP_AT = new Map((TOUR?.stops || []).map((x) => [x.path, x]));
+const stopLink = (p) => { const x = STOP_AT.get(p); return x ? `<a href="#${esc(x.id)}" data-open="${esc(x.id)}"><code>${esc(p)}</code></a>` : `<code>${esc(p)}</code>`; };
+const readOf = () => pageGet("tour");
+function findingsSection() {
+  const F = TOUR.findings, got = pageGet("findings");
+  const card = (f) => { const v = got[f.id] || {}, x = f.path ? STOP_AT.get(f.path) || [...STOP_AT.values()].find((y) => y.path.endsWith(`/${f.path}`)) : null;
+    return `<li class="finding" id="finding-${esc(f.id)}" data-anchor="finding ${esc(f.id)}"><p class="why">${esc(f.kind)}${f.known ? "" : " <span class=\"q3\">(a kind of its own)</span>"}</p>
+      <p>${inl(plainEnd(f.text))}</p>${f.path ? `<p class="meta">${x ? `<a href="#${esc(x.id)}" data-open="${esc(x.id)}"><code>${esc(f.path)}${f.from ? `:${f.from}${f.to && f.to !== f.from ? `-${f.to}` : ""}` : ""}</code></a>` : `<code>${esc(f.path)}</code> (not one of the stops)`}</p>` : ""}
+      <div class="pv fv" data-finding="${esc(f.id)}"><button type="button" class="lk fvb" data-fv="bug" aria-pressed="${v.verdict === "bug"}">That's a bug</button><button type="button" class="lk fvb" data-fv="intended" aria-pressed="${v.verdict === "intended"}">That's intended</button>
+      <div class="pvn"${v.verdict ? "" : " hidden"}><label class="q3">${v.verdict === "intended" ? "Why it is meant (optional)" : "What it should do (optional)"}<textarea rows="2">${esc(v.note || "")}</textarea></label></div></div></li>`; };
+  const n = F.length;
+  return `<section data-flow class="q" id="needs-you"><h2>What needs you</h2><p class="say">${n ? `${cap(count(n, "finding"))} to judge: ${n === 1 ? "something" : "things"} the tour found that may be a bug or may be meant. Say which; your answers go with your review when you press Finish, and none becomes a rule unless you plan it.` : "No findings to judge: the tour asks nothing. Read it riskiest stop first, then press Finish at the bottom."}</p>
+    ${n ? `<ol class="calls findings">${F.map(card).join("")}</ol>` : ""}<p class="say-more">Nothing you answer here goes into the decision log. Finish ends it: Done, Explain more (the next version goes deeper where you say), or Plan this (a plan starts from what you said).</p></section>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".fv .fvb"); if (!b) return;
+  const box = b.closest(".fv"), id = box.dataset.finding, on = b.getAttribute("aria-pressed") !== "true", note = $("textarea", box).value.trim();
+  const v = on ? { verdict: b.dataset.fv, ...(note ? { note } : {}), t: 0 } : null;
+  pageSet("findings", id, v);
+  $$(".fvb", box).forEach((x) => x.setAttribute("aria-pressed", String(!!v && x.dataset.fv === v.verdict)));
+  $(".pvn", box).hidden = !v; if (v) { $(".pvn .q3", box).firstChild.textContent = v.verdict === "intended" ? "Why it is meant (optional)" : "What it should do (optional)"; }
+});
+document.addEventListener("input", (e) => {
+  const t = e.target.closest(".fv textarea"); if (!t) return;
+  const id = t.closest(".fv").dataset.finding, was = pageGet("findings")[id]; if (was) pageSet("findings", id, { ...was, note: t.value.trim() });
+});
+function stopHtml(x) {
+  const ws = x.why.filter((w) => w.half !== "glue"), fs = TOUR.findings.filter((f) => x.findings.includes(f.id)), read = !!readOf()[x.id];
+  const quoted = fs.filter((f) => f.from).map((f) => ({ from: f.from, to: f.to }));
+  const lines = x.lines.length ? fold(`${x.tier === 3 ? "Its lines" : "The code"} <span class="n">${x.total.toLocaleString()} line${x.total === 1 ? "" : "s"}</span>`, "", { id: `${x.id}-code`, open: !x.fold,
+    make: () => h(`<div class="whole">${wholeRows({ path: x.path, lines: x.lines, id: x.id }, { quoted })}${x.total > x.lines.length ? `<p class="q3">The first ${x.lines.length.toLocaleString()} of its ${x.total.toLocaleString()} lines.</p>` : ""}</div>`) })
+    : `<p class="q3">${x.missing ? "Not in the repo at this commit." : x.binary ? "Not text, so not quoted." : "Empty."}</p>`;
+  const rel = (label, ps) => (ps.length ? `<p><span class="lab2">${label}</span> ${ps.slice(0, 8).map(stopLink).join(", ")}${ps.length > 8 ? ` and ${ps.length - 8} more` : ""}</p>` : "");
+  return `<article class="stop tier${x.tier}${read ? " read" : ""}" id="${esc(x.id)}" data-stop="${esc(x.id)}" data-anchor="${esc(x.path)}"><h4><code>${esc(x.path)}</code></h4>
+    <p class="meta">${x.componentName ? `${inl(x.componentName)} · ` : ""}${TOUR.tiers[x.tier]}${x.churn ? ` · changed in ${count(x.churn, "commit")}` : ""}</p>
+    ${x.what ? `<p class="say1">${inl(plainEnd(x.what))}${x.whatFrom === "its header" ? ` <span class="q3">(its header comment)</span>` : ""}</p>` : x.tier === 3 ? "" : missing(`What \`${x.path}\` does: it has no header comment, and explain.md's Stops says nothing of it.`)}
+    ${ws.length ? `<ul class="why1">${ws.map((w) => `<li><b>${w.half === "costly" ? "Costly" : "Silent"} if wrong:</b> ${esc(w.says)}</li>`).join("")}</ul>` : ""}
+    ${fs.length ? `<p>${fs.map((f) => `<a href="#finding-${esc(f.id)}">A finding: ${esc(f.kind.toLowerCase())}</a>`).join(" · ")}</p>` : ""}
+    ${rel("Imported by", x.callers)}${rel("Imports", x.callees)}
+    ${x.run ? `<p><span class="lab2">Saved run</span> <a href="#pipe-${esc(x.run.pipeline)}-${x.run.stage}">stage ${x.run.stage} of ${esc(x.run.pipeline)}</a>: ${inl(x.run.say)}</p>` : ""}
+    ${lines}<p class="readrow"><button type="button" class="lk" data-read="${esc(x.id)}" aria-pressed="${read}">${read ? "Read" : "Mark as read"}</button></p></article>`;
+}
+const chapterRead = (ch) => { const r = readOf(); return ch.stops.filter((id) => r[id]).length; };
+function tourSection() {
+  const all = TOUR.stops.length, r = readOf(), n = TOUR.stops.filter((x) => r[x.id]).length;
+  const checks = (ch) => (G.review?.quiz || []).filter((k) => k.chapter === ch.id);
+  const chap = (ch) => { const xs = ch.stops.map((id) => STOPS.get(id)).filter(Boolean), q = checks(ch);
+    const body = `${xs.map(stopHtml).join("")}${q.length ? `<div class="chk"><p class="lab">Quick check${q.length === 1 ? "" : "s"} on this chapter</p>${q.map((k) => `<div class="qk qq" data-k="${esc(k.id)}"><h3>${inl(k.question)}</h3><div class="opts">${k.options.map((o) => `<button type="button" class="opt" data-ko="${esc(o.id)}" aria-pressed="false"><b>${esc(o.id.toUpperCase())}</b> ${inl(o.label)}</button>`).join("")}</div><div class="world" aria-live="polite"></div></div>`).join("")}</div>` : ""}`;
+    const head = `${inl(ch.title)} <span class="n" data-progress="${esc(ch.id)}">${chapterRead(ch)} of ${xs.length} stop${xs.length === 1 ? "" : "s"} read</span>`;
+    return `<section class="cat chap tier${ch.tier}" id="${esc(ch.id)}" data-chapter="${esc(ch.id)}">${ch.tier === 3 ? fold(head, body, { id: `${ch.id}-glue` }) : `<h3>${head}</h3>${ch.tier === 1 ? `<p class="q3">A mistake in these would be silent or costly, or a finding names them.</p>` : ""}${body}`}</section>`; };
+  return `<section data-flow class="q" id="tour"><h2>The tour, riskiest first</h2><p class="say">${cap(count(all, "stop"))} in ${count(TOUR.chapters.length, "chapter")}: first what needs your eyes, then the core logic most depended on, then the glue, folded. <span data-progress="all">${n} of ${all} read</span>.</p>
+    ${TOUR.chapters.map(chap).join("")}</section>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-read]"); if (!b) return;
+  const id = b.dataset.read, on = b.getAttribute("aria-pressed") !== "true";
+  pageSet("tour", id, on ? { t: 0 } : null);
+  b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Read" : "Mark as read"; b.closest(".stop")?.classList.toggle("read", on);
+  for (const ch of TOUR?.chapters || []) { const el = document.querySelector(`[data-progress="${CSS.escape(ch.id)}"]`); if (el) el.textContent = `${chapterRead(ch)} of ${ch.stops.length} stop${ch.stops.length === 1 ? "" : "s"} read`; }
+  const a = document.querySelector('[data-progress="all"]'); if (a) { const r = readOf(); a.textContent = `${TOUR.stops.filter((x) => r[x.id]).length} of ${TOUR.stops.length} read`; }
+});
+// a pipeline: its stages left to right, each arrow named by what flowed along it in the saved run; "Risky stages only"
+// leaves the stages whose files need your eyes, or that an agent or a cost runs
+function pipelinesSection() {
+  const shape = (o) => (o ? [o.shape, o.count != null ? `${o.count}` : null].filter(Boolean).join(" × ") : "");
+  const sample = (label, o) => (o?.sample != null ? `<p class="lab">${label}${shape(o) ? ` <span class="n">${esc(shape(o))}</span>` : ""}</p><pre class="tr">${esc(typeof o.sample === "string" ? o.sample : JSON.stringify(o.sample, null, 2)).slice(0, 4000)}</pre>` : "");
+  const stage = (p, st) => { const t = st.trace;
+    const traced = t ? `${sample("What went in", t.input)}${sample("What came out", t.output)}${t.agent ? `${t.agent.prompt != null ? `<p class="lab">The prompt</p><pre class="tr">${esc(String(t.agent.prompt)).slice(0, 4000)}</pre>` : ""}${(t.agent.tools || []).length ? `<p class="lab">Tool calls <span class="n">${t.agent.tools.length}</span></p><ol class="plain">${t.agent.tools.slice(0, 30).map((c) => `<li><code>${esc(c.name || "tool")}</code> ${esc(JSON.stringify(c.input ?? "")).slice(0, 300)}${c.output != null ? ` → ${esc(typeof c.output === "string" ? c.output : JSON.stringify(c.output)).slice(0, 300)}` : ""}</li>`).join("")}</ol>` : ""}${t.agent.reply != null ? `<p class="lab">The reply</p><pre class="tr">${esc(String(t.agent.reply)).slice(0, 4000)}</pre>` : ""}` : ""}${t.error ? `<p class="verdict meh">${esc(t.error)}</p>` : ""}` : "";
+    return `<li class="stg${st.risky ? " risky" : ""}" id="pipe-${esc(p.id)}-${st.n}" data-anchor="${esc(p.name)}, stage ${st.n}"><p class="kicker">Stage ${st.n}${st.risky ? " · needs your eyes" : ""}</p><p>${inl(plainEnd(cap(st.say)))}</p>
+      ${st.files.length ? `<p class="meta">${st.files.slice(0, 5).map(stopLink).join(", ")}${st.files.length > 5 ? ` and ${st.files.length - 5} more` : ""}${st.matched ? ` <span class="q3">(matched by the components its words name)</span>` : ""}</p>` : missing(`Stage ${st.n} names no files, so it can't be traced: write it as { "say": …, "components": [ids] } in system.json.`)}
+      ${st.why.length ? `<ul class="why1">${st.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>` : ""}
+      ${t ? `<p class="meta">${[t.seconds != null ? `${t.seconds} s` : "", t.cost != null ? `$${t.cost}` : "", t.agent ? "an agent's turn" : ""].filter(Boolean).join(" · ")}</p>${traced ? fold("What it did in the saved run", traced) : ""}` : ""}</li>`; };
+  const arrow = (e) => `<li class="arr" aria-hidden="true"><span>${e.flowed ? esc(e.flowed) : "→"}</span></li>`;
+  const one = (p) => `<section class="cat pipe" id="pipe-${esc(p.id)}"><h3>${inl(p.name)}</h3><p class="meta">${p.run ? `${p.run.from === "run" ? "A run made for this tour" : "Traced from a log already there"}${p.run.at ? `, ${esc(dateOf(p.run.at))}` : ""}${p.run.seconds ? ` · ${p.run.seconds.toFixed(1)} s` : ""}${p.run.cost != null ? ` · $${p.run.cost}` : ""}${p.run.masked ? " · secrets masked" : ""} · <code>${esc(p.run.file)}</code>` : "No saved run: each stage shows its files, not what flowed. A new run costs time or money, so it is made only when you ask, with an estimate first."}</p>
+    <ol class="flow">${p.stages.map((st, i) => `${i ? arrow(p.edges[i - 1]) : ""}${stage(p, st)}`).join("")}</ol></section>`;
+  const risky = TOUR.pipelines.some((p) => p.stages.some((st) => st.risky));
+  return `<section data-flow class="q" id="pipelines"><h2>The pipelines, stage by stage</h2><p class="say">${cap(count(TOUR.pipelines.length, "pipeline"))} from the system map, each read left to right. An arrow says what flowed along it in the saved run.</p>
+    ${risky ? `<p><label class="sw"><input type="checkbox" data-risky-only> Risky stages only</label></p>` : ""}${TOUR.pipelines.map(one).join("")}</section>`;
+}
+document.addEventListener("change", (e) => { const c = e.target.closest("[data-risky-only]"); if (c) document.getElementById("pipelines")?.classList.toggle("risky-only", c.checked); });
+function sourceSections() {
   const src = (x) => {
     const sc = scenesFor("explainer", (f) => f.guide === x.part || f.detail === x.part || (x.quoted || []).some((q) => q.scene === f.n))[0];
     const size = [x.size?.lines != null ? plural(x.size.lines, "line") : "", x.size?.files ? plural(x.size.files, "file") : ""].filter(Boolean).join(", ");

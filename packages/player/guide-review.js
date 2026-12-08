@@ -675,6 +675,9 @@ ${step ? `### Step ${step.n} — ${step.title}\n${clip(step.text, 5000)}` : "(no
         ...(planMap?.frameless ? { reviewKind: planMap.review || "plan" } : {}),
         decisions: Object.entries(read(DK, {}) || {}).map(([id, v]) => ({ id, ...v })), quizzes: Object.entries(read(`${KEY}:quizzes`, {}) || {}).map(([id, v]) => ({ id, ...v })),
         autonomy: Object.entries(read(`${KEY}:autonomy`, {}) || {}).map(([id, v]) => ({ id, ...v })),
+        // a codebase tour: what you said of each finding (That's a bug, That's intended) and which stops you read. They
+        // stay in the review: none goes into the decision log
+        ...(planMap?.tour ? { findings: Object.entries(read(`${KEY}:findings`, {}) || {}).map(([id, v]) => ({ id, ...v })), read: Object.keys(read(`${KEY}:tour`, {}) || {}) } : {}),
         questions: read(QK, []).map(({ status, askId, ...q }) => ({ ...q, ...(q.answer ? {} : { answered: false }) })), verdict: null, annotations: read(KEY, []) };
       if (!download) return out;
       const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
@@ -700,12 +703,19 @@ ${step ? `### Step ${step.n} — ${step.title}\n${clip(step.text, 5000)}` : "(no
     // stops it (Q2). Approve takes the choices left unjudged as listed (D-221), never accepted
     let finish = null;
     mapReady.then(() => { if (planMap?.frameless && !EMBED) finish = finishBar(); });
+    // an explainer's three ends (a tour's Finish): what comes next, never a verdict on it
+    const ENDS = [["done", "Done"], ["more", "Explain more"], ["plan", "Plan this"]];
     function finishBar() {
       const bar = document.createElement("section"); bar.className = "rpn-finish"; bar.id = "finish"; bar.setAttribute("aria-label", "Finish review");
       (document.getElementById("main") || root).appendChild(bar);
       let verdict = null, posted = null, pollT = null;
-      const built = planMap.review === "walkthrough";
+      const built = planMap.review === "walkthrough", ex = planMap.review === "explainer";
       const tally = () => {
+        if (ex) {   // a tour: the findings judged, the stops read, the quick checks
+          const fd = read(`${KEY}:findings`, {}) || {}, rd = read(`${KEY}:tour`, {}) || {}, qz = read(`${KEY}:quizzes`, {}) || {}, F = planMap.findings || [], K = planMap.quizzes || [];
+          const parts = [F.length && `${F.filter((f) => fd[f.id]).length} of ${F.length} finding${F.length === 1 ? "" : "s"} judged`, planMap.stops && `${Object.keys(rd).length} of ${planMap.stops} stop${planMap.stops === 1 ? "" : "s"} read`, K.length && `${K.filter((k) => qz[k.id]).length} of ${K.length} quick check${K.length === 1 ? "" : "s"}`].filter(Boolean);
+          return parts.join(" · ") || "Nothing on this page needs an answer";
+        }
         const dk = read(DK, {}) || {}, au = read(`${KEY}:autonomy`, {}) || {}, qz = read(`${KEY}:quizzes`, {}) || {};
         const qs = (planMap.decisions || []).filter((d) => !d.answered), aq = qs.filter((d) => dk[d.id]).length;
         const calls = (planMap.autonomy || []), ac = calls.filter((c) => au[c.id]).length, checks = planMap.quizzes || [], kc = checks.filter((k) => qz[k.id]).length;
@@ -715,15 +725,18 @@ ${step ? `### Step ${step.n} — ${step.title}\n${clip(step.text, 5000)}` : "(no
       const served = () => !!document.querySelector('meta[name="reelplanning-review-server"]');
       function render() {
         const dir = planMap.planDir || "<plan-dir>";
-        bar.innerHTML = `<h2>Finish review</h2><p class="tl">${esc(tally())}. Nothing has to be answered to send it.</p>
-          <div class="vs" role="radiogroup" aria-label="Your verdict"><button type="button" role="radio" data-fv="approve" aria-checked="${verdict === "approve"}">${built ? "Approve what was built" : "Approve the plan"}</button><button type="button" role="radio" data-fv="changes" aria-checked="${verdict === "changes"}">Ask for changes</button></div>
+        bar.innerHTML = `<h2>${ex ? "Finish: Done, Explain more, or Plan this" : "Finish review"}</h2><p class="tl">${esc(tally())}. Nothing has to be answered to send it.</p>
+          <div class="vs" role="radiogroup" aria-label="${ex ? "What comes next" : "Your verdict"}">${ex ? ENDS.map(([v, l]) => `<button type="button" role="radio" data-fv="${v}" aria-checked="${verdict === v}">${l}</button>`).join("")
+            : `<button type="button" role="radio" data-fv="approve" aria-checked="${verdict === "approve"}">${built ? "Approve what was built" : "Approve the plan"}</button><button type="button" role="radio" data-fv="changes" aria-checked="${verdict === "changes"}">Ask for changes</button>`}</div>
+          ${ex ? `<p class="fine">${verdict === "more" ? "The next version goes deeper where you commented or asked." : verdict === "plan" ? "A plan starts from what you said here (reel new-plan --from)." : "Nothing you answered here goes into the decision log: it stays with this review."}</p>` : ""}
           <label class="nt">A note for your agent (optional)<textarea rows="2" data-fnote></textarea></label>
-          <div class="row"><button type="button" class="send" data-fsend${verdict ? "" : " disabled"}>${verdict === "approve" ? "Send your approval" : verdict === "changes" ? "Send your changes" : "Send this review"}</button><span class="st" aria-live="polite"></span></div>
+          <div class="row"><button type="button" class="send" data-fsend${verdict ? "" : " disabled"}>${verdict === "approve" ? "Send your approval" : verdict === "changes" ? "Send your changes" : ex && verdict ? `Send: ${ENDS.find(([v]) => v === verdict)[1].toLowerCase()}` : "Send this review"}</button><span class="st" aria-live="polite"></span></div>
           ${served() ? "" : `<p class="fine">This page isn't on the local review server, so Send downloads annotations.json. Then, at the repo's root: <code>${RP_COMMAND} reel record ${esc(dir)} ~/Downloads/annotations.json</code></p>`}`;
       }
       const status = (t) => { const e = bar.querySelector(".st"); if (e) e.textContent = t; };
       function payload() {
         const review = exportReview({ download: false }); review.verdict = verdict;
+        if (ex) { review.kind = "explainer"; review.end = verdict; }
         if (verdict === "approve" && built && (planMap.autonomyGroups || []).some((g) => g.list)) review.autonomy.push({ id: "list-page", verdict: "accept" });
         const note = bar.querySelector("[data-fnote]")?.value.trim() || "";
         return { project: planMap.project || null, planDir: planMap.planDir || null, title: planMap.title || null, verdict, note, submittedAt: review.exportedAt, status: "submitted", review };

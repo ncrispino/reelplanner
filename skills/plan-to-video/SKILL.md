@@ -355,6 +355,43 @@ written. What it can be of is open, so there is no list of kinds: the same princ
      prereqs` lists the explainer first under Before you watch with a recap line, and the plan video starts at what
      changes: it never explains again what the explainer showed.
 
+## A codebase tour
+
+Someone wants to understand the repo, or a pipeline in it, end to end: "walk me through this codebase", "how does
+the eval pipeline work, start to finish", "what in here could cost us money". A tour is an explainer read on its
+page, with no video: the files the system map names, at one commit, riskiest first, and each pipeline traced stage
+by stage.
+
+1. **Make it:** `$RP explain --tour "<their words>"` (it reads `.reelplanner/system.json`, which `reel init` makes: map the code's components and their files into it
+   first if it names none, as **A new plan** says for existing code).
+   It makes `.reelplanner/explainers/<date>-<slug>/` with `sources.json` (`tour: true`, the commit), `explain.md` to
+   fill, and `runs/`. Nothing runs and no video is started.
+2. **Fill `explain.md`:** what it will cover (their question, and which chapters answer it), what it leaves out,
+   open threads, and:
+   - **Stops:** `- \`path\`: two lines on what it does`, only for a file whose own header comment says nothing.
+   - **Findings:** what a reader should judge, one a line: `1. **Silent fallback** \`src/cache.py:40-44\`: …`.
+     Look for a silent fallback, a magic constant, a config that overrides another, two paths that do the same
+     thing, a split that leaks. Each puts its file in Needs your eyes.
+   - **Quick checks**, as for a walkthrough, each naming its chapter, `(chapter 2)`; three a chapter at most.
+3. **The pipelines** are the system map's `pipelines`; write each step as `{ "say": "…", "components": [ids] }` (or
+   `"files"`) so its stage has files to trace. A step that is only words is matched to the components it names, and
+   the page says so; one that names none is shown as a gap. To show what flowed, write a trace to
+   `runs/<pipeline>-<when>.json`: `{ pipeline, at, from: "log" | "run", command, stages: [{ stage, seconds, cost,
+   input: { shape, count, sample }, output, agent: { prompt, reply, tools }, error }] }`. **Take it from a log already
+   there.** A new run is risky in the costly sense (model or API calls, a job launch, long CPU or GPU time, anything
+   that spends money): ask first, saying what it runs and an estimate of its time and cost, and run it only on
+   their yes. Mask secrets in what you write; the page masks them again when it reads the run.
+4. **Open it:** `$RP guide <explainer-dir>`, then `$RP review --detach`: a row of its own with a Page link. The page
+   reads in this order: **What needs you** (the findings), **The tour, riskiest first** in chapters of about ten
+   (**Needs your eyes**: a mistake here would be silent or costly, by what the code does, never by what a comment or
+   a doc says, or a finding names it; **Core logic**, the most imported first; **Glue**, folded), then **The
+   pipelines**, each arrow labelled by what flowed in the saved run, with **Risky stages only**. Each stop says what
+   it does, who imports it and what it imports, its saved run, its lines, and Mark as read. The page says what it
+   could not show (a file not there, a stop that says nothing of itself, a stage with no files) instead of guessing.
+5. **After its review:** Finish offers Done, Explain more and Plan this, as for any explainer. `reel record` files the
+   findings judged and the stops read with the review. **Nothing goes into the decision log**: a finding called a bug
+   becomes a rule only by way of a plan (Plan this quotes it).
+
 ## Build a video
 
 The same steps build a plan video (`<plan-dir>/video/`), a walkthrough video (the change running, from
