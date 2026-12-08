@@ -41,7 +41,7 @@
       "id": "server",
       "name": "The review server",
       "role": "automation",
-      "files": ["scripts/review.mjs", "scripts/inbox.mjs", "scripts/lib/inbox.mjs", "scripts/notify.mjs", "scripts/lib/notify.mjs", "scripts/reel-intake.mjs", "scripts/lib/agents.mjs", "scripts/lib/presentation.mjs", "scripts/lib/review-projects.mjs", "scripts/lib/http-file.mjs", "scripts/review-open.mjs", "scripts/review-setup.mjs", "scripts/review-hook.mjs", "scripts/lib/review-pane.mjs", "scripts/lib/review-health.mjs", "scripts/lib/review-preferences.mjs", "scripts/lib/codex-window.mjs"],
+      "files": ["scripts/review.mjs", "scripts/inbox.mjs", "scripts/lib/inbox.mjs", "scripts/notify.mjs", "scripts/lib/notify.mjs", "scripts/reel-intake.mjs", "scripts/lib/agents.mjs", "scripts/lib/presentation.mjs", "scripts/lib/review-projects.mjs", "scripts/lib/http-file.mjs", "scripts/review-open.mjs", "scripts/review-setup.mjs", "scripts/review-hook.mjs", "scripts/lib/review-pane.mjs", "scripts/lib/review-health.mjs", "scripts/lib/review-preferences.mjs", "scripts/lib/codex-window.mjs", "scripts/lib/page-bundle.mjs"],
       "stage": { "x": 632, "y": 175, "w": 270, "h": 110 }
     },
     {
@@ -96,7 +96,7 @@
       "id": "guide",
       "name": "The guide",
       "role": "artifact",
-      "files": ["scripts/guide.mjs", "scripts/lib/guide/", "templates/guide/", "packages/player/guide-review.js"]
+      "files": ["scripts/guide.mjs", "scripts/lib/guide/", "scripts/lib/light.mjs", "templates/guide/", "packages/player/guide-review.js"]
     }
   ],
   "retired": [

@@ -65,6 +65,8 @@ The words under **Other words**, at the end, are the trade's own (repo, branch, 
 | The guide | `guide` | The page under a video, with what the video cannot hold: every case, every command, every decision, and after the build every changed line and the real runs. Scroll down from the video to read it; the video goes on in a small player in the corner (built from `plan.md` by `reelplanner guide`, never committed; D-264). Select any words on it to comment, suggest an edit or ask | the plan guide, the full guide page | |
 | An agent adapter | — | The small boundary for an agent's feature checks, launch and permission advice, live notification and conversation sources. The review workflow, storage and completion stay shared | | |
 | A terminal review pane | — | The existing review player opened beside the coding agent through terminal-browser or cmux. The same questions, comments and Send use the same inbox; after a Send a session took, the server closes it, and the agent opens the new version in a new one | | |
+| Page mode | — | A way to review a plan with no video: the guide is the review, with Finish review at its bottom. Set for a repo with `reel init --review page`, or for one plan with a Review: page line in its `plan.md` (`review.mode` in `config.json`) | light mode | |
+| Needs your eyes | — | The first part of the guide's Built side in page mode: the changes where a mistake would be silent (prompts, agent environments, data, eval, metrics) or costly (model or API calls, job launches, retries, checkpoint and resume, deletes or writes outside the repo), judged by what the code does, each saying which and why | | |
 
 ## Other words
 
