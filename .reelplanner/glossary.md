@@ -66,7 +66,8 @@ The words under **Other words**, at the end, are the trade's own (repo, branch, 
 | An agent adapter | — | The small boundary for an agent's feature checks, launch and permission advice, live notification and conversation sources. The review workflow, storage and completion stay shared | | |
 | A terminal review pane | — | The existing review player opened beside the coding agent through terminal-browser or cmux. The same questions, comments and Send use the same inbox; after a Send a session took, the server closes it, and the agent opens the new version in a new one | | |
 | Page mode | — | A way to review a plan with no video: the guide is the review, with Finish review at its bottom. Set for a repo with `reel init --review page`, or for one plan with a Review: page line in its `plan.md` (`review.mode` in `config.json`) | light mode | |
-| Needs your eyes | — | The first part of the guide's Built side in page mode: the changes where a mistake would be silent (prompts, agent environments, data, eval, metrics) or costly (model or API calls, job launches, retries, checkpoint and resume, deletes or writes outside the repo), judged by what the code does, each saying which and why | | |
+| Needs your eyes | — | The first part of the guide's Built side in page mode, and of a codebase tour: the changes where a mistake would be silent (prompts, agent environments, data, eval, metrics) or costly (model or API calls, job launches, retries, checkpoint and resume, deletes or writes outside the repo), judged by what the code does, each saying which and why | | |
+| A codebase tour | — | An explainer of the whole codebase, read on its page with no video (`reelplanner explain --tour`): the files the system map's parts name, riskiest first in chapters, then each pipeline stage by stage with what flowed through it in a saved run. It opens with its findings, which you mark as a bug or intended; none becomes a rule unless you plan it | | |
 
 ## Other words
 
