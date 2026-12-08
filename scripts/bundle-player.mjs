@@ -58,12 +58,15 @@ import { guideTarget } from "./lib/guide/model.mjs";
 import { readWalkthrough } from "./lib/guide/built.mjs";
 import { choicesOf, choiceCounts } from "./lib/guide/reader.mjs";
 import { readSources, commitsSince, plannedFrom, endOf, END_WORDS } from "./lib/explainer.mjs";
+import { pagePlans, bundlePage, slugForPage } from "./lib/page-bundle.mjs";
+import { reviewMode } from "./lib/light.mjs";
 const argv = process.argv.slice(2);
 const rpAt = Math.max(argv.indexOf("--reelplanner"), argv.indexOf("--reelplanning")); const RP = rpAt >= 0 ? resolve(argv[rpAt + 1]) : null;   // (--reelplanning: its old name)
 // (only when --reelplanner was given: with rpAt = -1, `i !== rpAt + 1` would drop the out dir and
 // make the first project the out dir — which the rmSync below then deletes)
 const [outArg, ...projects] = rpAt < 0 ? argv : argv.filter((a, i) => i !== rpAt && i !== rpAt + 1);
-if (!outArg || !projects.length) { console.error("usage: reelplanner bundle-player <out-dir> <project-dir> …"); process.exit(1); }
+// (with --reelplanner, no video is needed: a repo whose plans are all reviewed on their page still gets a page)
+if (!outArg || (!projects.length && !RP)) { console.error("usage: reelplanner bundle-player <out-dir> <project-dir> …"); process.exit(1); }
 const OUT = resolve(outArg);
 // the out dir is emptied first, so refuse anything that would take the package or a project with it
 const installed = ROOT.split(sep).includes("node_modules"); // an npx / npm install, not a checkout's own dist/
@@ -323,6 +326,13 @@ for (const slug of slugs) {
 }
 console.log(`· shared: ${sharedByPath.size} files (fonts, licences, gsap) used by ${slugs.length} video${slugs.length > 1 ? "s" : ""}`);
 
+// ---- the plans reviewed on their page (light mode, D-264): each with no video gets its guide and map, <plan>/ ----
+const PAGES = {};
+if (RP) for (const d of pagePlans(RP)) {
+  const slug = slugForPage(d, [...slugs, ...Object.values(PAGES)]), why = bundlePage(d, join(OUT, slug), { withRepo, pointFaces });
+  if (why) console.log(`△ ${basename(d)}: reviewed on its page, but ${why}; left off`);
+  else { PAGES[d] = slug; console.log(`· ${slug}: reviewed on its page (no video), its guide and plan map`); }
+}
 // ---- the library: what the page lists ----
 const titleOf = (slug) => readJson(join(where[slug], "plan-map.json"))?.title || null;
 const planTitle = (dir) => { try { return (readFileSync(join(dir, "plan.md"), "utf8").match(/^# (.+)$/m) || [])[1]?.trim() || null; } catch { return null; } };
@@ -352,7 +362,9 @@ const LIBRARY = {
     const name = basename(d), has = (f) => existsSync(join(d, f));
     const video = bySrc[join(d, "video")] || null, walkthrough = bySrc[join(d, "walkthrough-video")] || null;
     return { plan: name, date: /^\d{4}-\d{2}-\d{2}/.test(name) ? name.slice(0, 10) : "", title: planTitle(d) || name.replace(/^\d{4}-\d{2}-\d{2}-/, ""),
-      video, walkthrough, status: STATUS_WORD[STAGE[d].stage] || STAGE[d].stage,
+      video, walkthrough, status: reviewMode(d) === "page" && !video && !walkthrough && STAGE[d].label && /to review$/.test(STAGE[d].label) ? STAGE[d].label : STATUS_WORD[STAGE[d].stage] || STAGE[d].stage,
+      // reviewed on its page (light mode): its guide, with Finish review at the bottom
+      page: PAGES[d] || null,
       // the plan's guide: what was built's, where there is one, else the plan video's
       guide: [walkthrough, video].find((s) => s && guides.has(s)) || null,
       ...(video && walkthrough ? { steps: { plan: stepStarts(readJson(join(d, "video", "plan-map.json"))), built: stepStarts(readJson(join(d, "walkthrough-video", "plan-map.json"))) } } : {}),
@@ -566,9 +578,9 @@ const LIBRARY_JS = `
   const cell = (slug, label, title) => \`<a href="?project=\${encodeURIComponent(slug)}"\${slug === project ? ' aria-current="page"' : ""}\${needs(slug) ? " data-need" : ""} title="\${esc(title + (needs(slug) ? " · needs you" : watched(slug) ? " · watched" : ""))}">\${esc(label)}</a>\`;
   // the switch only where there is something to open: both videos on this page, a Plan | Built switch; one, its
   // one link; neither, a short "not on this page"
-  const seg = (p) => !p.video && !p.walkthrough ? '<span class="off">not on this page</span>'
+  const seg = (p) => !p.video && !p.walkthrough ? (p.page ? \`<a href="\${esc(p.page)}/guide/index.html" title="Reviewed on its page: there is no video">Page</a>\` : '<span class="off">not on this page</span>')
     : \`<span class="seg" role="group" aria-label="\${esc(split(p.title)[0])}: the plan, or what was built">\${p.video ? cell(p.video, "Plan", "The plan video") : ""}\${p.walkthrough ? cell(p.walkthrough, "Built", "The walkthrough: the change running") : ""}</span>\`;
-  const ONYOU = new Set(["plan to review", "walkthrough to review", "questions to answer"]);
+  const ONYOU = new Set(["plan to review", "walkthrough to review", "built to review", "questions to answer"]);
   // where a plan stands, one word, and whether it waits on you: a video of it on this page still to review says
   // which; one sent from this browser is "sent"; else the plan's own stage, on you whether its video is here or not
   const stateOf = (p) => { const mine = TO_REVIEW.filter((t) => !t.optional && [p.video, p.walkthrough].includes(t.slug)), open = mine.filter((t) => !sent(t));
@@ -682,6 +694,14 @@ page = page
   // the open video's guide, under its player (D-264): shown once the player finds the video's guide/index.html
   .replace('<reelplanner-player id="rp"></reelplanner-player>', '<reelplanner-player id="rp"></reelplanner-player>\n<reelplanner-guide id="rp-guide" for="rp"></reelplanner-guide>');
 if (!page.includes("<reelplanner-guide")) { console.error("✗ the review page has no <reelplanner-player id=\"rp\"> to put the guide under"); process.exit(1); }
+// no video at all (every plan is reviewed on its page): the page is a short list of those pages, not a player with nothing in it
+if (!slugs.length) {
+  const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const rows = LIBRARY.plans.filter((p) => p.page);
+  page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="reelplanning-repo" content="${REPO_ID}"><title>Plans to review</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:48px auto;padding:0 20px;color:#141413;background:#FAF9F5}h1{font-size:22px}li{margin:8px 0}.s{color:#5C5953;font-size:14px;margin-left:8px}@media (prefers-color-scheme:dark){body{color:#EEEAE1;background:#1D1C19}.s{color:#A29C90}}</style></head>
+<body><h1>Plans to review</h1><p>Each is reviewed on its page: read it, answer what it asks, then Finish review at the bottom.</p><ul>${rows.map((p) => `<li><a href="${esc(p.page)}/guide/index.html">${esc(p.title)}</a><span class="s">${esc(p.status)}</span></li>`).join("") || "<li>None yet.</li>"}</ul></body></html>\n`;
+}
 writeFileSync(join(OUT, "index.html"), page);
 writeFileSync(join(OUT, "library.json"), JSON.stringify({ slugs, repo: REPO_ID, carried: items.filter((x) => x.carried && slugs.includes(x.carried)).map((x) => x.carried), ...LIBRARY }, null, 2) + "\n"); // what was bundled, under which names
 

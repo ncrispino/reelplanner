@@ -24,10 +24,11 @@ import { join } from "node:path";
 import { parseCalls, splitTags, tagsOf } from "./autonomy.mjs";
 import { verdictOf, asksMore, askedWords } from "./reviews.mjs";
 import { inForce } from "./ledger.mjs";
+import { mapOf } from "./light.mjs";
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
-/** The plan map a review's definitions (questions, checks, calls) come from. */
-export const mapFor = (planDir, kind) => { for (const f of kind === "walkthrough" ? ["walkthrough-video", "video"] : ["video"]) { const m = readJson(join(planDir, f, "plan-map.json")); if (m) return m; } return null; };
+/** The plan map a review's definitions (questions, checks, calls) come from: a video's, else the page's (light mode). */
+export const mapFor = (planDir, kind) => mapOf(planDir, kind);
 const moved = (m) => m.kind === "rewind" ? `went back to ${m.t}s${m.from != null ? ` from ${m.from}s` : ""}` : `slowed to ${m.rate}× at ${m.t}s`;
 
 // ── a suggested edit (the plan guide, step 4; D-229): the reviewer's words for the plan's, applied exactly ──

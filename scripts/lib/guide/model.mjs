@@ -22,6 +22,8 @@ import { drawDiagram, stepsDiagram, filesDiagram, changeMap } from "./diagram.mj
 import { forGuideOf, stepDepth, inScratch } from "./depth.mjs";
 import { revisedOf } from "./revised.mjs";
 import { pictureOf, prunePictures, stepPictures, themedPicture } from "./pictures.mjs";
+import { reviewMode, riskyGlobs, parseQuickChecks } from "../light.mjs";
+import { tierCategories, TIERS } from "./risk.mjs";
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 const has = (p) => existsSync(p);
@@ -32,7 +34,8 @@ export function guideTarget(dir) {
   const planVideo = (p) => has(join(p, "plan.md"));
   if (has(join(d, "plan.md"))) {   // a plan folder: its videos, or the folder itself when it has none
     const vids = ["video", "walkthrough-video"].map((v) => join(d, v)).filter((v) => has(join(v, "STORYBOARD.md")) || has(join(v, "plan-map.json")));
-    return vids.length ? { kind: "plan", many: vids.map((v) => guideTarget(v)) } : { kind: "plan-only", planDir: d, outDir: join(d, "guide"), slug: basename(d), own: "plan" };
+    // (reviewed on its page, light mode: once built, the page is the built side's, as a walkthrough's guide is)
+    return vids.length ? { kind: "plan", many: vids.map((v) => guideTarget(v)) } : { kind: "plan-only", planDir: d, outDir: join(d, "guide"), slug: basename(d), own: reviewMode(d) === "page" && has(join(d, "walkthrough.md")) ? "built" : "plan" };
   }
   const sb = has(join(d, "STORYBOARD.md")) ? readFileSync(join(d, "STORYBOARD.md"), "utf8") : "";
   if (/^kind:\s*system\b/m.test(sb) || name === "system-video") return { kind: "none", why: `${dir}: the system video has no guide` };
@@ -312,7 +315,13 @@ export async function buildModel(t, { thumbs = true, whole = true, outside = fal
   // the plan video's scenes: each step's, and a step with no scene says the video leaves it out
   if (videos.plan) for (const s of steps) if (!videos.plan.scenes.some((f) => f.step === s.n) && !/not in the video/i.test(s.text)) gaps.push({ where: `step ${s.n}`, what: `has no scene in the plan video, and does not say "not in the video"`, fail: t.kind === "plan-video" });
   made.unshift(`The plan's words: \`${relative(repo, join(t.planDir, "plan.md"))}\`, every section; its decisions from \`.reelplanner/decisions.json\`${scenes ? `; the scenes and their pictures from the plan map` : ""}.`);
-  const side = t.kind === "walkthrough" ? "built" : "plan";
+  const side = t.own === "built" ? "built" : "plan";   // (a walkthrough's, or a page-mode plan's once built)
+  // reviewed on its page (light mode, lib/light.mjs): the page is the review, so what was built is ordered riskiest
+  // first (lib/guide/risk.mjs) and walkthrough.md's quick checks are asked on it
+  const mode = reviewMode(t.planDir), page = mode === "page" && t.kind === "plan-only";
+  const risk = built && page ? tierCategories(built.cats, { calls: built.calls, codeCheck: built.texts?.codeCheck, steps: plan.steps, risky: riskyGlobs(rp) }) : null;
+  const quiz = page && built && wtMd ? parseQuickChecks(wtMd) : [];
+  if (quiz.skipped?.length) for (const why of quiz.skipped) gaps.push({ where: "walkthrough.md · Quick checks", what: why });
   // every open question, with where it sits (a question naming no step of this plan is shown whole here)
   const questions = plan.questions.map((q) => { const placed = (q.steps || []).find((n) => steps.some((s) => s.n === n)); return { n: q.n, title: q.title, step: placed ?? null, answered: !!answeredIn(q, ledgerAll, planName), text: placed == null ? q.text : null }; });
   // the "Decisions in force" section is drawn with the decisions, not in the rest: its heading, and its words that are
@@ -322,7 +331,8 @@ export async function buildModel(t, { thumbs = true, whole = true, outside = fal
   const data = { v: 1, kind: "plan", title: plan.title, planName, own: t.own, side, slug: t.slug, videos, steps, rest, questions, inForce: plan.inForce.map((x) => ({ text: x.text, ids: x.ids, steps: x.steps })), inForceTitle: inForceSec?.title || null, inForceSaid,
     ledger, parts: plan.parts, allParts: (sys?.components || []).map((c) => c.name), touchedAll: plan.touched.map((c) => ({ name: c.name, steps: c.steps === "all" ? plan.steps.map((s) => s.n) : c.steps })),
     built: built && { commits: built.commits, started: built.started, cats: built.cats, runs: built.runs, looseRuns: built.looseRuns, totals: built.totals, calls: built.calls, texts: built.texts, from: built.from },
-    gaps, made, reader, overview, auto, exRuns };
+    gaps, made, reader, overview, auto, exRuns,
+    review: { mode, page, tiers: risk ? TIERS : null, notInPlan: risk?.notInPlan || null, quiz: quiz.map(({ id, question, category, options, answer, explain }) => ({ id, question, category, options, answer, explain })) } };
   // what changed since the version of plan.md the last plan review saw (lib/guide/revised.mjs): a plan's own page only
   if (t.own === "plan") {
     data.revised = revisedOf(t.planDir, { repo, videoDir: t.kind === "plan-video" ? t.videoDir : null });

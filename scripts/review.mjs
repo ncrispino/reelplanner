@@ -83,6 +83,8 @@ import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ROOT, RP_LOCAL_COMMAND, repoRoot, rpInitialized, hasRp, realPath, rpDirOf } from "./lib/env.mjs";
 import { notify, waitingLine, readPlanMap, splitCommand } from "./lib/notify.mjs";
+import { pagePlans } from "./lib/page-bundle.mjs";
+import { reviewMode } from "./lib/light.mjs";
 import { unsandboxedNote } from "./lib/sandbox.mjs";
 import { harnessForCommand, activeSession } from "./lib/agents.mjs";
 import { openReview, REVIEW_WORKSPACES } from "./lib/presentation.mjs";
@@ -174,9 +176,14 @@ if (!projects.length) {
   // explainers (explain-first step 2): each built one, a row of its own kind on the page
   const exps = existsSync(join(rp, "explainers")) ? readdirSync(join(rp, "explainers")).sort().reverse() : [];
   for (const e of exps) if (built(join(rp, "explainers", e, "video"))) projects.push(join(rp, "explainers", e, "video"));
-  if (!projects.length) { console.error(`✗ ${rp} has no built videos yet (${plans.length} plan(s)) — ask your agent for a plan, or load the plan-to-video skill (/plan-to-video in Claude Code, $plan-to-video in Codex)`); process.exit(1); }
+  // a plan reviewed on its page (light mode) needs no video: the page carries its guide (lib/page-bundle.mjs)
+  if (!projects.length && pagePlans(rp).length) console.log(`· no built videos; ${pagePlans(rp).length} plan(s) reviewed on their page`);
+  else if (!projects.length) { console.error(`✗ ${rp} has no built videos yet (${plans.length} plan(s)) — ask your agent for a plan, or load the plan-to-video skill (/plan-to-video in Claude Code, $plan-to-video in Codex)`); process.exit(1); }
   }
 }
+// a plan folder reviewed on its page (light mode), named on its own: no video, so the repo's page, which carries it
+for (let i = projects.length - 1; i >= 0; i--) { const p = resolve(projects[i]);
+  if (!existsSync(join(p, "index.html")) && existsSync(join(p, "plan.md")) && reviewMode(p) === "page" && findRp(p)) { rp ||= findRp(p); projects.splice(i, 1); } }
 for (const p of projects) if (!existsSync(join(p, "index.html"))) { console.error(`✗ ${p}: no index.html (build the video first)`); process.exit(1); }
 
 // A folder bundle-player packed (its library.json and the player beside it): served as it is. It is not
@@ -372,7 +379,8 @@ const afterRun = (id) => ({ code, signal, done }) => {
 // started is done only once it has ended and the page was rebuilt (`inbox done` comes before the run's commit and
 // exit); one that ended without `inbox done` stopped. A run started by an earlier server: its pid says whether it runs.
 const ran = new Map();   // id → { ended, done?, at? }, for the runs this server started
-const sigOf = (m) => m ? m.changes?.at || JSON.stringify((m.frames || []).map((f) => [f.compositionId, f.start, f.end])) : null;
+// (a page's map, light mode, has no frames: its `sig` changes with plan.md and walkthrough.md)
+const sigOf = (m) => m ? m.sig || m.changes?.at || JSON.stringify((m.frames || []).map((f) => [f.compositionId, f.start, f.end])) : null;
 // the review's video: its folder from the row (planDir and project, as plan-map.mjs names them), its slug as
 // bundle-player names it, and the plan map served under that slug (else the one in the repo)
 function buildFor(row) {

@@ -199,6 +199,23 @@ on the page moves) and the note is the review's own, `via: "guide"` with `detail
 under its step, pointing at the quote. Opened on its own, the page keeps them the same way, and Your notes exports
 them as `annotations.json`.
 
+## Review on the page, with no video (light mode)
+
+`review.mode` in `.reelplanner/config.json` is `video` (the default) or `page`; `reel init --review page|video` sets
+it, and a plan's own `**Review:** page|video` line wins over it. In page mode a plan's guide is its review (the page itself, amending D-264):
+
+- `plan-map` on a plan folder with no storyboard writes `<plan-dir>/plan-map.json` with no frames (`frameless: true`):
+  the open questions as `q<n>`, walkthrough.md's `## Quick checks` as `k<n>` (three at most), the calls that pause
+  on their own, the rest on one list.
+- `review <plan-dir>` (or the repo's review page) carries the plan's guide beside any videos
+  (`scripts/lib/page-bundle.mjs`), with **Finish review** at the bottom; Send posts to `/api/review` as the player
+  does, and `reel record` files it under the side it judged (`reviewKind`).
+- Once walkthrough.md is written, the guide's Built side is the review, riskiest first: **Needs your eyes** (silent
+  or costly if wrong, each reason named; `review.risky` lists the paths to look at first, default
+  `scripts/lib/light.mjs` `DEFAULT_RISKY`), **Not in the plan**, **Planned logic** (diff folded past 40 changed
+  lines) and **Glue** (`scripts/lib/guide/risk.mjs`).
+- The system video is not kept current (D-003 does not apply in page mode): `reel status` says so instead of calling it behind.
+
 ## Review a video and annotate it (the L4 player)
 
 In any repo: `reelplanner review videos/<project>` packs the player with the video into a temporary folder, serves it on `127.0.0.1` and opens the browser. This is what the agent runs when a video is ready. The page also carries the videos it builds on ("Before you watch": the system video, the explainer or plan it starts from) that are built in the repo's `.reelplanner/`, so their links play there, at the chapter named; one not built yet, or not in this repo, says so on its row. What the page keeps in the browser (your comments and answers, what you watched) is kept per repo, so two repos reviewed on the same port never share it; your settings (sound, size, quick checks, marks) are the same on every page. `--no-open` only prints the URL, `--port` picks the first port to try, and `--out` keeps the bundle somewhere you choose. `--detach` runs the server as a process of its own that outlives the session that started it (it records itself in `.reelplanner/inbox/.server.json` and logs to `inbox/server.log`); a second `--detach` reuses it, and `--stop` stops it. Send works in a repo with no set-up `.reelplanner/` too (a quick video): the server keeps that repo's inbox, `.server.json` and `server.log` in this machine's `~/.reelplanner/inbox/<repo-key>/` instead, so nothing is added to the repo, and `review --wait` there finds it; with no agent command, a review no session is waiting for stays there until one runs `review --wait` or `inbox`, which the page says. The page offers **Download annotations.json** only where no review server takes the review. When a headless run it started on a review exits, the server rebuilds its page and tells the reviewer the video is ready (or that the run stopped short, with its log): the run's own shell is sandboxed (D-082) and cannot reach the server, so `--detach` from inside such a run only says so. After Send, a line above the video follows the review (waiting, working, done or stopped, with the time since Send) from `GET /api/review/status?id=<id>`, which reads the inbox and claim files; when it is done and the video was rebuilt, "The new version is ready" offers **Watch what changed**, a reload into just the changes.

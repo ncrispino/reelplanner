@@ -46,6 +46,13 @@ const params = new URLSearchParams(location.search);
 const V = G.videos || {};
 const ownVideo = V[G.own] || null;
 const BUILT = !!G.built && G.own === "built";
+// light mode (page mode amends D-264: the guide is the page, not under a video): no video to review this in, so the page is the review. Its answers, verdicts on the agent's choices
+// and quick checks go into the same record the player keeps (reelplanning:annotations:<src>), and the Finish bar at the
+// bottom (guide-review.js) sends them
+const PAGE = !!G.review?.page && FULL;
+const pageSrc = () => params.get("src") || `${V.plan?.slug || G.slug}/index.html`;
+const pageGet = (k) => { try { return JSON.parse(localStorage.getItem(`${recordKey(pageSrc())}:${k}`) || "{}"); } catch { return {}; } };
+const pageSet = (k, id, v) => { try { const all = pageGet(k); if (v == null) delete all[id]; else all[id] = v; localStorage.setItem(`${recordKey(pageSrc())}:${k}`, JSON.stringify(all)); dispatchEvent(new CustomEvent("rp-page-review")); return true; } catch { return false; } };
 const dateOf = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); return m ? `${+m[3]} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1]} ${m[1]}` : d || ""; };
 const stepTitle = (t) => String(t || "").replace(/\s*\((?:questions?|and question) [^)]*\)\s*$/i, "").replace(/\s*[✅⏳❌✗]\s*$/, "");
 const plainEnd = (s) => { const t = String(s || "").trim().replace(/[:;,]\s*$/, "."); return !t || /[.!?…)"”]$/.test(t) || /`$/.test(t) ? t : t + "."; };
@@ -708,11 +715,11 @@ function hero() {
     status = `${short1.length && short1.every((x) => x.plain) ? `Built: ${full.length ? stepsWords(full) : "none whole"}${waiting.length ? `; step ${waiting.map((s) => s.n).join(", ")} still waiting` : ""}. ${short1.map((x) => inl(plainEnd(x.plain)).replace(/\.$/, "")).join(". ")}`
       : short1.length ? `Built: ${full.length ? `${stepsWords(full)}, and ` : ""}${short1.map((x) => `step ${x.step} ${shortWords1(x)}: ${inl(x.what)} (${inl(plainEnd(lowerFirst(firstSentence(x.answer))).replace(/\.$/, ""))})`).join("; ")}${waiting.length ? `; step ${waiting.map((s) => s.n).join(", ")} still waiting` : ""}`
       : done === steps.length ? `Built: all ${count(steps.length, "step")}, the walkthrough says` : `Built: ${done} of ${steps.length} steps${waiting.length ? `; step ${waiting.map((s) => s.n).join(", ")} still waiting` : ""}`}. `
-      + (rv ? (/approved/.test(rv.verdict) ? `You approved it on ${esc(dateOf(rv.date))}.` : `You asked for changes on ${esc(dateOf(rv.date))}.`) : `<b>Not reviewed yet.</b> Watch ${ownVideo && FULL ? `<a href="${esc(watchHref(G.own, 0))}">the walkthrough video</a>` : "the walkthrough video"} and press Finish there to approve it or ask for changes. This page has the detail the video leaves out.`);
+      + (rv ? (/approved/.test(rv.verdict) ? `You approved it on ${esc(dateOf(rv.date))}.` : `You asked for changes on ${esc(dateOf(rv.date))}.`) : PAGE ? `<b>Not reviewed yet.</b> Read it riskiest part first, accept or flag the choices worth your look, then press Finish review at the bottom to approve it or ask for changes.` : `<b>Not reviewed yet.</b> Watch ${ownVideo && FULL ? `<a href="${esc(watchHref(G.own, 0))}">the walkthrough video</a>` : "the walkthrough video"} and press Finish there to approve it or ask for changes. This page has the detail the video leaves out.`);
   } else {
     kicker = "A plan, before it is built";
     const pr = R.planReview;
-    status = `${G.built ? "It has since been built: the walkthrough video shows it." : "Not built yet."} ${pr ? (/approved/.test(pr.verdict) ? `You approved the plan on ${esc(dateOf(pr.date))}.` : `You asked for changes on ${esc(dateOf(pr.date))}.`) : ""} ${open.length ? `<b>${cap(count(open.length, "question"))} ${open.length === 1 ? "waits" : "wait"} on your answer.</b>` : ""}`;
+    status = `${G.built ? "It has since been built: the walkthrough video shows it." : "Not built yet."} ${pr ? (/approved/.test(pr.verdict) ? `You approved the plan on ${esc(dateOf(pr.date))}.` : `You asked for changes on ${esc(dateOf(pr.date))}.`) : ""} ${open.length ? `<b>${cap(count(open.length, "question"))} ${open.length === 1 ? "waits" : "wait"} on your answer.</b>` : ""}${PAGE && !pr ? " Answer here, then press Finish review at the bottom." : ""}`;
   }
   const a = R.asked;
   const who = a?.who ? a.who.replace(/^The owner\b/, "You").replace(/^You asked$/, "You asked") : "You";
@@ -741,10 +748,10 @@ const firstClause = (t) => { let x = short(String(t || "").trim(), 3)[0]; const 
 const ownerTodos = () => [...String(G.built?.texts?.notDone || "").matchAll(/^[-*] \*\*([^*]+)\*\*([^\n]*(?:\n(?![-*] )[^\n]*)*)/gm)].filter((m) => !(R.notDone || []).some((x) => x.head === m[1].trim() && x.settled?.length)).filter((m) => /\b(the owner|owner's|you|your)\b/i.test(m[1].replace(/`[^`]*`/g, ""))).map((m) => ({ head: m[1], rest: m[2], what: m[2].replace(/\s+/g, " ").replace(/^\s*\([^)]*\)\s*/, "").replace(/^[\s:.,;—–-]+/, "").trim() }));
 function needsShort() {
   if (BUILT) { const rv = R.review, todo = ownerTodos();
-    const main = !rv ? "Not reviewed yet: watch the walkthrough video, then approve what was built or ask for changes." : /approved/.test(rv.verdict) ? `Nothing: you approved it on ${esc(dateOf(rv.date))}.` : `Your review again: you asked for changes on ${esc(dateOf(rv.date))}.`;
+    const main = !rv ? (PAGE ? "Not reviewed yet: read the parts that need your eyes, then approve what was built or ask for changes with Finish review at the bottom." : "Not reviewed yet: watch the walkthrough video, then approve what was built or ask for changes.") : /approved/.test(rv.verdict) ? `Nothing: you approved it on ${esc(dateOf(rv.date))}.` : `Your review again: you asked for changes on ${esc(dateOf(rv.date))}.`;
     return `${main}${todo.length ? ` Also left to you: ${todo.map((t) => { const c = firstClause(t.what || t.head); return inl(c.split(/\s+/).length > 30 ? clauseCut(c, 30) : c); }).join("; ")}.` : ""}`; }
   const open = (G.steps || []).flatMap((s) => s.questions.filter((q) => !q.answered));
-  return open.length ? `${cap(count(open.length, "question"))} to answer: ${open.map((q) => inl(q.title)).join("; ")}` : "Nothing: every question of the plan is answered.";
+  return open.length ? `${cap(count(open.length, "question"))} to answer: ${open.map((q) => inl(q.title)).join("; ")}${PAGE ? ". Answer here, then Finish review at the bottom" : ""}` : "Nothing: every question of the plan is answered.";
 }
 // what each step lets you do, a short phrase a step (a step with none shows its title: the page lists what is missing)
 function canList() {
@@ -931,6 +938,28 @@ function choiceWords() {
   const parts = !K.video ? [] : [K.pause.length && `${n(K.pause.length)} the walkthrough video stops on`, K.shown.length && `${n(K.shown.length)} it shows on a sheet without pausing`, K.list.length && `${n(K.list.length)} on its list at the end`, K.only.length && `${n(K.only.length)} smaller ${K.only.length === 1 ? "one" : "ones"} only on this page`].filter(Boolean);
   return { K, n, line: `${cap(count(K.total, "choice"))}${parts.length ? `: ${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}` : ""}` };
 }
+// on the page (light mode), each choice worth your look takes Accept or Flag, and every other one Flag: kept under
+// <record>:autonomy as the player keeps its verdicts ({ verdict: "accept" | "flag" | "own", own }). Approve takes the rest
+// as listed, never judged (D-221)
+function verdictHtml(c, look) {
+  const v = pageGet("autonomy")[c.id.toLowerCase()] || {}, flagged = v.verdict === "flag" || v.verdict === "own";
+  return `<div class="pv" data-call="${esc(c.id.toLowerCase())}">${look ? `<button type="button" class="lk pvb" data-v="accept" aria-pressed="${v.verdict === "accept"}">Accept</button>` : ""}<button type="button" class="lk pvb" data-v="flag" aria-pressed="${flagged}">Flag it</button>
+    <div class="pvn"${flagged ? "" : " hidden"}><label class="q3">What would you change? Optional: with no words it goes back as flagged.<textarea rows="2">${esc(v.own || "")}</textarea></label></div></div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".pv .pvb"); if (!b) return;
+  const box = b.closest(".pv"), id = box.dataset.call, was = pageGet("autonomy")[id] || {}, on = b.getAttribute("aria-pressed") !== "true";
+  const own = $("textarea", box).value.trim();
+  const v = !on ? null : b.dataset.v === "accept" ? { verdict: "accept", t: 0 } : own ? { verdict: "own", own, t: 0 } : { verdict: "flag", t: 0 };
+  pageSet("autonomy", id, v);
+  $$(".pvb", box).forEach((x) => x.setAttribute("aria-pressed", String(!!v && (x.dataset.v === "accept" ? v.verdict === "accept" : v.verdict !== "accept"))));
+  $(".pvn", box).hidden = !(v && v.verdict !== "accept"); if (v && v.verdict !== "accept" && !was.verdict) $("textarea", box).focus();
+});
+document.addEventListener("input", (e) => {
+  const t = e.target.closest(".pv textarea"); if (!t) return;
+  const id = t.closest(".pv").dataset.call, own = t.value.trim();
+  pageSet("autonomy", id, own ? { verdict: "own", own, t: 0 } : { verdict: "flag", t: 0 });
+});
 function choicesSection() {
   const calls = G.built?.calls || [], info = Object.fromEntries((R.choices || []).map((c) => [c.id, c]));
   const rank = (c) => ["Changed from the plan", "Hard to undo later", "You'll notice it"].indexOf(info[c.id]?.why);
@@ -939,7 +968,7 @@ function choicesSection() {
     return `<li class="call" id="choice-${esc(c.id)}" data-video="${esc(i.video || "")}" data-anchor="choice ${esc(c.id)}">${i.why ? `<p class="why">${esc(i.why)}</p>` : ""}<p class="chose">${inl(plainEnd(cardTitle(c)))}</p>
       ${dev ? `<p><span class="lab2">The plan said</span> ${bareDecisions(glossIds(inl(plainEnd(instead))))}</p>` : ""}<p><span class="lab2">Because</span> ${bareDecisions(glossIds(inl(plainEnd(why))))}</p>
       ${(R.callSince?.[c.id] || []).map((y) => `<p class="since" data-anchor="choice ${esc(c.id)} · since"><b>Since then:</b> ${sinceLine(y)}</p>`).join("")}
-      ${choiceLinks(c)}
+      ${choiceLinks(c)}${PAGE && BUILT && !R.review ? verdictHtml(c, !!i.look) : ""}
       ${fold("Its full wording", `<p><b>Chose</b> ${inl(noRefs(c.chose))}</p><p><b>Instead of</b> ${inl(noRefs(c.insteadOf))}</p><p><b>Because</b> ${inl(noRefs(c.why))}</p><p><b>Where to check</b> <code>${esc(c.check)}</code></p>`)}
       <p class="meta">${c.step != null ? `Step ${c.step}` : "Outside the plan's steps"}${i.judged ? ` · you ${esc(i.judged)} it` : ""} · <span class="ref" title="${esc(callGloss(c.id))}">${esc(c.id)}</span></p></li>`; };
   const { K, n, line } = choiceWords();
@@ -953,6 +982,34 @@ function choicesSection() {
   return `<section data-flow class="q" id="choices" data-part="choices"><h2>What the agent decided on its own</h2><p class="say">${say}</p>
     ${look.length ? `<ol class="calls">${look.map(card).join("")}</ol>` : ""}${rest.length ? fold(`The other ${count(rest.length, "choice")}${restSum ? `: ${restSum}` : ""}`, restBody) : ""}</section>`;
 }
+// walkthrough.md's Quick checks, on the page (light mode): pick an answer to see why. A wrong one names the part of the
+// change to read again and marks it there; it never stops Send (Q2). Kept under <record>:quizzes as the player keeps
+// them ({ answer, correct, note }), so a miss reaches the next walkthrough as "say this more plainly"
+const catName = (id) => { const c = (G.built?.cats || []).find((x) => x.id === id); return c ? (c.id === "everything-else" ? "Other files the change touched" : c.name) : null; };
+function checksSection() {
+  const Q = G.review?.quiz || [];
+  return `<section data-flow class="q" id="checks"><h2>Quick checks</h2><p class="say">${cap(count(Q.length, "question"))} the walkthrough asks about what was built, to see whether this page made it clear. A wrong answer never stops you sending: it tells the next walkthrough what to say more plainly.</p>
+    ${Q.map((k) => `<div class="qk qq" data-k="${esc(k.id)}">${catName(k.category) ? `<p class="kicker">About <a href="#${esc(k.category)}" data-open="${esc(k.category)}">${inl(catName(k.category))}</a></p>` : ""}<h3>${inl(k.question)}</h3>
+      <div class="opts">${k.options.map((o) => `<button type="button" class="opt" data-ko="${esc(o.id)}" aria-pressed="false"><b>${esc(o.id.toUpperCase())}</b> ${inl(o.label)}</button>`).join("")}</div><div class="world" aria-live="polite"></div></div>`).join("")}</section>`;
+}
+function showCheck(box, k, id, { keep = true } = {}) {
+  const o = k.options.find((x) => x.id === id); if (!o) return;
+  const right = k.options.find((x) => x.id === k.answer), ok = id === k.answer, had = pageGet("quizzes")[k.id] || {};
+  $$(".opt", box).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ko === id)));
+  const name = catName(k.category);
+  $(".world", box).innerHTML = `<p class="verdict ${ok ? "good" : "meh"}">${ok ? "Right." : `Not quite: the answer is ${esc(right.id.toUpperCase())}, ${inl(right.label)}.`}</p>${k.explain ? `<p>${inl(plainEnd(k.explain))}</p>` : ""}${!ok && name ? `<p><a href="#${esc(k.category)}" data-open="${esc(k.category)}">Read ${inl(name)} again</a>: it is marked there.</p>` : ""}
+    <label class="q3">Expected something else? Say how it should work (optional)<textarea rows="2" data-knote>${esc(had.note || "")}</textarea></label>`;
+  if (!ok && k.category) document.getElementById(k.category)?.classList.add("reread");
+  if (keep) pageSet("quizzes", k.id, { answer: id, correct: ok, note: had.note || "", t: 0 });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".qk .opt"); if (!b) return;
+  const box = b.closest(".qk"), k = (G.review?.quiz || []).find((x) => x.id === box.dataset.k); if (k) showCheck(box, k, b.dataset.ko);
+});
+document.addEventListener("input", (e) => {
+  const t = e.target.closest(".qk textarea[data-knote]"); if (!t) return;
+  const id = t.closest(".qk").dataset.k, was = pageGet("quizzes")[id]; if (was) pageSet("quizzes", id, { ...was, note: t.value.trim() });
+});
 function decidedSection({ asQuestion }) {
   const L = G.ledger || {}, own = (G.steps || []).flatMap((s) => [...s.decisions, ...s.questions.flatMap((q) => q.answered?.ids || [])]).filter((id, i, a) => a.indexOf(id) === i && L[id]);
   const inForce = (G.inForce || []), kept = [...new Set(inForce.flatMap((x) => x.ids))].filter((id) => L[id] && !own.includes(id));
@@ -978,7 +1035,7 @@ function needsSection() {
     const rv = R.review, look = (R.choices || []).filter((c) => c.look).length;
     const K = R.counts || {}, P = (K.pause || []).length, L2 = (K.list || []).length, S2 = (K.shown || []).length;
     const stopsSay = K.video ? `${P ? ` It pauses on ${P === look ? `the ${count(P, "choice")} worth your look (above)` : count(P, "choice")}, for you to accept or flag each.` : ""}${S2 ? ` It shows ${count(S2, "smaller choice")} on a sheet without pausing on each: Accept all takes them, and you can flag any.` : ""}${L2 ? ` ${cap(count(L2, "more choice"))} ${L2 === 1 ? "waits" : "wait"} on its list at the end, to flag if you'd change ${L2 === 1 ? "it" : "them"}.` : ""}` : look ? ` ${cap(count(look, "choice"))} (above) ${look === 1 ? "is" : "are"} worth your look.` : "";
-    if (!rv) parts.push(`<p class="say">Your review of what was built: watch the walkthrough video, then approve it or ask for changes.${stopsSay}</p>`);
+    if (!rv) parts.push(PAGE ? `<p class="say">Your review of what was built, on this page: accept or flag each choice worth your look (above)${G.review.quiz?.length ? ", answer the quick checks below" : ""}, then Finish review at the bottom approves it or asks for changes. Approving takes the smaller choices as listed; flag any you would change.</p>` : `<p class="say">Your review of what was built: watch the walkthrough video, then approve it or ask for changes.${stopsSay}</p>`);
     else if (/approved/.test(rv.verdict)) parts.push(`<p class="say">Nothing waits on you here: you approved what was built on ${esc(dateOf(rv.date))}${rv.accepted.length ? `, accepting ${rv.accepted.length === (R.choices || []).length ? "every choice" : `<abbr class="idg" title="${esc(rv.accepted.map(callGloss).join("\n"))}">${count(rv.accepted.length, "choice")}</abbr>`} (each card above says so)` : ""}.</p>`);
     else parts.push(`<p class="say">You asked for changes on ${esc(dateOf(rv.date))}; the walkthrough's opening lines say what was done since. It waits on your review again.</p>`);
     parts.push(stopsHtml("built"));
@@ -986,7 +1043,7 @@ function needsSection() {
     if (waiting.length) parts.push(`<ul class="plain">${waiting.map((s) => `<li>Step ${s.n}, ${inl(stepTitle(s.title))}, is ${s.built.status === "waiting" ? "still waiting" : "not built"}${s.built.md ? `: ${inl(firstSentence(s.built.md))}` : "."}</li>`).join("")}</ul>`);
     if (openQs.length) parts.push(`<p>The plan still has ${count(openQs.length, "open question")}:</p><ul class="plain">${openQs.map(({ q }) => `<li>${inl(q.title)}</li>`).join("")}</ul>`);
   } else {
-    parts.push(`<p class="say">${openQs.length ? `${cap(count(openQs.length, "question"))} ${openQs.length === 1 ? "waits" : "wait"} on your answer. Each shows its options: pick one to see what it would mean, then answer it in your review.` : "No question waits on you: every question of the plan is answered."}</p>`);
+    parts.push(`<p class="say">${openQs.length ? `${cap(count(openQs.length, "question"))} ${openQs.length === 1 ? "waits" : "wait"} on your answer. Each shows its options: pick one to see what it would mean, then answer it${PAGE ? " here, or in your own words. Finish review at the bottom sends your answers" : " in your review"}.` : "No question waits on you: every question of the plan is answered."}</p>`);
     parts.push(stopsHtml("plan"));
     for (const { s, q } of openQs) parts.push(`<section class="question" id="${s.id}-question-${q.n}"><p class="kicker">Question ${q.n} · about step ${s.n}${CHG[`question-${q.n}`] ? ` ${chgMark(`question-${q.n}`)}` : ""}</p><h3>${inl(q.title)}</h3>${chgWhat(`question-${q.n}`)}${q.setup ? `<p>${inl(q.setup)}</p>` : ""}${questionHtml(s, q)}</section>`);
     if (answered.length) parts.push(fold(`Questions already answered <span class="n">${answered.length}</span>`, answered.map(({ s, q }) => `<section class="question done" id="${s.id}-question-${q.n}"><p class="kicker">Question ${q.n} · step ${s.n} · answered${CHG[`question-${q.n}`] ? ` ${chgMark(`question-${q.n}`)}` : ""}</p><h4>${inl(q.title)}</h4>${chgWhat(`question-${q.n}`)}<p><b>Answer:</b> ${inl(q.answered.text)}</p>${questionHtml(s, q)}</section>`).join(""), { cls: "grp" }));
@@ -999,25 +1056,28 @@ function needsSection() {
 function questionHtml(s, q) {
   return `<div class="qq" data-q="${q.n}" data-step="${s.n}"><div class="opts">${q.options.map((o) => `<button type="button" class="opt" data-l="${o.letter}" aria-pressed="false"><b>${o.letter}</b> ${inl(o.label)}${q.recommend && new RegExp(`^(?:I recommend\\s+|Recommendation\\s*:\\s*)${o.letter}\\b`, "i").test(q.recommend) ? ` <span class="rec">recommended</span>` : ""}</button>`).join("")}</div><div class="world" aria-live="polite"></div>
     ${q.recommend ? `<p class="recw" data-anchor="question ${q.n} · recommendation" data-editable><span class="lab2">The plan recommends</span> ${inl(q.recommend.replace(/^(?:I recommend\s+|Recommendation\s*:\s*)/i, ""))}</p>` : ""}
+    ${PAGE && !q.answered && G.own === "plan" ? `<div class="ownw"><label class="q3" for="own-${s.n}-${q.n}">None of these? Say it in your own words:</label><textarea id="own-${s.n}-${q.n}" rows="2"></textarea><button type="button" class="lk" data-own-answer>Answer in my own words</button></div>` : ""}
     ${fold("The question as the plan wrote it", md(q.text, { anchor: `question ${q.n}`, editable: true }))}</div>`;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest(".qq .opt"); if (b) { const box = b.closest(".qq"), s = G.steps.find((x) => String(x.n) === box.dataset.step), q = s?.questions.find((x) => String(x.n) === box.dataset.q); if (q) showOption(box, q, b.dataset.l); }
+  const w = e.target.closest("[data-own-answer]"); if (w) { const box = w.closest(".qq"), s = G.steps.find((x) => String(x.n) === box.dataset.step), q = s?.questions.find((x) => String(x.n) === box.dataset.q), text = $("textarea", w.parentNode).value.trim(); if (q && text) answerOnGuide(q, "own", w, text); }
   const a = e.target.closest("[data-answer]"); if (a) { const box = a.closest(".qq"), s = G.steps.find((x) => String(x.n) === box.dataset.step), q = s?.questions.find((x) => String(x.n) === box.dataset.q); if (q) answerOnGuide(q, a.dataset.answer, a); }
 });
 function showOption(box, q, L) {
   const o = q.options.find((x) => x.letter === L); if (!o) return;
   $$(".opt", box).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.l === L)));
   const was = q.answered?.letter;
-  $(".world", box).innerHTML = `<div class="ow" data-anchor="question ${q.n} · option ${o.letter}" data-editable><p><b>If ${o.letter}:</b> ${inl(o.text)}</p></div>${q.answered ? `<p class="verdict ${was === L ? "good" : "meh"}">${was === L ? "This is what was chosen." : was ? `Not what was chosen: ${esc(was)} was.` : "It was answered in the reviewer's own words."}</p>` : G.own === "plan" ? `<div class="row"><button type="button" class="primary" data-answer="${o.letter}">Answer ${o.letter} in your review</button><span class="q3">The same answer as on the video: the later one is kept.</span></div>` : `<p class="q3">Still open: answer it on the plan video's review.</p>`}`;
+  $(".world", box).innerHTML = `<div class="ow" data-anchor="question ${q.n} · option ${o.letter}" data-editable><p><b>If ${o.letter}:</b> ${inl(o.text)}</p></div>${q.answered ? `<p class="verdict ${was === L ? "good" : "meh"}">${was === L ? "This is what was chosen." : was ? `Not what was chosen: ${esc(was)} was.` : "It was answered in the reviewer's own words."}</p>` : G.own === "plan" ? `<div class="row"><button type="button" class="primary" data-answer="${o.letter}">${PAGE ? `Answer ${o.letter}` : `Answer ${o.letter} in your review`}</button><span class="q3">${PAGE ? "It goes with your review when you press Finish review." : "The same answer as on the video: the later one is kept."}</span></div>` : `<p class="q3">Still open: answer it on the plan video's review.</p>`}`;
   store.set(`q${q.n}`, L);
 }
 // an answer on the guide goes into the same review as the video's (the player's record for the plan video, in this browser)
-function answerOnGuide(q, L, btn) {
-  const o = q.options.find((x) => x.letter === L), qid = q.mapId || `q${q.n}`;
+function answerOnGuide(q, L, btn, own = "") {
+  const o = L === "own" ? { label: own } : q.options.find((x) => x.letter === L), qid = q.mapId || `q${q.n}`;
   if (PART) { post({ event: "answer", question: qid, option: L.toLowerCase(), label: o.label }); btn.textContent = "Sent to the player"; return; }
-  const src = params.get("src") || `${V.plan?.slug || G.slug}/index.html`, key = `${recordKey(src)}:decisions`;
-  try { const all = JSON.parse(localStorage.getItem(key) || "{}"); all[qid] = { option: L.toLowerCase(), label: o.label, recommended: /^I recommend\s+([A-Z])\b/.exec(q.recommend || "")?.[1] === L, planStep: q.steps?.[0] ?? null, question: q.title, t: 0, decidedAt: new Date().toISOString(), via: "guide" }; localStorage.setItem(key, JSON.stringify(all)); btn.textContent = `Answered ${L}: it goes with your review`; }
+  const src = pageSrc(), key = `${recordKey(src)}:decisions`;
+  if (L === "own") { if (pageSet("decisions", qid, { option: "own", label: own, recommended: false, planStep: q.steps?.[0] ?? null, question: q.title, t: 0, decidedAt: new Date().toISOString(), via: "guide" })) btn.textContent = "Answered in your words: it goes with your review"; else btn.textContent = "This browser would not keep it"; return; }
+  try { const all = JSON.parse(localStorage.getItem(key) || "{}"); all[qid] = { option: L.toLowerCase(), label: o.label, recommended: /^I recommend\s+([A-Z])\b/.exec(q.recommend || "")?.[1] === L, planStep: q.steps?.[0] ?? null, question: q.title, t: 0, decidedAt: new Date().toISOString(), via: "guide" }; localStorage.setItem(key, JSON.stringify(all)); dispatchEvent(new CustomEvent("rp-page-review")); btn.textContent = `Answered ${L}: it goes with your review`; }
   catch { btn.textContent = "This browser would not keep it"; }
 }
 // "steps 4 of 5 ✓, decisions 55 of 55 ✓, unexplained 10 ✗" in words. The decisions are counted from the check's own
@@ -1115,16 +1175,30 @@ function codeSection() {
     // the rest: changes no group claims; a file here can also be in a group above, for another commit's change to it
     const alsoAbove = c.id === "everything-else" ? c.files.filter((f) => cats.some((k) => k !== c && k.files.some((g) => g.path === f.path))).length : 0;
     const sum = c.id === "everything-else" ? `Changes no group above claims, here so that nothing is left out${alsoAbove ? ` (${plural(alsoAbove, "file")} of them ${alsoAbove === 1 ? "is" : "are"} also in a group above, for another commit's change)` : ""}.` : c.sum;
-    return `<section class="cat" id="${esc(c.id)}" data-part="${esc(c.id)}"><h3>${inl(name)}</h3>${sum ? `<p class="say" data-anchor="${esc(c.name.replace(/`/g, ""))} · in short">${inl(plainEnd(capWord(noRefs(sum.split("\n")[0].split(/(?<=\.)\s+(?=[A-Z])/)[0]))))}</p>` : ""}
+    const T = PAGE && c.tier ? c.tier : 0, why1 = T === 1 && c.why?.length ? `<ul class="why1">${c.why.map((w) => `<li><span class="half ${esc(w.half)}">${w.half === "silent" ? "Silent if wrong" : "Costly if wrong"}</span> ${inl(w.says)}${w.where ? ` <a href="#" class="fl" data-file="${esc(w.where)}"><code>${esc(w.where.split("/").pop())}</code></a>` : ""}</li>`).join("")}</ul>` : "";
+    const callsHere = T === 1 ? (B.calls || []).filter((k) => (c.steps || []).includes(k.step) && (R.choices || []).find((x) => x.id === k.id)?.look) : [];
+    return `<section class="cat${T ? ` tier${T}` : ""}" id="${esc(c.id)}" data-part="${esc(c.id)}"><h3>${inl(name)}</h3>${why1}${callsHere.length ? `<p class="q3">Choices to accept or flag here: ${callsHere.map((k) => `<a href="#choice-${esc(k.id)}">${esc(k.id)}</a>`).join(", ")}</p>` : ""}${sum ? `<p class="say" data-anchor="${esc(c.name.replace(/`/g, ""))} · in short">${inl(plainEnd(capWord(noRefs(sum.split("\n")[0].split(/(?<=\.)\s+(?=[A-Z])/)[0]))))}</p>` : ""}
       <p class="meta">${hf ? plural(hf, "file") : ""}${gf ? `${hf ? ", and " : ""}${plural(gf, "file")} the build generates` : ""}${c.steps?.length ? ` · step ${c.steps.join(", ")}` : ""}${sc ? ` · ${watchEl("built", sc.n, { label: "In the video" })}` : ""}</p>
-      ${c.files.length ? fold(`See the code <span class="nA">+${c.counts.add}</span> <span class="nD">−${c.counts.del}</span>`, c.diagram ? diagramHtml(c.diagram) : "", { id: `${c.id}-code`, cls: "code", make: () => diffScene(c), open: PART && G.part === c.id }) : ""}
+      ${c.files.length ? fold(`See the code <span class="nA">+${c.counts.add}</span> <span class="nD">−${c.counts.del}</span>`, c.diagram ? diagramHtml(c.diagram) : "", { id: `${c.id}-code`, cls: "code", make: () => diffScene(c), open: (PART && G.part === c.id) || T === 1 || (T === 2 && !c.fold) }) : ""}
       ${c.sum && c.sum.split("\n").length > 1 ? fold("More on it", md(c.sum)) : ""}</section>`; };
   return `<section data-flow class="q" id="what-changed" data-part="what-changed"><h2>Where the code is</h2>
     <p class="say">The change touches ${filesWords({ long: true })}, grouped below by what they do.${videoFilesWords({ long: true }) ? ` ${videoFilesWords({ long: true })}` : ""} Each group opens to its diff: every changed line with the lines around it, or each file whole.${t.gadd || t.gen ? " Files the build generates (pictures, maps, captions) are listed there too, but not shown line by line." : ""}</p>
     ${G.auto?.change ? fold("Which part of the change uses which", diagramHtml(G.auto.change), { cls: "dg-more", id: "change-map" }) : ""}
-    ${cats.map(cat).join("")}
+    ${PAGE ? tiered(cats, cat) : cats.map(cat).join("")}
     ${B.commits.length ? `<div class="cmd"><p class="cmdw">Or see every commit of it in git:</p><div class="cmdline"><code><span class="ps">$ </span>git show ${esc(B.commits.map((c) => c.sha).join(" "))}</code><button type="button" class="copy" data-copytext="git show ${esc(B.commits.map((c) => c.sha).join(" "))}" aria-label="Copy the command">Copy</button></div></div>` : ""}
     ${fold(`The ${count(B.commits.length, "commit")}, in the order they landed`, commitsTimeline(B) + `<p class="q3">${B.from === "listed" ? "As the walkthrough lists them." : B.from === "named" ? "The walkthrough lists none: these are the commits after its starting point whose message names the plan." : ""}</p>`, { id: "commits" })}</section>`;
+}
+// the Built side riskiest first (light mode): "Needs your eyes" open with its whole diff, "Planned logic" open with its
+// diff folded past 40 changed lines, "Glue" folded to a line each; and above them, what nobody planned
+function tiered(cats, cat) {
+  const T = G.review?.tiers || {}, nip = G.review?.notInPlan, by = (t) => cats.filter((c) => c.tier === t);
+  const head = (t, n, say) => `<p class="tierh tier${t}">${esc(T[t] || "")} <span class="n">${n}</span></p><p class="q3">${say}</p>`;
+  const nipCard = nip ? `<section class="cat tier1 nip" id="not-in-plan"><h3>Not in the plan</h3><p class="say">What no step asked for${nip.open.length ? " and what the code check found still open" : ""}: read these first.</p>
+    ${nip.open.length ? `<ul class="plain">${nip.open.map((x) => `<li>${inl(x)}</li>`).join("")}</ul>` : ""}${nip.files.length ? `<p>${nip.files.map((f) => `<a href="#" class="fl" data-file="${esc(f.path)}"><code>${esc(f.path)}</code></a> <span class="nA">+${f.add}</span> <span class="nD">−${f.del}</span>`).join("<br>")}</p>` : ""}</section>` : "";
+  const one = by(1), two = by(2), three = by(3);
+  return `${one.length || nip ? head(1, one.length + (nip ? 1 : 0), "A mistake here would be silent or costly. Each says why; its whole diff is open.") + nipCard + one.map(cat).join("") : ""}
+    ${two.length ? head(2, two.length, "The change the plan asked for. Its diff is open, folded past 40 changed lines.") + two.map(cat).join("") : ""}
+    ${three.length ? fold(`<span class="tierh tier3">${esc(T[3] || "Glue")}</span> <span class="n">${three.length}</span> <span class="q3">tests, docs, config, generated files and the plan's own record</span>`, three.map(cat).join(""), { id: "glue", cls: "grp" }) : ""}`;
 }
 // the commits, day by day: each with the parts of the change it touched, a click away
 function commitsTimeline(B) {
@@ -1199,6 +1273,7 @@ function sectionsList() {
   if (BUILT) S.push({ id: "choices", toc: "What the agent decided on its own", html: () => choicesSection() });
   else S.push({ id: "decisions", toc: "What's already decided", html: () => decidedSection({ asQuestion: true }) });
   S.push({ id: "needs-you", toc: "What needs you", html: () => needsSection() });
+  if (PAGE && BUILT && !R.review && G.review.quiz?.length) S.push({ id: "checks", toc: "Quick checks", html: () => checksSection() });
   S.push({ id: "not-done", toc: BUILT ? "What isn't done" : "What it leaves out", html: () => notDoneSection() });
   if (BUILT) S.push({ id: "what-changed", toc: "Where the code is", html: () => codeSection() });
   else S.push({ id: "where", toc: "Where it would change the code", html: () => whereSection() });
@@ -1252,6 +1327,7 @@ function render() {
   linkFiles($("main"));
   if (RV) { chgLeft(); chgInside(); if (FULL && store.get(`only:${RV.against.commit}`, false)) onlyChanges(true); }
   if (FULL) markWords();
+  if (PAGE) { const got = pageGet("quizzes"); for (const box of $$(".qk")) { const k = (G.review.quiz || []).find((x) => x.id === box.dataset.k); if (k && got[k.id]) showCheck(box, k, got[k.id].answer, { keep: false }); } }
 }
 // the words of the system the page uses: each marked where it first appears, its plain meaning on hover, focus or a
 // tap (a small card under it); and all of them listed, folded, under the In short as one line

@@ -21,6 +21,7 @@ import { join, dirname, basename, relative, sep } from "node:path";
 import { execFileSync } from "node:child_process";
 import { reviewId } from "./inbox.mjs";
 import { VERSION, realPath } from "./env.mjs";
+import { reviewMode } from "./light.mjs";
 
 export const reviewsDir = (dir) => join(dir, "reviews");
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
@@ -34,6 +35,9 @@ export const reviewOf = (row) => (row && typeof row === "object" && row.review &
  *  says neither (a one-off videos/<name>/): calls on the agent's choices mean a walkthrough, and so do quick
  *  checks with no plan question beside them. */
 export function reviewKind(review, row = null) {
+  // a review sent from a guide page says which side it judged (light mode): its src is the plan's guide either way
+  const said = review?.reviewKind ?? row?.reviewKind;
+  if (said === "plan" || said === "walkthrough") return said;
   const p = row?.project ?? review?.project;
   if (p === "walkthrough-video") return "walkthrough";
   if (p === "video") return "plan";
@@ -238,6 +242,9 @@ const secs = (iso) => (iso ? Date.parse(iso) / 1000 || 0 : 0);
  *   reviewed             the last plan review ended with no verdict (neither approved nor changes asked)
  *   approved             the last plan review approved and every question is answered: build it
  *   built                walkthrough.md written, no walkthrough video yet
+ * A plan reviewed on its page (light mode, lib/light.mjs) waits on you with no video: "plan to review" from plan.md
+ * (stage "plan video to review", so the library and `reel status` treat it as the video's), "built to review" once
+ * walkthrough.md is written (stage "walkthrough to review").
  *   walkthrough to review
  *   fixes to make        the last walkthrough review flagged calls or disagreed with a check
  *   fixed                …and the walkthrough video was rebuilt after it (the reviewer may rewatch)
@@ -257,14 +264,16 @@ export function walkthroughSkipped(planDir) {
 export function planStage(planDir, { ledger = ledgerFor(planDir) } = {}) {
   const has = (f) => existsSync(join(planDir, f));
   const all = listReviews(planDir), plans = all.filter((r) => r.kind === "plan"), walks = all.filter((r) => r.kind === "walkthrough");
-  const lastPlan = plans.at(-1) || null, lastWalk = walks.at(-1) || null;
-  const open = openQuestions(planDir, readJson(join(planDir, "video", "plan-map.json")), ledger);
+  const lastPlan = plans.at(-1) || null, lastWalk = walks.at(-1) || null, page = reviewMode(planDir) === "page";
+  const open = openQuestions(planDir, readJson(join(planDir, "video", "plan-map.json")) || readJson(join(planDir, "plan-map.json")), ledger);
   const newRound = !!(lastPlan && lastWalk && String(lastPlan.at || "") > String(lastWalk.at || ""));
   const decided = !!lastPlan && !open.length, approved = decided && verdictOf(lastPlan.review) === "approve";
   const fixes = lastWalk ? fixesIn(lastWalk.review) : 0;
   let stage, label;
   if (has("walkthrough.md") && !newRound) {
+    // reviewed on its page (light mode): the built side of the guide is the review, so it waits on you as soon as it is built
     if (!lastWalk) [stage, label] = has("walkthrough-video/index.html") ? ["walkthrough to review", "walkthrough to review"]
+      : page ? ["walkthrough to review", "built to review"]
       // the reviewer said no walkthrough video for this plan: walkthrough.md says so, and the plan is done once built
       : walkthroughSkipped(planDir) ? ["done", "built: walkthrough video skipped"] : ["built", "built: walkthrough video next"];
     else if (!fixes) [stage, label] = ["accepted", "accepted"];
@@ -275,6 +284,6 @@ export function planStage(planDir, { ledger = ledgerFor(planDir) } = {}) {
     else if (approved) [stage, label] = ["approved", newRound ? "approved: the new round to build" : "approved: build it"];
     else if (verdictOf(lastPlan.review) === "changes") [stage, label] = ["changes requested", "changes requested: revise"];
     else [stage, label] = ["reviewed", "reviewed, not approved"];
-  } else [stage, label] = has("video/index.html") ? ["plan video to review", "plan video to review"] : ["planned", "planned: no video yet"];
+  } else [stage, label] = has("video/index.html") ? ["plan video to review", "plan video to review"] : page ? ["plan video to review", "plan to review"] : ["planned", "planned: no video yet"];
   return { stage, label, decided, approved, open, fixes, newRound, reviews: { plan: plans.length, walkthrough: walks.length }, lastPlan, lastWalk };
 }

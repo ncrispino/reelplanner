@@ -694,3 +694,16 @@ blockquote.said{margin:4px 0 0;padding:0 0 0 12px;box-shadow:inset 2px 0 0 var(-
 .only-chg .unchg>:is(h2,h3,h4)::after{content:" · unchanged";font:500 13px/1 var(--sans);color:var(--ink-3)}
 @media (max-width:600px){.chg{white-space:normal}.kicker .chg{display:flex;margin:4px 0 0}}
 .wd-v a.wm,.wd-v button.wm{margin-right:14px}
+/* light mode (D-264): the page is the review: verdicts on the agent's choices, quick checks, the Built side by risk */
+.pv{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:10px 0 4px}
+.pv .pvb[aria-pressed="true"]{color:var(--ink);text-decoration-color:currentColor;font-weight:600}
+.pv .pvb[data-v="flag"][aria-pressed="true"]{color:var(--warn)}
+.pv .pvn{flex-basis:100%}.pv textarea,.ownw textarea,.qk textarea{display:block;width:100%;margin-top:4px;font:15px/1.4 var(--sans);color:var(--ink);background:none;border:1px solid var(--ink-20);border-radius:4px;padding:6px 8px}
+.ownw{margin:10px 0}.ownw .lk{margin-top:6px}
+.tierh{margin:28px 0 2px;font:600 13px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.tierh.tier1{color:var(--bad)}
+.cat.tier1{border-left:3px solid var(--bad);padding-left:12px}
+.why1{list-style:none;margin:6px 0;padding:0}.why1 li{margin:2px 0}
+.half{font:600 12px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.04em;margin-right:4px}.half.silent{color:var(--warn)}.half.costly{color:var(--bad)}
+.cat.reread>h3::after{content:"read again";margin-left:10px;font:600 12px/1 var(--sans);color:var(--warn);text-transform:uppercase;letter-spacing:.04em}
+.qk{margin:22px 0}
