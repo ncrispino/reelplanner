@@ -1,0 +1,137 @@
+// `reelplanner align` (issue #57): the record of an alignment session, align.md, and the page that follows it. On a
+// scratch repo: `new` makes the folder; the page shows the repo's own lines for each `at:`, never text typed into the
+// record, and masks a key in them; `check` holds a claim about the code to its lines and a settled gap to how it was
+// settled, and `--done` to nothing open; `prompt` starts the voice partner; `serve` tells an open page of a change to
+// align.md or to a file it points at.
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
+import { ROOT, testPort, serverUp } from "../lib/env.mjs";
+import { parseAlign, readRef, flowSteps, MAX_LINES } from "../lib/align.mjs";
+
+const repo = mkdtempSync(join(tmpdir(), "rp-align-"));
+const BIN = join(ROOT, "bin", "reelplanner.mjs");
+const rp = (...a) => spawnSync(process.execPath, [BIN, "align", ...a], { cwd: repo, encoding: "utf8" });
+let failed = 0;
+const ok = (c, m, x = "") => { console.log(`${c ? "✓" : "✗"} ${m}${!c && x ? ` — ${x}` : ""}`); if (!c) failed++; };
+
+mkdirSync(join(repo, "src"));
+writeFileSync(join(repo, "src/send.js"), `export function deliver(review, { waiting, headless }) {
+  save(review);
+  if (waiting) return waiting.hand(review);
+  if (headless) return headless.start(review);
+  return queue(review); // token = "sk-ant-abcdefghijklmnop123456"
+}
+`);
+writeFileSync(join(repo, "long.txt"), Array.from({ length: 60 }, (_, i) => `line ${i + 1}`).join("\n") + "\n");
+execFileSync("git", ["init", "-q"], { cwd: repo });
+execFileSync("git", ["add", "-A"], { cwd: repo });
+execFileSync("git", ["-c", "user.email=a@example.com", "-c", "user.name=a", "commit", "-qm", "init"], { cwd: repo });
+
+let server;
+try {
+  // ── new ──
+  const made = rp("new", "How a review reaches a session", "--date", "2026-12-17");
+  const dir = join(repo, ".reelplanner/align/2026-12-17-review-reaches-session"), file = join(dir, "align.md");
+  ok(made.status === 0 && readdirSync(join(repo, ".reelplanner/align")).join() === "2026-12-17-review-reaches-session", "new makes .reelplanner/align/<date>-<slug>/ in a repo with no reel init", made.stderr);
+  const start = readFileSync(file, "utf8");
+  ok(/^# How a review reaches a session\n- commit: [0-9a-f]{12}\n- started: 2026-12-17\n/.test(start), "align.md starts with the topic, the commit and the day");
+  ok(parseAlign(start).sections.length === 0, "the format's comment in a new align.md is no section");
+  ok(rp("check", dir).status === 0, "a new session passes check");
+  ok(rp("new", "How a review reaches a session", "--date", "2026-12-17").stdout.includes("review-reaches-session-2/"), "a second session on the same topic and day gets a folder of its own");
+
+  // ── the record, read ──
+  const write = (body) => writeFileSync(file, `${start}\n${body}`);
+  write(`## The path
+- flow: Send -> save -> *waiting session?* → queue
+- at: src/send.js:1-6
+The server tries each in order.
+It stops at the first that takes it.
+
+## Where Send goes first
+- ask: Where does a review go when you press Send?
+- said: It starts a headless run
+  every time.
+- code: A waiting session gets it first.
+- at: src/send.js:3-4
+- status: got-it
+- settled: The headless run is the fallback.
+
+## With nobody waiting
+- ask: What happens when no session waits?
+`);
+  const m = parseAlign(readFileSync(file, "utf8"));
+  ok(m.sections.map((s) => s.kind).join() === "picture,gap,ask", "a section with said: is a gap, with only ask: a question waiting, with neither a picture");
+  ok(m.sections[1].said === "It starts a headless run every time.", "a line indented under a field goes on with it", m.sections[1].said);
+  ok(m.sections[0].notes.join("|") === "The server tries each in order. It stops at the first that takes it.", "any other lines are a note, one paragraph until a blank line");
+  ok(JSON.stringify(flowSteps(m.sections[0].flow)) === JSON.stringify([{ text: "Send", mark: false }, { text: "save", mark: false }, { text: "waiting session?", mark: true }, { text: "queue", mark: false }]), "a flow: is split on -> or →, *…* marking a step");
+  ok(rp("check", dir).status === 0, "the record passes check");
+  const done = rp("check", dir, "--done");
+  ok(done.status === 1 && /1 question asked and not answered/.test(done.stdout) && /no `## Summary`/.test(done.stdout), "--done fails while a question waits and there is no Summary", done.stdout);
+
+  // ── an at: is read from the repo ──
+  const r = readRef(repo, "src/send.js:3-4");
+  ok(r.lines?.join("\n") === "  if (waiting) return waiting.hand(review);\n  if (headless) return headless.start(review);", "an at: gives the repo's own lines");
+  ok(readRef(repo, "src/send.js:5").lines[0].includes("sk-ant-…REDACTED") && !readRef(repo, "src/send.js:5").lines[0].includes("abcdefghij"), "a key in the lines is masked");
+  for (const [ref, why] of [["src/nope.js:1", /no file/], ["src/send.js:9", /has 6 lines/], ["../outside.txt:1", /inside the repo/], ["/etc/passwd:1", /inside the repo/],
+    ["src/send.js", /<path>:<line>/], ["src/send.js:4-2", /runs forward/], [`long.txt:1-${MAX_LINES + 1}`, new RegExp(`at most ${MAX_LINES}`)]])
+    ok(why.test(readRef(repo, ref).error || ""), `at: ${ref} is refused`, readRef(repo, ref).error);
+
+  // ── check ──
+  const failing = (body, re, what) => { write(body); const c = rp("check", dir); ok(c.status === 1 && re.test(c.stdout), `check fails ${what}`, c.stdout); };
+  failing("## A\n- said: x\n- code: y\n- status: open\n", /code: claim with no at:/, "a claim about the code with no lines");
+  failing("## A\n- said: x\n", /with no status/, "what the person said with no status");
+  failing("## A\n- said: x\n- code: y\n- at: src/send.js:2\n- status: got-it\n", /no settled:/, "a settled gap that does not say how");
+  failing("## A\n- said: x\n- status: sorted\n", /status "sorted"/, "a status that is not one of the five");
+  failing("## A\n- said: x\n- status: code-wrong\n- settled: z\n", /with no code:/, "a gap settled with nothing said about the code");
+  failing("## A\n- code: y\n- at: src/gone.js:1\n", /no file src\/gone\.js/, "an at: the repo does not hold");
+  failing("## A\n- status: open\n", /status with no said:/, "a status on a section the person said nothing in");
+  failing("## A\n- flow: one\n", /two or more steps/, "a flow of one step");
+  failing("## A\nx\n\n## a\ny\n", /two sections with this title/, "two sections with one title");
+  write("## A\n- said: x\n- code: y\n- at: src/send.js:2\n- status: matched\n\n## Summary\nThey had it right.\n");
+  ok(rp("check", dir, "--done").status === 0, "--done passes with nothing open, no question waiting and a Summary");
+
+  // ── prompt ──
+  const acts = rp("prompt", dir, "--partner", "acts").stdout, talks = rp("prompt", dir, "--partner", "talks", "--page", "http://127.0.0.1:1/").stdout;
+  ok(/The topic: How a review reaches a session\./.test(acts) && /Type it into the terminal/.test(acts) && !/\{\{/.test(acts), "prompt names the topic, and has a partner that can act type to the agent");
+  ok(/tell me the one line/.test(talks) && /A page, at http:\/\/127\.0\.0\.1:1\/\./.test(talks), "a partner that only talks tells the person what to type; --page names the page");
+  ok(/Never tell me the answer before I have given mine/.test(acts), "the prompt keeps the answer back until the person has given theirs");
+  ok(rp("prompt", dir, "--partner", "sings").status === 1, "--partner takes acts or talks");
+
+  // ── serve ──
+  write(`## Where Send goes first
+- said: It starts a headless run every time.
+- code: A waiting session gets it <first>.
+- at: src/send.js:3-4
+- status: open
+`);
+  const port = testPort(8950);
+  server = spawn(process.execPath, [BIN, "align", "serve", dir, "--port", String(port)], { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
+  await serverUp(port, { child: server, path: "/main" });
+  const base = `http://127.0.0.1:${port}`, get = async (p) => (await fetch(base + p)).text();
+  const page = await get("/");
+  ok(/<title>How a review reaches a session · align<\/title>/.test(page) && page.includes('data-state="open"') && !page.includes("<!--MAIN-->"), "the page is the template with the session in it");
+  ok(page.includes("if (waiting) return waiting.hand(review);") && page.includes("src/send.js<span> · lines 3–4"), "it shows the repo's lines under their file and line numbers");
+  ok(page.includes("gets it &lt;first&gt;.") && !page.includes("<first>"), "what the record says is escaped");
+  const model = JSON.parse(await get("/model.json"));
+  ok(model.tally.open === 1 && model.problems.length === 0 && model.sections[0].refs[0].from === 3, "model.json has the tally, check's findings and each at: read");
+  ok((await fetch(`${base}/nope`)).status === 404 && (await fetch(`${base}/main`, { method: "POST" })).status === 405, "anything else is a 404, and nothing but GET is answered");
+
+  // an open page is told of a change to align.md, and to a file an at: names
+  const events = await fetch(`${base}/events`), reader = events.body.getReader(), dec = new TextDecoder();
+  const nextChange = async () => { const until = Date.now() + 5000; let buf = "";
+    while (Date.now() < until) { const { value, done: end } = await Promise.race([reader.read(), new Promise((r) => setTimeout(() => r({ done: true }), until - Date.now()))]); if (end) break; buf += dec.decode(value); if (buf.includes("event: change")) return true; }
+    return false; };
+  const hashOf = async () => /data-hash="([0-9a-f]+)"/.exec(await get("/main"))[1], h0 = await hashOf();
+  writeFileSync(file, readFileSync(file, "utf8").replace("- status: open\n", "- status: got-it\n- settled: The run is the fallback.\n"));
+  ok(await nextChange(), "a change to align.md reaches an open page");
+  const main = await get("/main"), h1 = await hashOf();
+  ok(main.includes('data-state="got-it"') && main.includes("<b>Settled:</b> The run is the fallback.") && h1 !== h0, "the section is shown settled, and its hash moved so the page marks it");
+  writeFileSync(join(repo, "src/send.js"), readFileSync(join(repo, "src/send.js"), "utf8").replace("waiting.hand(review)", "waiting.take(review)"));
+  ok(await nextChange(), "a change to a file an at: names reaches an open page");
+  ok((await get("/main")).includes("waiting.take(review)") && (await hashOf()) !== h1, "the excerpt is the file as it is now");
+  await reader.cancel();
+} finally { server?.kill(); rmSync(repo, { recursive: true, force: true }); }
+console.log(failed ? `\n${failed} failing` : "\nall passed");
+process.exit(failed ? 1 : 0);

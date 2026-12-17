@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **`reelplanner align`, experimental** (#57): talk a part of the code through with a voice partner, a model that hears
+  you and sees your screen, while the coding agent keeps one live page of each question, what you said, what the code
+  does and how each difference was settled. `align new`, `serve`, `prompt` and `check`; the page reads the lines an
+  `at:` names from the repo, so `align.md` holds no code. A skill of its own, `skills/align/`
+  ([docs/align.md](docs/align.md)). No session with a real voice partner has been run yet.
+
 ## 0.5.0 (2026-11-19)
 
 - **Narration is an explanation, not a memo** (#46, style guide §4). Five patterns to read every script line for

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--TITLE--> · align</title>
+<style>
+/* The alignment page (issue #57): read by a person, and by a voice partner through a picture of the screen, so the
+   type is large, each section is one thing, and nothing moves but the section that just changed. The player's tokens. */
+:root{--paper:#FAF9F5;--tile:#EFE9DE;--ink:#141413;--ink-2:#3D3B37;--ink-3:#5C5953;--line:rgba(20,20,19,.14);--accent:#B8552E;--accent-text:#9C4524;--wash:rgba(184,85,46,.09);
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#141310;--tile:#232120;--ink:#F2EFE8;--ink-2:#CFCAC1;--ink-3:#A6A196;--line:rgba(242,239,232,.16);--accent:#D2693F;--accent-text:#E3A184;--wash:rgba(210,105,63,.14);color-scheme:dark}}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:18px/1.5 var(--sans)}
+main{max-width:980px;margin:0 auto;padding:32px 28px 40vh}
+header h1{font-size:34px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+.meta{margin:0;color:var(--ink-3);font-size:15px}
+.tally{margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap;min-height:30px}
+.c,.chip{font-size:14px;line-height:1;padding:7px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.c.open,.c.waiting{border-color:var(--accent);color:var(--accent-text)}
+.empty{margin:48px 0;color:var(--ink-2);max-width:60ch}
+section{border-top:1px solid var(--line);margin-top:36px;padding-top:28px;scroll-margin-top:16px}
+h2{font-size:25px;line-height:1.25;margin:0 0 16px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.num{font:600 15px/1 var(--mono);color:var(--ink-3);min-width:1.4em}
+.chip{font-weight:500;margin-left:auto}
+section[data-state="open"] .chip,section[data-state="waiting"] .chip{background:var(--accent);border-color:var(--accent);color:#fff}
+section[data-state="matched"] .chip,section[data-state="got-it"] .chip{background:var(--tile)}
+section[data-state="plan-changes"] .chip,section[data-state="code-wrong"] .chip{border-color:var(--ink);color:var(--ink)}
+.ask{font-size:24px;line-height:1.35;margin:0 0 18px;padding:16px 20px;background:var(--wash);border-left:4px solid var(--accent);border-radius:0 8px 8px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:0 0 18px}
+.pair>div:only-child{grid-column:1/-1}
+h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px;font-weight:600}
+.pair p{margin:0;font-size:20px;line-height:1.4}
+.note{margin:0 0 14px;color:var(--ink-2);max-width:70ch}
+.settled{margin:18px 0 0;padding-top:14px;border-top:1px dashed var(--line)}
+code{font:.9em var(--mono);background:var(--tile);padding:1px 5px;border-radius:4px}
+.flow{list-style:none;display:flex;flex-wrap:wrap;gap:10px 0;padding:0;margin:0 0 18px;font-size:17px}
+.flow li{border:1.5px solid var(--line);border-radius:8px;padding:9px 14px;background:var(--paper)}
+.flow li+li{margin-left:34px;position:relative}
+.flow li+li::before{content:"→";position:absolute;left:-27px;top:50%;transform:translateY(-52%);color:var(--ink-3);font-size:20px}
+.flow li.mark{border-color:var(--accent);background:var(--wash);font-weight:600}
+.ex{margin:0 0 18px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ex figcaption{font:600 14px/1 var(--mono);padding:11px 14px;background:var(--tile)}
+.ex figcaption span{font-weight:400;color:var(--ink-3)}
+.ex table{border-collapse:collapse;width:100%;font:15px/1.55 var(--mono);display:block;overflow-x:auto;padding:8px 0}
+.ex td{padding:0 14px;white-space:pre;vertical-align:top}
+.ex td.n{color:var(--ink-3);text-align:right;user-select:none;padding-right:4px;width:1%}
+.ex.bad{border-color:var(--accent)}.ex.bad p{margin:0;padding:12px 14px;font-size:16px}
+section.k-summary{border:1.5px solid var(--ink);border-radius:10px;padding:22px 24px}
+section.k-summary .note{color:var(--ink);font-size:19px}
+section.fresh{animation:fresh 2.6s ease-out}
+@keyframes fresh{from{background:var(--wash)}to{background:transparent}}
+#gone{position:fixed;left:0;right:0;bottom:0;padding:10px 16px;background:var(--ink);color:var(--paper);font-size:15px;text-align:center}
+#gone[hidden]{display:none}
+@media (max-width:720px){.pair{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.fresh{animation:none}}
+</style>
+</head>
+<body>
+<main id="main">
+<!--MAIN-->
+</main>
+<p id="gone" hidden>This page's server has stopped: what is here is as it was then. `reelplanner align serve` starts it again.</p>
+<script>
+// The page follows align.md: when the file (or a file it points at) changes, the content is replaced in place and the
+// first section that is new or different is brought into view and marked for a moment. No reload, so nothing jumps.
+(function () {
+  var main = document.getElementById("main"), gone = document.getElementById("gone");
+  if (location.protocol === "file:" || !window.EventSource) return;
+  function hashes() { var m = {}; main.querySelectorAll("section").forEach(function (s) { m[s.id] = s.dataset.hash; }); return m; }
+  function update() {
+    fetch("main", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
+      var before = hashes();
+      main.innerHTML = html;
+      var changed = Array.prototype.filter.call(main.querySelectorAll("section"), function (s) { return before[s.id] !== s.dataset.hash; });
+      // the newest of them: the page is written from the top down, so that is where the talk is
+      var to = changed[changed.length - 1];
+      if (!to) return;
+      changed.forEach(function (s) { s.classList.add("fresh"); });
+      to.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
+    }).catch(function () {});
+  }
+  var es = new EventSource("events");
+  es.addEventListener("change", update);
+  es.onopen = function () { gone.hidden = true; update(); };
+  es.onerror = function () { gone.hidden = false; };
+})();
+</script>
+</body>
+</html>
