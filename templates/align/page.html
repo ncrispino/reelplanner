@@ -45,6 +45,14 @@ code{font:.9em var(--mono);background:var(--tile);padding:1px 5px;border-radius:
 .ex table{border-collapse:collapse;width:100%;font:15px/1.55 var(--mono);display:block;overflow-x:auto;padding:8px 0}
 .ex td{padding:0 14px;white-space:pre;vertical-align:top}
 .ex td.n{color:var(--ink-3);text-align:right;user-select:none;padding-right:4px;width:1%}
+.ex tr.hit td{background:var(--wash)}.ex tr.hit td.n{color:var(--accent-text);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+[data-status]>h2::after,[data-build]>h2::after{font:500 14px/1 var(--sans);padding:7px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);margin-left:auto;white-space:nowrap;}
+[data-status="open"]>h2::after{content:"Open"}[data-status="matched"]>h2::after{content:"Matched"}[data-status="got-it"]>h2::after{content:"Got it"}[data-status="plan-changes"]>h2::after{content:"The plan changes"}[data-status="code-wrong"]>h2::after{content:"The code is wrong"}
+[data-build="planned"]>h2::after{content:"Planned"}[data-build="building"]>h2::after{content:"Being built"}[data-build="built"]>h2::after{content:"Built"}
+main[data-free] [data-status="open"]>h2::after,main[data-free] [data-status="waiting"]>h2::after,main[data-free] [data-build="building"]>h2::after{background:var(--accent);border-color:var(--accent);color:#fff}
+[data-status="waiting"]>h2::after{content:"Your turn"}
+main[data-free] svg{max-width:100%;height:auto}
+[data-new].fresh{animation:fresh 2.6s ease-out}
 .ex.bad{border-color:var(--accent)}.ex.bad p{margin:0;padding:12px 14px;font-size:16px}
 .draw{margin:0 0 18px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
 .draw img,.draw iframe{display:block;width:100%;border:0}
@@ -74,6 +82,13 @@ section.fresh{animation:fresh 2.6s ease-out}
 (function () {
   var main = document.getElementById("main"), gone = document.getElementById("gone");
   if (location.protocol === "file:" || !window.EventSource) return;
+  // a free page may hold scripts and drawings of its own, so it is loaded again whole, at the place it was read;
+  // an element marked data-new is brought into view instead
+  var free = main.hasAttribute("data-free"), first = true;
+  if (free) {
+    var fresh = main.querySelector("[data-new]"), y = sessionStorage.getItem("align-y");
+    if (fresh) { fresh.scrollIntoView({ block: "start" }); fresh.classList.add("fresh"); } else if (y) scrollTo(0, Number(y));
+  }
   function hashes() { var m = {}; main.querySelectorAll("section").forEach(function (s) { m[s.id] = s.dataset.hash; }); return m; }
   function update() {
     fetch("main", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
@@ -88,8 +103,8 @@ section.fresh{animation:fresh 2.6s ease-out}
     }).catch(function () {});
   }
   var es = new EventSource("events");
-  es.addEventListener("change", update);
-  es.onopen = function () { gone.hidden = true; update(); };
+  es.addEventListener("change", function () { if (!free) return update(); sessionStorage.setItem("align-y", scrollY); location.reload(); });
+  es.onopen = function () { gone.hidden = true; if (!free) update(); else if (!first) location.reload(); first = false; };
   es.onerror = function () { gone.hidden = false; };
 })();
 </script>

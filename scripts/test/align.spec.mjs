@@ -174,6 +174,31 @@ It stops at the first that takes it.
   ok(await nextChange(), "a file put in sketches/ reaches an open page");
   ok(/id="s-sketches"[\s\S]*files\/sketches\/idea\.svg[\s\S]*A sketch: not checked/.test(await get("/main")) && (await fetch(`${base}/files/sketches/idea.svg`)).status === 200, "it is shown last, as a sketch");
   await reader.cancel();
+  server.kill();
+
+  // ── one free page: any HTML, with the code still read from the repo and the state still marked ──
+  const made2 = rp("new", "A free page", "--html", "--date", "2026-12-18");
+  const fdir = join(repo, ".reelplanner/align/2026-12-18-free-page"), fpage = join(fdir, "page.html");
+  ok(made2.status === 0 && /<h1>A free page<\/h1>/.test(readFileSync(fpage, "utf8")), "new --html makes page.html", made2.stderr);
+  writeFileSync(join(fdir, "d.svg"), svg);
+  writeFileSync(fpage, readFileSync(fpage, "utf8") + `<section data-status="open"><h2>Where it goes</h2>
+<svg viewBox="0 0 10 10"><circle r="4"/></svg><img src="files/d.svg">
+<rp-code at="src/send.js:3-4" mark="3"></rp-code>
+<script>window.ran = 1;</script></section>
+<section data-status="waiting"><h2>And then?</h2></section>
+`);
+  const port2 = testPort(8951);
+  server = spawn(process.execPath, [BIN, "align", "serve", fdir, "--port", String(port2)], { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
+  await serverUp(port2, { child: server, path: "/main" });
+  const fp = await (await fetch(`http://127.0.0.1:${port2}/`)).text();
+  ok(fp.includes('<main id="main" data-free>') && fp.includes("<circle r=\"4\"/>") && fp.includes("<script>window.ran = 1;</script>") && !fp.includes("Write any HTML"), "the page is what the agent wrote, its drawing and script as they are, the format's comment left out");
+  ok(/<tr class="hit"><td class="n">3<\/td><td class="l">  if \(waiting\) return waiting\.take\(review\);/.test(fp) && !fp.includes("<rp-code"), "an <rp-code> is those lines read from the repo, the marked line marked");
+  ok((await fetch(`http://127.0.0.1:${port2}/files/d.svg`)).status === 200 && (await fetch(`http://127.0.0.1:${port2}/files/page.html`)).status === 404, "a file the page names is served, and no other");
+  const f1 = rp("check", fdir, "--done");
+  ok(f1.status === 1 && /1 gap is still open/.test(f1.stdout) && /1 question asked and not answered/.test(f1.stdout) && /no summary/.test(f1.stdout), "check reads where things stand from the page's marks", f1.stdout);
+  writeFileSync(fpage, readFileSync(fpage, "utf8").replace('at="src/send.js:3-4"', 'at="src/nope.js:1"') + "<pre>if (a) {\n  b();\n  c();\n}\n</pre>\n");
+  const f2 = rp("check", fdir);
+  ok(f2.status === 1 && /no file src\/nope\.js/.test(f2.stdout) && /lines of code typed into the page/.test(f2.stdout), "it refuses an <rp-code> the repo does not hold, and code typed into the page", f2.stdout);
 } finally { server?.kill(); rmSync(repo, { recursive: true, force: true }); }
 console.log(failed ? `\n${failed} failing` : "\nall passed");
 process.exit(failed ? 1 : 0);

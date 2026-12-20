@@ -5,7 +5,7 @@
 // what the code does with the lines that show it, and how the two were settled. The page is the explainer, built as
 // the talk goes, and its file is the record.
 //
-// usage: reelplanner align new "<topic>" [--repo <dir>] [--slug <slug>]
+// usage: reelplanner align new "<topic>" [--html] [--repo <dir>] [--slug <slug>]
 //        reelplanner align serve <dir> [--port <n>] [--detach]
 //        reelplanner align prompt <dir> [--partner acts|talks] [--page <url>]
 //        reelplanner align check <dir> [--done]
@@ -22,6 +22,8 @@
 // A section can also show a drawing (`- show: <file in the session's folder>`: .svg, an image, or .html), marked with
 // the at: lines it is drawn from or as an unchecked sketch; and hold a change the person asked for (`- want:`,
 // `- build: planned|building|built`). A file saved in the folder's sketches/ is shown with no line in align.md.
+// new --html makes page.html instead: the page is any HTML the agent writes, with <rp-code at="path:from-to"> read
+// from the repo and data-status, data-build and id="summary" marking where things stand (the file's top says how).
 // The code is never copied into align.md: `- at: <path>:<from>-<to>` names lines and the page reads them from the
 // repo. A key, a password or an email address in those lines is masked on the page.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
@@ -46,7 +48,7 @@ const DEFAULT_PORT = 4747, IDLE_MS = 3 * 60 * 60 * 1000;
 function session() {
   if (!target) die(`usage: reelplanner align ${cmd} <dir>   (the folder \`align new\` made)`);
   const dir = resolve(target);
-  if (!existsSync(join(dir, "align.md"))) die(`${target}: no align.md there (reelplanner align new "<topic>" makes one)`);
+  if (!existsSync(join(dir, "align.md")) && !existsSync(join(dir, "page.html"))) die(`${target}: no align.md or page.html there (reelplanner align new "<topic>" makes one)`);
   return { dir, repo: repoRoot(dir) };
 }
 
@@ -62,6 +64,30 @@ if (cmd === "new") {
   const topic = target.replace(/\s+/g, " ").trim().replace(/^./, (c) => c.toUpperCase());
   const dir = join(base, name);
   mkdirSync(dir, { recursive: true });
+  if (has("html")) {
+    // one free page: the agent writes any HTML; code is named, not typed, and where things stand is marked
+    writeFileSync(join(dir, "page.html"), `<!-- The page of this session: everything under here is shown, and the page loads again when you save.
+Write any HTML: drawings (inline <svg>), tables, scripts, your own <style>. Two things are kept exact:
+
+  <rp-code at="path/in/repo.js:41-44" mark="42"></rp-code>
+      Code is never typed here: this is replaced by those lines read from the repo (at most 40; mark colours lines).
+  data-status="${Object.keys(STATUSES).join(" | ")} | waiting"
+      on the element (a <section>) holding one thing the person said and what the code does; waiting is a question
+      they have not answered. data-build="${Object.keys(BUILDS).join(" | ")}" marks a change they asked for.
+      A <section data-status> shows its state beside its <h2>.
+  id="summary" on what you write when nothing is open.  data-new on the one element to bring into view.
+
+The page's own classes are there to use: .ask .pair (two <div>s, each an <h3> and a <p>) .note .flow (an <ol>;
+li.mark) .settled. A file saved in this folder is at files/<name> (.svg, images, .html).
+Check with: reelplanner align check ${rel(dir)} -->
+<header><h1>${topic.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</h1><p class="meta">${[date, head ? `at commit ${head}` : ""].filter(Boolean).join(" · ")}</p></header>
+<p class="empty">Nothing here yet. Say how you think this part works, or what you want changed.</p>
+`);
+    console.log(`✓ ${rel(dir)}/page.html
+  next: reelplanner align serve ${rel(dir)} --detach     the page (give its address to the person)
+        reelplanner align prompt ${rel(dir)}             what starts the voice partner`);
+    process.exit(0);
+  }
   writeFileSync(join(dir, "align.md"), `# ${topic}
 ${head ? `- commit: ${head}\n` : ""}- started: ${date}
 
@@ -127,7 +153,7 @@ if (cmd === "serve") {
     process.exit(0);
   }
   const template = readFileSync(join(ROOT, "templates", "align", "page.html"), "utf8");
-  const model = () => { try { return loadAlign(dir, repo); } catch (e) { return { topic: "align.md cannot be read", meta: {}, sections: [], files: [join(dir, "align.md")], error: e.message }; } };
+  const model = () => { try { return loadAlign(dir, repo); } catch (e) { return { topic: "align.md cannot be read", meta: {}, sections: [], sketches: [], files: [join(dir, "align.md"), join(dir, "page.html")], error: e.message }; } };
   const clients = new Set();
   const server = createServer((req, res) => {
     const path = new URL(req.url, "http://x").pathname;
@@ -135,12 +161,12 @@ if (cmd === "serve") {
     const send = (type, body) => res.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(req.method === "HEAD" ? undefined : body);
     if (path === "/") send("text/html; charset=utf-8", pageHtml(template, model()));
     else if (path === "/main") send("text/html; charset=utf-8", mainHtml(model()));
-    else if (path === "/model.json") { const m = model(); send("application/json", JSON.stringify({ topic: m.topic, meta: m.meta, tally: tally(m), problems: checkAlign(m), sections: m.sections })); }
+    else if (path === "/model.json") { const m = model(); send("application/json", JSON.stringify({ topic: m.topic, meta: m.meta, tally: tally(m), problems: checkAlign(m), sections: m.sections, free: m.free !== undefined })); }
     else if (path.startsWith("/files/")) {
       // a drawing a show: names, or one in sketches/: nothing else in the folder, and nothing outside it
       let x = null; try { x = readShown(dir, decodeURIComponent(path.slice(7))); } catch {}
       const m = x && !x.error ? model() : null;
-      if (!m || ![...m.sections.flatMap((s) => s.shown), ...m.sketches].some((y) => y.path === x.path)) res.writeHead(404, { "content-type": "text/plain" }).end("not found");
+      if (!m || ![...m.sections.flatMap((s) => s.shown), ...m.sketches, ...(m.shown || [])].some((y) => y.path === x.path)) res.writeHead(404, { "content-type": "text/plain" }).end("not found");
       else res.writeHead(200, { "content-type": x.type, "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "sandbox allow-scripts" }).end(req.method === "HEAD" ? undefined : readFileSync(x.path));
     } else if (path === "/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
@@ -148,7 +174,7 @@ if (cmd === "serve") {
     } else res.writeHead(404, { "content-type": "text/plain" }).end("not found");
   });
   // what the page is made from: align.md and each file an at: names. Looked at twice a second; a change tells the page.
-  const stamp = () => { const m = model(); return m.files.map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}`; };
+  const stamp = () => { const m = model(); return [...m.files, join(dir, "page.html")].map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}`; };
   let seen = stamp(), changedAt = Date.now();
   const tick = setInterval(() => {
     const now = stamp();

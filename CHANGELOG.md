@@ -9,6 +9,8 @@
   ([docs/align.md](docs/align.md)). No session with a real voice partner has been run yet.
   - A section can show a drawing (`show:` an `.svg`, an image or an `.html` in the session's folder), marked with the
     lines it is drawn from or as an unchecked sketch; a file dropped in `sketches/` appears with no line in `align.md`.
+  - `align new --html`: the page is one free HTML page the agent writes (`page.html`), with code still read from the
+    repo (`<rp-code at="…">`) and the state still marked (`data-status`, `data-build`, `id="summary"`).
   - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is
     built and said back after.
 

@@ -27,6 +27,12 @@
 // one with `want:` is a change being built; any other is a picture of how something works. A drawing is not read from
 // the repo as an excerpt is, so the page says what it stands on: the section's `at:` lines, or nothing ("a sketch").
 // A file in the folder's `sketches/` that no `show:` names is shown last, as a sketch: anyone can put one there.
+//
+// A session can be one free page instead: `page.html` in the folder, written by the agent as any HTML it likes
+// (drawings, tables, scripts), with two things kept exact. Code is still shown by naming it, never by typing it:
+// `<rp-code at="src/upload.js:41-44" mark="42"></rp-code>` is replaced by those lines read from the repo. And where
+// things stand is still marked, on any element: data-status (a gap's status, or "waiting" for a question not yet
+// answered), data-build, and id="summary". When page.html is there it is the page, and align.md is not read.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve, sep, normalize, isAbsolute, extname } from "node:path";
 import { createHash } from "node:crypto";
@@ -120,8 +126,27 @@ export function flowSteps(flow) {
     .map((t) => { const m = /^\*(.+)\*$/.exec(t); return { text: m ? m[1] : t, mark: !!m }; });
 }
 
+const attr = (tag, name) => { const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag); return m ? (m[1] ?? m[2]) : null; };
+
+/** A free page's model: { free: its HTML with each <rp-code> filled in, topic, refs, marks: { status: [], build: [], summary }, files }. */
+export function loadFree(dir, repo) {
+  const file = join(dir, "page.html"), src = readFileSync(file, "utf8"), refs = [];
+  const body = src.replace(/<!--[\s\S]*?-->/g, "");
+  const free = body.replace(/<rp-code\b([^>]*?)\/?>(?:\s*<\/rp-code>)?/g, (_, tag) => {
+    const r = readRef(repo, attr(tag, "at") || ""); refs.push(r);
+    return excerpt(r, new Set(String(attr(tag, "mark") || "").split(/[\s,]+/).filter(Boolean).map(Number)));
+  });
+  const all = (name) => [...body.matchAll(new RegExp(`<[a-zA-Z][^>]*\\bdata-${name}\\s*=\\s*["']([^"']*)["']`, "g"))].map((m) => m[1]);
+  const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(body);
+  const shown = [...body.matchAll(/\b(?:src|href)\s*=\s*["']files\/([^"'?#]+)/g)].map((m) => readShown(dir, decodeURIComponent(m[1])));
+  return { free, topic: h1 ? h1[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "", meta: {}, sections: [], sketches: [], refs, shown,
+    marks: { status: all("status"), build: all("build"), summary: /\bid\s*=\s*["']summary["']/.test(body) },
+    files: [file, ...new Set([...refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path)), ...shown.filter((x) => x.path).map((x) => x.path)])] };
+}
+
 /** The model of a session folder, each `at:` read: parseAlign's, with `refs` on each section and `files` (what to watch). */
 export function loadAlign(dir, repo) {
+  if (existsSync(join(dir, "page.html"))) return loadFree(dir, repo);
   const file = join(dir, "align.md");
   const model = parseAlign(readFileSync(file, "utf8"));
   for (const s of model.sections) {
@@ -140,6 +165,11 @@ export function loadAlign(dir, repo) {
 /** How many sections are in each state: { open, waiting, settled, matched, pictures, planned, building, built }. */
 export function tally(model) {
   const t = { open: 0, waiting: 0, settled: 0, matched: 0, pictures: 0, planned: 0, building: 0, built: 0 };
+  if (model.free !== undefined) {
+    for (const s of model.marks.status) { if (s === "open" || s === "waiting" || s === "matched") t[s]++; else if (SETTLED.includes(s)) t.settled++; }
+    for (const b of model.marks.build) if (b in BUILDS) t[b]++;
+    return t;
+  }
   for (const s of model.sections) {
     if (s.kind === "ask") t.waiting++;
     else if (s.kind === "picture") t.pictures++;
@@ -155,6 +185,22 @@ export function tally(model) {
  */
 export function checkAlign(model, { done = false } = {}) {
   const out = [], bad = (where, msg) => out.push({ level: "✗", where, msg });
+  if (model.free !== undefined) {
+    if (!model.topic) bad("page.html", "no topic: an <h1> says what this session is about");
+    for (const r of model.refs) if (r.error) bad(`page.html, <rp-code at="${r.ref}">`, r.error);
+    for (const x of model.shown) if (x.error) bad(`page.html, files/${x.ref}`, x.error);
+    for (const s of model.marks.status) if (!(s in STATUSES) && s !== "waiting") bad("page.html", `data-status="${s}": one of ${Object.keys(STATUSES).join(", ")}, or waiting for a question not yet answered`);
+    for (const b of model.marks.build) if (!(b in BUILDS)) bad("page.html", `data-build="${b}": one of ${Object.keys(BUILDS).join(", ")}`);
+    if (/<(?:pre|code)\b[^>]*>[^<]*\n[^<]*\n[^<]*\n/.test(model.free.replace(/<figure class="ex[\s\S]*?<\/figure>/g, ""))) bad("page.html", "lines of code typed into the page: show them with <rp-code at=\"path:from-to\">, which reads them from the repo");
+    if (done) {
+      const t = tally(model);
+      if (t.open) bad("page.html", `${t.open} gap${t.open === 1 ? " is" : "s are"} still open`);
+      if (t.waiting) bad("page.html", `${plural(t.waiting, "question")} asked and not answered`);
+      if (t.building) bad("page.html", `${plural(t.building, "change")} still being built`);
+      if (!model.marks.summary) bad("page.html", 'no summary: an element with id="summary" holding what the person now knows, what changes in the plan, and what is wrong in the code');
+    }
+    return out;
+  }
   if (!model.topic) bad("align.md", "no topic: the first line is `# <what this session is about>`");
   const seen = new Set();
   for (const s of model.sections) {
@@ -199,9 +245,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function excerpt(r) {
+function excerpt(r, marks = new Set()) {
   if (r.error) return `<figure class="ex bad"><figcaption>${esc(r.ref)}</figcaption><p>This cannot be shown: ${esc(r.error)}.</p></figure>`;
-  const rows = r.lines.map((l, i) => `<tr><td class="n">${r.from + i}</td><td class="l">${esc(l) || " "}</td></tr>`).join("");
+  const rows = r.lines.map((l, i) => `<tr${marks.has(r.from + i) ? ' class="hit"' : ""}><td class="n">${r.from + i}</td><td class="l">${esc(l) || " "}</td></tr>`).join("");
   return `<figure class="ex"><figcaption>${esc(r.path)}<span> · ${r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`}</span></figcaption><table>${rows}</table></figure>`;
 }
 
@@ -241,6 +287,7 @@ function sectionHtml(s, n) {
 
 /** The page's content (what sits in <main>), from a loaded model. The Summary, once written, is shown first. */
 export function mainHtml(model) {
+  if (model.free !== undefined) return model.free;
   const t = tally(model), counts = [];
   if (t.waiting) counts.push(`<span class="c waiting">${plural(t.waiting, "question")} for you</span>`);
   if (t.open) counts.push(`<span class="c open">${t.open} open</span>`);
@@ -261,5 +308,6 @@ ${ordered.length || sk.length ? ordered.map((x) => sectionHtml(x.s, x.n)).join("
 
 /** The whole page: templates/align/page.html with its title and content filled in. */
 export function pageHtml(template, model) {
+  if (model.free !== undefined) template = template.replace('<main id="main">', '<main id="main" data-free>');
   return template.replace("<!--TITLE-->", () => esc(model.topic || "align")).replace("<!--MAIN-->", () => mainHtml(model));
 }

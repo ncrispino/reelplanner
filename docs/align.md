@@ -104,6 +104,20 @@ or an image as it is, an `.html` in a frame that cannot reach the page, so it ca
   for a drawing the agent did not make: yours, or the voice partner's if it can save a file. The agent then moves it
   into a section and checks it.
 
+### Or one free page
+
+`reelplanner align new "<topic>" --html` makes `page.html` in place of `align.md`, and the page is whatever HTML the
+agent writes: diagrams, tables, things to click, laid out however shows the point best. Two things stay fixed, so
+that a free page is still an accurate one and still a record:
+
+- Code is named, never typed: `<rp-code at="src/upload.js:41-44" mark="42"></rp-code>` is replaced by those lines
+  read from the repo. `check` refuses code typed into the page.
+- Where things stand is marked on the page's own elements (`data-status`, `data-build`, `id="summary"`), so
+  `check --done` still knows whether anything is open.
+
+What a free page cannot promise is that a drawing matches the code: that rests on the agent drawing from lines it
+has read and showing them beside the drawing.
+
 ### A change, not only a picture
 
 A session can start from "I want to go through this" or from "add a step to the pipeline", in a repo with code or an

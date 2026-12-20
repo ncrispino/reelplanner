@@ -46,7 +46,28 @@ $RP align check <dir>                # after every edit; --done at the end
 
 The person speaks first. Put nothing on the page that answers the topic until they have said their picture.
 
-## The page is `align.md`
+## The page: one free HTML page, or `align.md`
+
+**`$RP align new "<topic>" --html`** makes `page.html`, and the page is whatever you write there: any HTML, so
+each thing can be shown the way it is easiest to understand: an inline `<svg>` diagram, a table of cases, a
+before and after, something to click. Use this unless the person asks for the plain form. Its rules are in the
+comment at its top; the ones that keep a free page accurate:
+
+- **Code is named, never typed**: `<rp-code at="src/upload.js:41-44" mark="42"></rp-code>` becomes those lines
+  read from the repo (at most 40), with line 42 coloured. `check` refuses lines of code typed into the page.
+- **Everything else you draw is yours and can be wrong.** Draw only what lines you have read show, put the
+  `<rp-code>` it stands on beside it, and say on the page when something is a sketch not yet checked.
+- **Mark where things stand** so `check` and the person can see it: `data-status="open"` (or `matched`, `got-it`,
+  `plan-changes`, `code-wrong`, and `waiting` for a question not yet answered) on the `<section>` for one thing
+  said; `data-build` on a change; `id="summary"` at the end; `data-new` on the one element to bring into view
+  (move it each time you save).
+- Keep it readable through a picture of the screen: large type, one thing a section, the page's own classes
+  (`.pair`, `.ask`, `.flow`, `.note`, `.settled`) before styles of your own, colours from its variables
+  (`currentColor`, `var(--accent)`) so light and dark both work.
+- What the loop below says of `said:`, `code:`, `ask:` and `status:` holds for a free page as what its sections
+  must say, in the person's words and with the lines beside them.
+
+**Without `--html`** you write `align.md`, a fixed format the page is made from: less to write, less it can show.
 
 You write one file; the page follows it within a second and brings the section you just changed into view.
 Its format is in the comment `align new` leaves at its top. One `##` section per thing:
