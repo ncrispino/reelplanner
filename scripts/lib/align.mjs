@@ -12,6 +12,10 @@
 //   - code: A waiting session gets it first.               what the code does
 //   - at: scripts/review.mjs:120-128                        the lines that show it (any number of these)
 //   - flow: Send -> review server -> *inbox* -> session     a row of boxes; *…* marks where the gap is
+//   - show: retry.svg                                       a drawing in the session's folder (any number): .svg, an
+//                                                           image, or .html (shown in a frame; a height may follow)
+//   - want: Stop after three tries.                         a change the person asked for, in their words
+//   - build: building                                       planned | building | built: where that change is
 //   - status: got-it                            open | matched | got-it | plan-changes | code-wrong
 //   - settled: The headless run is the fallback.            how the two of them settled it
 //   Any other line is a note, shown as a paragraph.
@@ -20,9 +24,11 @@
 //
 // The code is never typed into the file: an `at:` names lines, and the page reads them from the repo, so an excerpt
 // cannot differ from its source. A section with `said:` is a gap; one with `ask:` and no `said:` waits for an answer;
-// any other is a picture of how something works.
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join, resolve, sep, normalize, isAbsolute } from "node:path";
+// one with `want:` is a change being built; any other is a picture of how something works. A drawing is not read from
+// the repo as an excerpt is, so the page says what it stands on: the section's `at:` lines, or nothing ("a sketch").
+// A file in the folder's `sketches/` that no `show:` names is shown last, as a sketch: anyone can put one there.
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join, resolve, sep, normalize, isAbsolute, extname } from "node:path";
 import { createHash } from "node:crypto";
 import { privateIn, maskOf } from "./explainer.mjs";
 
@@ -31,7 +37,12 @@ export const STATUSES = { open: "Open", matched: "Matched", "got-it": "Got it", 
 export const SETTLED = ["got-it", "plan-changes", "code-wrong"];
 /** The most lines one `at:` shows: the page is read by a person, and by a model through a picture of the screen. */
 export const MAX_LINES = 40;
-const KEYS = ["ask", "said", "code", "at", "flow", "status", "settled"];
+/** Where a change the person asked for is. */
+export const BUILDS = { planned: "Planned", building: "Being built", built: "Built" };
+/** What a `show:` can be, and how each is served. An .html is shown in a frame with no access to the page. */
+export const SHOWN = { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".html": "text/html; charset=utf-8" };
+export const MAX_SHOWN = 2 * 1024 * 1024;
+const KEYS = ["ask", "said", "code", "at", "flow", "show", "want", "build", "status", "settled"];
 const FIELD = new RegExp(`^- (${KEYS.join("|")}):\\s*(.*)$`);
 
 /** align.md as { topic, meta: { commit, started }, sections: [{ title, line, ask, said, code, at: [], flow, status, settled, notes: [] }] }. */
@@ -42,13 +53,14 @@ export function parseAlign(md) {
   lines.forEach((raw, i) => {
     const line = raw.replace(/\s+$/, "");
     if (/^# /.test(line) && !model.topic && !sec) { model.topic = line.slice(2).trim(); return; }
-    if (/^## /.test(line)) { sec = { title: line.slice(3).trim(), line: i + 1, at: [], notes: [] }; model.sections.push(sec); last = para = null; return; }
+    if (/^## /.test(line)) { sec = { title: line.slice(3).trim(), line: i + 1, at: [], show: [], notes: [] }; model.sections.push(sec); last = para = null; return; }
     if (!line.trim()) { last = para = null; return; }
     if (!sec) { const m = /^- (commit|started):\s*(.*)$/.exec(line); if (m) model.meta[m[1]] = m[2].trim(); return; }
     const f = FIELD.exec(line);
     if (f) {
       const [, key, value] = f; para = null;
       if (key === "at") { sec.at.push({ ref: value.trim(), line: i + 1 }); last = null; }
+      else if (key === "show") { sec.show.push({ ref: value.trim(), line: i + 1 }); last = null; }
       else { sec[key] = sec[key] ? `${sec[key]} ${value.trim()}` : value.trim(); last = key; }
       return;
     }
@@ -57,7 +69,7 @@ export function parseAlign(md) {
     last = null;
     if (para === null) { sec.notes.push(line.trim()); para = sec.notes.length - 1; } else sec.notes[para] += ` ${line.trim()}`;
   });
-  for (const s of model.sections) s.kind = /^summary$/i.test(s.title) ? "summary" : s.said ? "gap" : s.ask ? "ask" : "picture";
+  for (const s of model.sections) s.kind = /^summary$/i.test(s.title) ? "summary" : s.said ? "gap" : s.ask ? "ask" : s.want || s.build ? "change" : "picture";
   return model;
 }
 
@@ -89,6 +101,19 @@ export function readRef(repo, ref) {
   return { ref, path, from, to, lines: masked(all.slice(from - 1, to).join("\n")).split("\n") };
 }
 
+/** One `show:` found in the session's folder: { ref, file, path, type, height, v } or { ref, error }. */
+export function readShown(dir, ref) {
+  const m = /^(\S+)(?:\s+(\d+))?$/.exec(ref);
+  if (!m) return { ref, error: "a show: is <file in the session's folder>, and for an .html a height in pixels may follow" };
+  const file = m[1], base = resolve(dir), path = join(base, normalize(file)), type = SHOWN[extname(file).toLowerCase()];
+  if (isAbsolute(file) || !path.startsWith(base + sep)) return { ref, error: "a file inside the session's folder" };
+  if (!type) return { ref, error: `a show: is one of ${Object.keys(SHOWN).join(", ")}` };
+  if (!existsSync(path) || !statSync(path).isFile()) return { ref, error: `no file ${file} in the session's folder` };
+  const st = statSync(path);
+  if (st.size > MAX_SHOWN) return { ref, error: `${file} is over 2 MB` };
+  return { ref, file: file.split(sep).join("/"), path, type, height: Math.min(Number(m[2]) || 420, 1200), v: Math.round(st.mtimeMs).toString(36) };
+}
+
 /** The steps of a `flow:`: [{ text, mark }], split on -> or →; *…* marks the step the gap is at. */
 export function flowSteps(flow) {
   return String(flow || "").split(/\s*(?:->|→)\s*/).map((t) => t.trim()).filter(Boolean)
@@ -99,17 +124,26 @@ export function flowSteps(flow) {
 export function loadAlign(dir, repo) {
   const file = join(dir, "align.md");
   const model = parseAlign(readFileSync(file, "utf8"));
-  for (const s of model.sections) s.refs = s.at.map((a) => ({ ...readRef(repo, a.ref), line: a.line }));
-  model.files = [file, ...new Set(model.sections.flatMap((s) => s.refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path))))];
+  for (const s of model.sections) {
+    s.refs = s.at.map((a) => ({ ...readRef(repo, a.ref), line: a.line }));
+    s.shown = s.show.map((a) => ({ ...readShown(dir, a.ref), line: a.line }));
+  }
+  // what was put in sketches/ and is in no section yet: shown last, as it is
+  const named = new Set(model.sections.flatMap((s) => s.shown.filter((x) => x.file).map((x) => x.file)));
+  const loose = join(dir, "sketches");
+  model.sketches = !existsSync(loose) ? [] : readdirSync(loose).sort().filter((f) => SHOWN[extname(f).toLowerCase()] && !named.has(`sketches/${f}`))
+    .map((f) => readShown(dir, `sketches/${f}`)).filter((x) => !x.error);
+  model.files = [file, loose, ...new Set([...model.sections.flatMap((s) => [...s.refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path)), ...s.shown.filter((x) => x.path).map((x) => x.path)]), ...model.sketches.map((x) => x.path)])];
   return model;
 }
 
-/** How many sections are in each state: { open, waiting, settled, matched, pictures }. */
+/** How many sections are in each state: { open, waiting, settled, matched, pictures, planned, building, built }. */
 export function tally(model) {
-  const t = { open: 0, waiting: 0, settled: 0, matched: 0, pictures: 0 };
+  const t = { open: 0, waiting: 0, settled: 0, matched: 0, pictures: 0, planned: 0, building: 0, built: 0 };
   for (const s of model.sections) {
     if (s.kind === "ask") t.waiting++;
     else if (s.kind === "picture") t.pictures++;
+    else if (s.kind === "change") { if (s.build in BUILDS) t[s.build]++; }
     else if (s.kind === "gap") { if (s.status === "matched") t.matched++; else if (SETTLED.includes(s.status)) t.settled++; else t.open++; }
   }
   return t;
@@ -137,14 +171,24 @@ export function checkAlign(model, { done = false } = {}) {
     if (s.code && !s.at.length) bad(where, "a code: claim with no at: line: every claim about the code points at the lines that show it");
     if (s.flow !== undefined && flowSteps(s.flow).length < 2) bad(where, "a flow: is two or more steps with -> between them");
     for (const r of s.refs || []) if (r.error) bad(`${where}, at: ${r.ref}`, r.error);
+    for (const x of s.shown || []) if (x.error) bad(`${where}, show: ${x.ref}`, x.error);
+    if (s.kind === "change") {
+      if (!s.want) bad(where, "a build: with no want: line saying what the person asked for, in their words");
+      if (!s.build) bad(where, `a want: with no build: line (${Object.keys(BUILDS).join(", ")})`);
+      else if (!(s.build in BUILDS)) bad(where, `build "${s.build}": one of ${Object.keys(BUILDS).join(", ")}`);
+      if (s.build === "built" && !s.at.length) bad(where, "built, with no at: line: show the lines that were written");
+    } else if (s.want || s.build) bad(where, "want: and build: are for a change of its own: put what they said about it in another section");
     if (s.kind === "summary" && !s.notes.length) bad(where, "an empty Summary");
   }
   if (done) {
     const t = tally(model);
     if (t.open) bad("align.md", `${t.open} gap${t.open === 1 ? " is" : "s are"} still open`);
+    if (t.building) bad("align.md", `${plural(t.building, "change")} still being built`);
+    const loose = (model.sketches || []).length + model.sections.reduce((n, s) => n + (s.shown?.length && !s.at.length ? s.shown.length : 0), 0);
+    if (loose) out.push({ level: "△", where: "align.md", msg: `${plural(loose, "drawing")} not checked against the code: give its section the at: lines it is drawn from, or take it out` });
     if (t.waiting) bad("align.md", `${t.waiting} question${t.waiting === 1 ? "" : "s"} asked and not answered (take the section out if it was dropped)`);
     if (!model.sections.some((s) => s.kind === "summary")) bad("align.md", "no `## Summary`: a few lines on what the person now knows, what changes in the plan, and what is wrong in the code");
-    if (!model.sections.some((s) => s.kind === "gap")) out.push({ level: "△", where: "align.md", msg: "nothing the person said is recorded" });
+    if (!model.sections.some((s) => s.kind === "gap" || s.kind === "change")) out.push({ level: "△", where: "align.md", msg: "nothing the person said is recorded" });
   }
   return out;
 }
@@ -167,13 +211,25 @@ function flowHtml(flow) {
   return `<ol class="flow">${steps.map((s) => `<li${s.mark ? ' class="mark"' : ""}>${inline(s.text)}</li>`).join("")}</ol>`;
 }
 
+/** A drawing, with what it stands on: the lines its section points at, or nothing. */
+function shownHtml(x, refs) {
+  if (x.error) return `<figure class="ex bad"><figcaption>${esc(x.ref)}</figcaption><p>This cannot be shown: ${esc(x.error)}.</p></figure>`;
+  const src = `files/${x.file.split("/").map(encodeURIComponent).join("/")}?v=${x.v}`;
+  const from = (refs || []).filter((r) => !r.error).map((r) => `${esc(r.path)}:${r.from}${r.to > r.from ? `–${r.to}` : ""}`);
+  const basis = from.length ? `Drawn from ${from.join(", ")}` : "A sketch: not checked against the code";
+  const body = x.type.startsWith("text/html") ? `<iframe src="${src}" sandbox="allow-scripts" loading="lazy" style="height:${x.height}px" title="${esc(x.file)}"></iframe>` : `<img src="${src}" alt="${esc(x.file)}">`;
+  return `<figure class="draw${from.length ? "" : " loose"}">${body}<figcaption>${basis}</figcaption></figure>`;
+}
+
 function sectionHtml(s, n) {
-  const state = s.kind === "ask" ? "waiting" : s.kind === "gap" ? (s.status in STATUSES ? s.status : "open") : s.kind;
-  const chip = s.kind === "ask" ? "Your turn" : s.kind === "gap" ? STATUSES[state] : "";
+  const state = s.kind === "ask" ? "waiting" : s.kind === "gap" ? (s.status in STATUSES ? s.status : "open") : s.kind === "change" ? (s.build in BUILDS ? s.build : "planned") : s.kind;
+  const chip = s.kind === "ask" ? "Your turn" : s.kind === "gap" ? STATUSES[state] : s.kind === "change" ? BUILDS[state] : "";
   const parts = [];
   if (s.ask) parts.push(`<p class="ask">${inline(s.ask)}</p>`);
+  if (s.want) parts.push(`<div class="pair"><div><h3>You asked for</h3><p>${inline(s.want)}</p></div></div>`);
   if (s.said || s.code) parts.push(`<div class="pair">${s.said ? `<div><h3>You said</h3><p>${inline(s.said)}</p></div>` : ""}${s.code ? `<div><h3>The code</h3><p>${inline(s.code)}</p></div>` : ""}</div>`);
   if (s.flow) parts.push(flowHtml(s.flow));
+  for (const x of s.shown || []) parts.push(shownHtml(x, s.refs));
   for (const r of s.refs || []) parts.push(excerpt(r));
   for (const p of s.notes) parts.push(`<p class="note">${inline(p)}</p>`);
   if (s.settled) parts.push(`<p class="settled"><b>Settled:</b> ${inline(s.settled)}</p>`);
@@ -190,13 +246,17 @@ export function mainHtml(model) {
   if (t.open) counts.push(`<span class="c open">${t.open} open</span>`);
   if (t.settled) counts.push(`<span class="c">${t.settled} settled</span>`);
   if (t.matched) counts.push(`<span class="c">${t.matched} matched</span>`);
+  if (t.building) counts.push(`<span class="c open">${t.building} being built</span>`);
+  if (t.built) counts.push(`<span class="c">${t.built} built</span>`);
   const meta = [model.meta.started, model.meta.commit ? `at commit ${model.meta.commit}` : ""].filter(Boolean).map(esc).join(" · ");
   let n = 0;
   const numbered = model.sections.map((s) => ({ s, n: s.kind === "summary" ? 0 : ++n }));
   const ordered = [...numbered.filter((x) => x.s.kind === "summary"), ...numbered.filter((x) => x.s.kind !== "summary")];
   const empty = `<p class="empty">Nothing here yet. Say how you think this part works, or ask where to start; each thing you and the code differ on gets a section here.</p>`;
+  const sk = model.sketches || [];
+  const loose = !sk.length ? "" : `\n<section id="s-sketches" class="k-sketches" data-state="sketches" data-hash="${createHash("sha1").update(sk.map((x) => x.file + x.v).join()).digest("hex").slice(0, 12)}">\n<h2>Sketches</h2>\n${sk.map((x) => shownHtml(x, [])).join("\n")}\n</section>`;
   return `<header><h1>${inline(model.topic || "An alignment session")}</h1><p class="meta">${meta}</p><p class="tally">${counts.join("")}</p></header>
-${ordered.length ? ordered.map((x) => sectionHtml(x.s, x.n)).join("\n") : empty}`;
+${ordered.length || sk.length ? ordered.map((x) => sectionHtml(x.s, x.n)).join("\n") + loose : empty}`;
 }
 
 /** The whole page: templates/align/page.html with its title and content filled in. */

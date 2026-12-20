@@ -131,6 +131,48 @@ It stops at the first that takes it.
   writeFileSync(join(repo, "src/send.js"), readFileSync(join(repo, "src/send.js"), "utf8").replace("waiting.hand(review)", "waiting.take(review)"));
   ok(await nextChange(), "a change to a file an at: names reaches an open page");
   ok((await get("/main")).includes("waiting.take(review)") && (await hashOf()) !== h1, "the excerpt is the file as it is now");
+
+  // ── drawings, and a change being built ──
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60"><rect width="200" height="60" fill="none" stroke="currentColor"/></svg>`;
+  writeFileSync(join(dir, "retry.svg"), svg);
+  writeFileSync(join(dir, "loop.html"), "<p>a loop</p>");
+  writeFileSync(join(dir, "notes.txt"), "not a drawing");
+  writeFileSync(file, readFileSync(file, "utf8") + `
+## How a part is retried
+- at: src/send.js:2-3
+- show: retry.svg
+
+## A rough loop
+- show: loop.html 300
+- show: notes.txt
+- show: ../../../src/send.js
+
+## Stop after three tries
+- want: Give up after three tries.
+- build: building
+`);
+  ok(await nextChange(), "a new drawing reaches an open page");
+  const drawn = await get("/main");
+  ok(/<img src="files\/retry\.svg\?v=\w+"[^>]*><figcaption>Drawn from src\/send\.js:2–3</.test(drawn), "a drawing in a section with at: lines says which lines it is drawn from");
+  ok(/<iframe src="files\/loop\.html\?v=\w+" sandbox="allow-scripts"[^>]*height:300px[^>]*><\/iframe><figcaption>A sketch: not checked against the code</.test(drawn), "one with none is shown as a sketch, an .html in a frame that cannot reach the page");
+  ok(drawn.includes('data-state="building"') && drawn.includes("You asked for") && drawn.includes("1 being built"), "a change the person asked for shows where it is");
+  const got = await fetch(`${base}/files/retry.svg`);
+  ok(got.status === 200 && got.headers.get("content-type") === "image/svg+xml" && (await got.text()) === svg, "the page's server gives a drawing a show: names");
+  ok((await fetch(`${base}/files/align.md`)).status === 404 && (await fetch(`${base}/files/notes.txt`)).status === 404 && (await fetch(`${base}/files/..%2F..%2F..%2Fsrc%2Fsend.js`)).status === 404, "and nothing else in the folder or outside it");
+  const c1 = rp("check", dir);
+  ok(c1.status === 1 && /show: notes\.txt: a show: is one of/.test(c1.stdout) && /show: \.\.\/\.\.\/\.\.\/src\/send\.js: a file inside the session's folder/.test(c1.stdout), "check refuses a show: that is no drawing, or is outside the folder", c1.stdout);
+  writeFileSync(file, readFileSync(file, "utf8").replace("- show: notes.txt\n- show: ../../../src/send.js\n", ""));
+  await nextChange();
+  const c2 = rp("check", dir, "--done");
+  ok(c2.status === 1 && /1 change still being built/.test(c2.stdout) && /△ align\.md: 1 drawing not checked against the code/.test(c2.stdout), "--done waits for a change being built, and names a drawing that stands on no lines", c2.stdout);
+  writeFileSync(file, readFileSync(file, "utf8").replace("- build: building\n", "- build: built\n"));
+  const c3 = rp("check", dir);
+  ok(c3.status === 1 && /built, with no at: line/.test(c3.stdout), "built needs the lines that were written", c3.stdout);
+  // a file anyone drops in sketches/ is on the page with no line in align.md
+  mkdirSync(join(dir, "sketches"));
+  writeFileSync(join(dir, "sketches", "idea.svg"), svg);
+  ok(await nextChange(), "a file put in sketches/ reaches an open page");
+  ok(/id="s-sketches"[\s\S]*files\/sketches\/idea\.svg[\s\S]*A sketch: not checked/.test(await get("/main")) && (await fetch(`${base}/files/sketches/idea.svg`)).status === 200, "it is shown last, as a sketch");
   await reader.cancel();
 } finally { server?.kill(); rmSync(repo, { recursive: true, force: true }); }
 console.log(failed ? `\n${failed} failing` : "\nall passed");

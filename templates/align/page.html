@@ -46,6 +46,13 @@ code{font:.9em var(--mono);background:var(--tile);padding:1px 5px;border-radius:
 .ex td{padding:0 14px;white-space:pre;vertical-align:top}
 .ex td.n{color:var(--ink-3);text-align:right;user-select:none;padding-right:4px;width:1%}
 .ex.bad{border-color:var(--accent)}.ex.bad p{margin:0;padding:12px 14px;font-size:16px}
+.draw{margin:0 0 18px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
+.draw img,.draw iframe{display:block;width:100%;border:0}
+.draw img{height:auto;max-height:80vh;object-fit:contain}
+.draw figcaption{font-size:14px;padding:9px 14px;color:var(--ink-3);border-top:1px solid var(--line)}
+.draw.loose{border-style:dashed}.draw.loose figcaption{color:var(--accent-text)}
+section[data-state="building"] .chip{background:var(--accent);border-color:var(--accent);color:#fff}
+section[data-state="built"] .chip{background:var(--tile)}
 section.k-summary{border:1.5px solid var(--ink);border-radius:10px;padding:22px 24px}
 section.k-summary .note{color:var(--ink);font-size:19px}
 section.fresh{animation:fresh 2.6s ease-out}

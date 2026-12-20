@@ -7,6 +7,10 @@
   does and how each difference was settled. `align new`, `serve`, `prompt` and `check`; the page reads the lines an
   `at:` names from the repo, so `align.md` holds no code. A skill of its own, `skills/align/`
   ([docs/align.md](docs/align.md)). No session with a real voice partner has been run yet.
+  - A section can show a drawing (`show:` an `.svg`, an image or an `.html` in the session's folder), marked with the
+    lines it is drawn from or as an unchecked sketch; a file dropped in `sketches/` appears with no line in `align.md`.
+  - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is
+    built and said back after.
 
 ## 0.5.0 (2026-11-19)
 

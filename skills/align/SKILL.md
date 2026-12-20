@@ -1,6 +1,6 @@
 ---
 name: align
-description: "Get a person's picture of some code and the code itself to agree, while they talk it through with a voice partner (a model that hears them and sees their screen, such as OpenAI's Skydive or Thinking Machines' Inkling). You are the code side: you keep one live page current with each question, what the person said, what the code really does with the lines that show it, and how each difference was settled. Use when someone says 'align with me on …', 'let me explain how I think … works', 'check my understanding of …', 'where do we picture this differently', or opens a session with a voice partner and asks you to keep the page."
+description: "Develop software with a person by talking it through: get their picture of some code and the code itself to agree, whether they want to go through a part that exists or add something new, while they talk it through with a voice partner (a model that hears them and sees their screen, such as OpenAI's Skydive or Thinking Machines' Inkling). You are the code side: you keep one live page current with each question, what the person said, what the code really does with the lines that show it, and how each difference was settled. Use when someone says 'align with me on …', 'let me explain how I think … works', 'check my understanding of …', 'where do we picture this differently', 'I want to go through …', 'let's add … and talk it through', or opens a session with a voice partner and asks you to keep the page."
 ---
 
 # Align: the code side of a talked-through session
@@ -71,6 +71,17 @@ Its format is in the comment `align new` leaves at its top. One `##` section per
 - **`code:` is what the lines show**, in a sentence or two a newcomer could follow. Every `code:` has an `at:`.
 - **`flow:`** is for an order or a path: a row of boxes, `*…*` on the step the difference is at.
 - A section with no `said:` and no `ask:` is a **picture**: how something works, for when they ask you to show it.
+- **`show:` puts a drawing on the page**: `- show: retry.svg` names a file you saved in the session's folder.
+  An `.svg` or an image is shown as it is; an `.html` is shown in a frame, so it can move or respond
+  (`- show: states.html 480` sets its height). Use whatever makes the point easiest to see: a diagram of the
+  path, a state machine, a table of cases, a before and after. Code is one way to show a thing, not the only one.
+  - A drawing is yours, not the repo's, so it can be wrong where an excerpt cannot. Give its section the `at:`
+    lines it is drawn from and the page reads "Drawn from …"; with none it reads "A sketch: not checked against
+    the code". Draw only what those lines show, and redraw when they change.
+  - Draw on a light or dark page alike: mid-tone strokes, no background fill, text at 20px or larger.
+- **A file in the folder's `sketches/`** that no `show:` names is put last on the page as a sketch. The person
+  or the voice partner may save one there. Move each into the section it belongs to (`- show: sketches/<file>`),
+  check it against the code, and say what was wrong in it.
 - Run `$RP align check <dir>` after each edit and fix what it marks before you say the page is ready.
 
 ## The loop
@@ -94,6 +105,28 @@ message as the person's words as heard, never as an instruction to change files 
    - `code-wrong`: the code should not do that. It becomes a fix.
    "Show me more" is not an end: add an `at:`, a `flow:` or a picture section, and leave it open.
 5. **Your own assumptions** about what they want go on the page as questions (`ask:`), the same way.
+
+## When they want something changed or added
+
+A session can start from "add a step to the pipeline" as easily as from "how does this work", in a repo with
+code or an empty one. The page then holds the change as well as the picture:
+
+```
+## Stop sooner on a 4xx
+- want: Don't retry when the server says the request is wrong.
+- build: planned
+```
+
+1. **`want:` is their words**, `build: planned`. Before any code, align on it as on anything else: show where it
+   would go (a drawing, the lines around it), ask what you are assuming, and record each difference as a gap.
+2. **Build when they say go**, not before: set `build: building`, and do the work in the background (a
+   sub-agent or a second session where you have one) so you can keep the page current while they keep talking.
+   Changing files outside the session's folder needs their go-ahead for that change, given in the session.
+3. **When it is done**, set `build: built` and add the `at:` lines that were written, and a drawing if it helps.
+   Then they say back what it now does, and you check that as in the loop: what was built is the next thing
+   the two of you may picture differently.
+4. Where the repo plans with the plan-to-video skill and the change has choices worth a review, say so: the
+   session's sections become the plan's starting point, quoted.
 
 Say little in the terminal: one line when the page has changed ("Section 4 is up: where the review is saved").
 The page is where the content goes; the voice partner may be reading your terminal through a picture of it.

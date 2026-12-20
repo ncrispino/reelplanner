@@ -19,6 +19,9 @@
 //           to type. With neither, the prompt covers both.
 //   check   ✗ a claim about the code with no lines, an at: the repo does not hold, a gap with no status, a settled
 //           gap that does not say how. --done also fails while a gap is open, a question waits, or there is no Summary.
+// A section can also show a drawing (`- show: <file in the session's folder>`: .svg, an image, or .html), marked with
+// the at: lines it is drawn from or as an unchecked sketch; and hold a change the person asked for (`- want:`,
+// `- build: planned|building|built`). A file saved in the folder's sketches/ is shown with no line in align.md.
 // The code is never copied into align.md: `- at: <path>:<from>-<to>` names lines and the page reads them from the
 // repo. A key, a password or an email address in those lines is masked on the page.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
@@ -28,7 +31,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ROOT, rpDirOf, repoRoot, serverUp } from "./lib/env.mjs";
 import { slugOf, repoTop } from "./lib/explainer.mjs";
-import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES } from "./lib/align.mjs";
+import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown } from "./lib/align.mjs";
 
 const args = process.argv.slice(2);
 const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page"]);
@@ -70,6 +73,10 @@ ${head ? `- commit: ${head}\n` : ""}- started: ${date}
 - code: <what the code does, a sentence or two>
 - at: <path>:<from>-<to>        (the lines that show it; any number of at: lines; at most 40 lines each)
 - flow: A -> B -> *C* -> D      (a row of boxes; *…* marks where the gap is)
+- show: <file>                  (a drawing you saved in this folder: .svg, an image, or .html with a height after it;
+                                 with at: lines in the section it reads "Drawn from …", with none "A sketch")
+- want: <a change they asked for, in their words>
+- build: planned                (${Object.keys(BUILDS).join(" | ")}; built needs the at: lines that were written)
 - status: open                  (${Object.keys(STATUSES).join(" | ")})
 - settled: <how the two of you left it>
 Any other line is a note.
@@ -129,13 +136,19 @@ if (cmd === "serve") {
     if (path === "/") send("text/html; charset=utf-8", pageHtml(template, model()));
     else if (path === "/main") send("text/html; charset=utf-8", mainHtml(model()));
     else if (path === "/model.json") { const m = model(); send("application/json", JSON.stringify({ topic: m.topic, meta: m.meta, tally: tally(m), problems: checkAlign(m), sections: m.sections })); }
-    else if (path === "/events") {
+    else if (path.startsWith("/files/")) {
+      // a drawing a show: names, or one in sketches/: nothing else in the folder, and nothing outside it
+      let x = null; try { x = readShown(dir, decodeURIComponent(path.slice(7))); } catch {}
+      const m = x && !x.error ? model() : null;
+      if (!m || ![...m.sections.flatMap((s) => s.shown), ...m.sketches].some((y) => y.path === x.path)) res.writeHead(404, { "content-type": "text/plain" }).end("not found");
+      else res.writeHead(200, { "content-type": x.type, "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "sandbox allow-scripts" }).end(req.method === "HEAD" ? undefined : readFileSync(x.path));
+    } else if (path === "/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
       res.write("retry: 2000\n\n"); clients.add(res); req.on("close", () => clients.delete(res));
     } else res.writeHead(404, { "content-type": "text/plain" }).end("not found");
   });
   // what the page is made from: align.md and each file an at: names. Looked at twice a second; a change tells the page.
-  const stamp = () => model().files.map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|");
+  const stamp = () => { const m = model(); return m.files.map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}`; };
   let seen = stamp(), changedAt = Date.now();
   const tick = setInterval(() => {
     const now = stamp();

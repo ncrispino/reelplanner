@@ -92,6 +92,25 @@ your machine only, and stops by itself three hours after the last change.
 - `reelplanner align check <dir>` fails a claim about the code with no `at:`, an `at:` the repo does not hold, and a
   settled difference that does not say how. `--done` also fails while anything is open or there is no `## Summary`.
 
+### Drawings, and anything else that shows it better
+
+Code is one way to show a thing. `- show: retry.svg` puts a drawing from the session's folder on the page: an `.svg`
+or an image as it is, an `.html` in a frame that cannot reach the page, so it can move or respond.
+
+- An excerpt is read from the repo and cannot be wrong; a drawing is made by someone and can. So the page says what
+  each stands on: "Drawn from src/upload.js:3–6" when its section has `at:` lines, "A sketch: not checked against
+  the code" when it has none. `check --done` names each sketch still on the page.
+- A file saved in the folder's `sketches/` is shown last on the page with no line in `align.md`. That is the way in
+  for a drawing the agent did not make: yours, or the voice partner's if it can save a file. The agent then moves it
+  into a section and checks it.
+
+### A change, not only a picture
+
+A session can start from "I want to go through this" or from "add a step to the pipeline", in a repo with code or an
+empty one. A change you ask for is a section too: `- want:` in your words and `- build: planned | building | built`.
+You align on it before it is built, the agent builds it in the background while the talk goes on, and when it is
+built the section shows the lines that were written, for you to say back what they do.
+
 What happens after: a `code-wrong` is a fix and a `plan-changes` is a choice, and both go into a plan. Nothing
 from a session enters the decision log by itself: only an answer to a plan's question is a decision.
 
@@ -104,4 +123,7 @@ from a session enters the decision log by itself: only an answer to a plan's que
 - How well it reads the page. Inkling's announcement says it may invent text it cannot read; the page keeps to
   large type and one thing a section for that reason.
 - Whether a pointer or a drawing the partner lays over the page stays in place when the page updates.
+- Whether the voice partner can draw for itself. Skydive can use the computer, so it may be able to save a file into
+  `sketches/`; nobody has tried, and what it draws stands on a picture of the screen, not on the repo.
+- Whether talking goes on well while a change is being built, and what the page should show of a build in progress.
 - How long a useful session is, against Skydive's weekly hours and the playground's six minutes.
