@@ -2,31 +2,31 @@
   "project": "align-explained",
   "title": "align: talk a part of the code through until you and it agree",
   "planDir": null,
-  "totalSeconds": 111.416,
+  "totalSeconds": 98.893,
   "chapters": [
     {
       "id": "ch1",
-      "title": "What align is, and one session",
+      "title": "One align session, as it looks on your screen",
       "fromFrame": 1,
       "toFrame": 8,
       "start": 0,
-      "end": 111.416,
-      "linearSeconds": 111.416,
-      "watchedSeconds": 111.416,
+      "end": 98.893,
+      "linearSeconds": 98.893,
+      "watchedSeconds": 98.893,
       "decisions": []
     }
   ],
   "levels": null,
   "quizzes": [],
   "autonomy": [],
-  "watchedSeconds": 111.416,
+  "watchedSeconds": 98.893,
   "frames": [
     {
       "index": 1,
-      "title": "Two pictures of the same code",
-      "compositionId": "01-two-pictures",
+      "title": "What this is",
+      "compositionId": "01-the-idea",
       "type": "hook",
-      "durationSeconds": 12.832,
+      "durationSeconds": 10.621,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -34,7 +34,7 @@
       "decision": null,
       "branch": null,
       "question": null,
-      "chapterStart": "What align is, and one session",
+      "chapterStart": "One align session, as it looks on your screen",
       "knowledge": null,
       "quiz": null,
       "answer": null,
@@ -47,21 +47,23 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "You and your coding agent can picture the same code differently. You find out late: a plan that misses the point, or a change that surprises you. `reelplanner align` finds those differences early, by talking.",
+      "narration": "You and your coding agent can picture the same code differently. An align session finds where, by talking. Here is what one looks like on your screen. This session is made up.",
       "start": 0,
-      "thumb": "snapshots/frame-00-at-6.67s.png",
+      "thumb": "snapshots/frame-00-at-5.56s.png",
       "terms": [
-        "miss",
         "agent",
         "coding agent"
-      ]
+      ],
+      "change": {
+        "status": "added"
+      }
     },
     {
       "index": 2,
-      "title": "Three take part",
-      "compositionId": "02-three-take-part",
+      "title": "What is on the screen",
+      "compositionId": "02-the-screen",
       "type": "concept",
-      "durationSeconds": 13.472,
+      "durationSeconds": 12.349,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -82,25 +84,28 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "Three take part. You say how you think the code works. A voice partner, a model that hears you and sees your screen, talks with you. And your coding agent, the only one that can read the whole repo, keeps one page of what you find.",
-      "start": 12.832,
-      "thumb": "snapshots/frame-01-at-19.82s.png",
+      "narration": "On the left is a page in your browser. On the right is your coding agent, in its terminal. The dot in the corner is a voice partner: a model that hears you and sees this screen. You talk to it. You don't type.",
+      "start": 10.621,
+      "thumb": "snapshots/frame-01-at-17.05s.png",
       "terms": [
         "voice partner",
         "agent",
-        "repo",
+        "terminal",
         "coding agent"
       ],
       "defines": [
         "voice partner"
-      ]
+      ],
+      "change": {
+        "status": "added"
+      }
     },
     {
       "index": 3,
-      "title": "You speak first",
-      "compositionId": "03-you-speak-first",
+      "title": "You say how you think it works",
+      "compositionId": "03-you-say-it",
       "type": "step",
-      "durationSeconds": 14.475,
+      "durationSeconds": 11.368,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -121,20 +126,23 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "Here is a made-up session. You're about to change how uploads retry, so you speak first: when a part fails, the client tries three more times, then gives up. The voice partner passes that to the agent in your words. A wrong guess is what we're looking for.",
-      "start": 26.304,
-      "thumb": "snapshots/frame-02-at-33.79s.png",
+      "narration": "It starts by asking how you think uploads retry. You just say it: when a part fails, it tries three more times, then gives up. The voice partner types your words to the agent for you.",
+      "start": 22.97,
+      "thumb": "snapshots/frame-02-at-28.9s.png",
       "terms": [
         "agent",
         "voice partner"
-      ]
+      ],
+      "change": {
+        "status": "added"
+      }
     },
     {
       "index": 4,
-      "title": "The agent checks it",
-      "compositionId": "04-the-agent-checks",
+      "title": "The page shows the difference",
+      "compositionId": "04-the-page-changes",
       "type": "step",
-      "durationSeconds": 14.368,
+      "durationSeconds": 13.971,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -155,20 +163,23 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "The agent checks that against the code and adds a section to the page: what you said, beside what the code does. Here, it retries without end, every thirty seconds. Under it are the lines that show it, read straight from the repo, so they match the code.",
-      "start": 40.779,
-      "thumb": "snapshots/frame-03-at-48.21s.png",
+      "narration": "A moment later the page changes by itself. A new section shows what you said, beside what the code does: it retries without end. The lines from your repo are right under it. The voice partner points at them and tells you the difference.",
+      "start": 34.338,
+      "thumb": "snapshots/frame-03-at-41.57s.png",
       "terms": [
-        "agent",
-        "repo"
-      ]
+        "repo",
+        "voice partner"
+      ],
+      "change": {
+        "status": "added"
+      }
     },
     {
       "index": 5,
-      "title": "Settle it",
-      "compositionId": "05-settle-it",
+      "title": "You settle it out loud",
+      "compositionId": "05-you-settle-it",
       "type": "step",
-      "durationSeconds": 14.389,
+      "durationSeconds": 13.608,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -189,16 +200,19 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "Now you talk it through until you settle it, one of three ways. Got it: the code is right, and now you know. The plan changes: what you pictured is what you want. Or, as here, the code is wrong: nobody meant it to retry forever, so it becomes a fix.",
-      "start": 55.147,
-      "thumb": "snapshots/frame-04-at-62.59s.png"
+      "narration": "You answer out loud: that's a bug, it should stop after three. The section is marked, the code is wrong, and it becomes a fix. If the code had been right, you would say, got it. And if your picture is the one you want, the plan changes.",
+      "start": 48.309,
+      "thumb": "snapshots/frame-04-at-55.36s.png",
+      "change": {
+        "status": "added"
+      }
     },
     {
       "index": 6,
-      "title": "Your turn",
-      "compositionId": "06-your-turn",
+      "title": "A question for you",
+      "compositionId": "06-a-question-for-you",
       "type": "step",
-      "durationSeconds": 15.477,
+      "durationSeconds": 14.248,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -219,19 +233,22 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "It goes the other way too. The agent puts a question on the page with no answer under it: what happens to the parts already sent when you cancel? You answer first: they're deleted. Only then does the page show the code: they're kept for a day. This time you say, got it.",
-      "start": 69.536,
-      "thumb": "snapshots/frame-05-at-77.52s.png",
+      "narration": "Next the page shows a question for you, with no answer yet. The voice partner asks it: what happens to the parts already sent when you cancel? You guess: they're deleted. Only then does the answer appear: they're kept for a day. You say, got it.",
+      "start": 61.917,
+      "thumb": "snapshots/frame-05-at-69.29s.png",
       "terms": [
-        "agent"
-      ]
+        "voice partner"
+      ],
+      "change": {
+        "status": "added"
+      }
     },
     {
       "index": 7,
       "title": "Until nothing is open",
       "compositionId": "07-nothing-open",
       "type": "step",
-      "durationSeconds": 11.403,
+      "durationSeconds": 10.728,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -252,16 +269,26 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "You keep going, your questions and its questions, until nothing on the page is open. The page then leads with a summary: what you now know, what changes in the plan, and what is wrong in the code.",
-      "start": 85.013,
-      "thumb": "snapshots/frame-06-at-90.96s.png"
+      "narration": "You carry on like this, asking your own questions too, until the page shows nothing open. Then a summary appears at the top, and the voice partner reads it back to check it is right.",
+      "start": 76.165,
+      "thumb": "snapshots/frame-06-at-81.78s.png",
+      "terms": [
+        "voice partner"
+      ],
+      "change": {
+        "status": "edited",
+        "said": true,
+        "shown": true,
+        "retimed": true,
+        "wasIndex": 7
+      }
     },
     {
       "index": 8,
       "title": "Where it stands",
       "compositionId": "08-where-it-stands",
       "type": "closer",
-      "durationSeconds": 15,
+      "durationSeconds": 12,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -282,13 +309,19 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "The page and its checks work today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet. That is the next step.",
-      "start": 96.416,
-      "thumb": "snapshots/frame-07-at-103.92s.png",
+      "narration": "The page is yours to keep. It works today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet.",
+      "start": 86.893,
+      "thumb": "snapshots/frame-07-at-92.89s.png",
       "terms": [
-        "step",
         "voice partner"
-      ]
+      ],
+      "change": {
+        "status": "edited",
+        "said": true,
+        "shown": true,
+        "retimed": true,
+        "wasIndex": 8
+      }
     }
   ],
   "decisions": [],
@@ -1667,8 +1700,52 @@
   "ids": {},
   "changes": {
     "against": "HEAD",
-    "baseline": false,
-    "build": "first",
-    "note": "no previous build to compare against"
+    "baseline": true,
+    "at": "2026-12-20T21:36:52.845Z",
+    "build": "9baefdd14ca3",
+    "added": 6,
+    "edited": 2,
+    "restyled": 0,
+    "retimed": 0,
+    "same": 0,
+    "removed": [
+      {
+        "index": 1,
+        "title": "Two pictures of the same code"
+      },
+      {
+        "index": 2,
+        "title": "Three take part"
+      },
+      {
+        "index": 3,
+        "title": "You speak first"
+      },
+      {
+        "index": 4,
+        "title": "The agent checks it"
+      },
+      {
+        "index": 5,
+        "title": "Settle it"
+      },
+      {
+        "index": 6,
+        "title": "Your turn"
+      }
+    ],
+    "changedFrames": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "restyledFrames": [],
+    "changedSeconds": 98.9,
+    "totalSeconds": 98.893
   }
 }

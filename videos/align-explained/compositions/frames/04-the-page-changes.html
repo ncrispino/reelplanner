@@ -1,0 +1,133 @@
+<template>
+<style>
+  #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--rp-paper); }
+  .f04-the-page-changes-desk { position:absolute; left:90px; top:50px; width:1740px; height:835px; box-sizing:border-box; border-radius:16px; background:var(--rp-tile); border:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f04-the-page-changes-win { position:absolute; box-sizing:border-box; border-radius:10px; overflow:hidden; border:1px solid rgba(var(--rp-ink-rgb),0.22); box-shadow:0 1px 3px rgba(var(--rp-shadow-rgb),0.08), 0 4px 16px rgba(var(--rp-shadow-rgb),0.06); }
+  .f04-the-page-changes-bar { height:46px; display:flex; align-items:center; gap:9px; padding:0 16px; box-sizing:border-box; }
+  .f04-the-page-changes-bar u { width:13px; height:13px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.22); }
+  .f04-the-page-changes-br { left:120px; top:100px; width:910px; height:755px; background:var(--rp-paper); }
+  .f04-the-page-changes-br .f04-the-page-changes-bar { background:var(--rp-tile-2); border-bottom:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f04-the-page-changes-addr { margin-left:14px; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f04-the-page-changes-pg { padding:22px 34px; }
+  .f04-the-page-changes-top { display:flex; align-items:center; font:600 34px/1.2 "Inter"; color:var(--rp-ink); height:48px; }
+  .f04-the-page-changes-cnt { margin-left:auto; position:relative; width:170px; height:40px; }
+  .f04-the-page-changes-pill { position:absolute; right:0; top:0; font:500 22px/1 "Inter"; padding:9px 16px; border-radius:999px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); color:rgba(var(--rp-ink-rgb),0.8); white-space:nowrap; background:var(--rp-paper); }
+  .f04-the-page-changes-pill.hot { background:var(--rp-coral); border-color:var(--rp-coral); color:var(--rp-paper); }
+  .f04-the-page-changes-pill.ink { border-color:var(--rp-ink); color:var(--rp-ink); }
+  .f04-the-page-changes-pill.done { background:var(--rp-tile); }
+  .f04-the-page-changes-none { margin-top:26px; font:400 26px/1.4 "Inter"; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-the-page-changes-sec { margin-top:16px; padding-top:16px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f04-the-page-changes-h { display:flex; align-items:center; gap:14px; font:600 30px/1.2 "Inter"; color:var(--rp-ink); height:44px; }
+  .f04-the-page-changes-h em { font:600 26px/1 "JetBrains Mono"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-the-page-changes-chips { margin-left:auto; position:relative; width:260px; height:40px; }
+  .f04-the-page-changes-pair { display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:14px; }
+  .f04-the-page-changes-pair b { display:block; font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:7px; }
+  .f04-the-page-changes-pair p { margin:0; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f04-the-page-changes-ul { position:relative; white-space:nowrap; }
+  .f04-the-page-changes-ul i { position:absolute; left:0; right:0; bottom:-3px; height:4px; background:var(--rp-ink); transform-origin:0 50%; transform:scaleX(0); }
+  .f04-the-page-changes-ex { position:relative; margin-top:16px; border:1px solid rgba(var(--rp-ink-rgb),0.16); border-radius:8px; overflow:hidden; }
+  .f04-the-page-changes-cap { font:600 26px/1 "JetBrains Mono"; padding:11px 16px; background:var(--rp-tile); color:var(--rp-ink); }
+  .f04-the-page-changes-cap span { font-weight:400; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-the-page-changes-ln { display:flex; font:400 26px/1.5 "JetBrains Mono"; color:var(--rp-ink); white-space:pre; padding:0 16px; }
+  .f04-the-page-changes-ln i { font-style:normal; color:rgba(var(--rp-ink-rgb),0.6); width:50px; }
+  .f04-the-page-changes-lines { padding:8px 0; }
+  .f04-the-page-changes-ring { position:absolute; left:6px; width:560px; height:40px; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:8px; }
+  .f04-the-page-changes-ask { margin-top:14px; font:400 28px/1.3 "Inter"; color:var(--rp-ink); background:var(--rp-tile); border-left:5px solid var(--rp-ink); border-radius:0 8px 8px 0; padding:14px 20px; }
+  .f04-the-page-changes-set { margin-top:14px; padding-top:12px; border-top:1px dashed rgba(var(--rp-ink-rgb),0.22); font:400 25px/1.3 "Inter"; color:var(--rp-ink); }
+  .f04-the-page-changes-sum { margin-top:14px; border:2.5px solid var(--rp-ink); border-radius:10px; padding:16px 22px; height:168px; box-sizing:border-box; }
+  .f04-the-page-changes-sum b { display:block; font:600 26px/1 "Inter"; margin-bottom:10px; color:var(--rp-ink); }
+  .f04-the-page-changes-sum p { margin:0; font:400 24px/1.4 "Inter"; color:var(--rp-ink); }
+  .f04-the-page-changes-row { display:flex; align-items:center; gap:14px; height:66px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); font:500 27px/1 "Inter"; color:var(--rp-ink); }
+  .f04-the-page-changes-row em { font:600 26px/1 "JetBrains Mono"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); width:22px; }
+  .f04-the-page-changes-rows { margin-top:14px; }
+  .f04-the-page-changes-tm { left:1060px; top:100px; width:740px; height:452px; background:var(--rp-slab); }
+  .f04-the-page-changes-tm .f04-the-page-changes-bar { background:var(--rp-slab-bar); }
+  .f04-the-page-changes-tm .f04-the-page-changes-bar u { background:rgba(var(--rp-slab-ink-rgb),0.3); }
+  .f04-the-page-changes-tt { margin-left:14px; font:500 22px/1 "Inter"; color:rgba(var(--rp-slab-ink-rgb),0.75); }
+  .f04-the-page-changes-tb { padding:12px 22px; }
+  .f04-the-page-changes-tl { font:400 26px/1.46 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; height:38px; }
+  .f04-the-page-changes-tl.in { color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f04-the-page-changes-you { position:absolute; left:1060px; top:572px; width:740px; }
+  .f04-the-page-changes-tag { font:600 18px/1 "Inter"; letter-spacing:0.1em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-the-page-changes-say { position:absolute; left:0; top:28px; width:740px; font:italic 400 38px/1.15 "EB Garamond"; color:var(--rp-ink); }
+  .f04-the-page-changes-vp { position:absolute; left:1060px; top:716px; width:740px; height:140px; }
+  .f04-the-page-changes-dot { position:absolute; left:6px; top:34px; width:54px; height:54px; border-radius:50%; background:var(--rp-data); }
+  .f04-the-page-changes-pulse { position:absolute; left:-4px; top:24px; width:74px; height:74px; box-sizing:border-box; border-radius:50%; border:3px solid var(--rp-data); opacity:0; }
+  .f04-the-page-changes-vp .f04-the-page-changes-tag { position:absolute; left:92px; top:0; }
+  .f04-the-page-changes-vp .f04-the-page-changes-say { left:92px; width:640px; font:400 30px/1.25 "Inter"; font-style:normal; }
+  .f04-the-page-changes-glow { position:absolute; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:12px; opacity:0; }
+  .f04-the-page-changes-note { position:absolute; font:500 26px/1 "Inter"; color:var(--rp-ink); background:var(--rp-paper); border:1.5px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:10px 20px; white-space:nowrap; }
+  .f04-the-page-changes-or { position:absolute; left:1152px; top:716px; width:640px; }
+  .f04-the-page-changes-or .f04-the-page-changes-opt { display:inline-block; margin:28px 14px 0 0; font:500 28px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:12px 22px; }
+  .f04-the-page-changes-title { position:absolute; left:0; width:1920px; top:330px; text-align:center; font:400 132px/1 "EB Garamond"; letter-spacing:-0.022em; color:var(--rp-ink); }
+  .f04-the-page-changes-sub { position:absolute; left:0; width:1920px; top:510px; text-align:center; font:500 44px/1 "JetBrains Mono"; color:var(--rp-ink); }
+  .f04-the-page-changes-sub span { background:var(--rp-tile); padding:12px 26px; border-radius:10px; }
+  .f04-the-page-changes-st { position:absolute; left:1060px; width:740px; display:flex; align-items:center; gap:22px; }
+  .f04-the-page-changes-mk { width:46px; height:46px; flex:none; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font:600 28px/1 "Inter"; }
+  .f04-the-page-changes-mk.ok { background:var(--rp-ink); color:var(--rp-paper); } .f04-the-page-changes-mk.todo { border:5px solid var(--rp-coral); }
+  .f04-the-page-changes-st b { display:block; font:500 34px/1.1 "Inter"; color:var(--rp-ink); } .f04-the-page-changes-st span { display:block; margin-top:6px; font:400 26px/1.2 "Inter"; color:rgba(var(--rp-ink-rgb),0.8); }
+</style>
+<div id="root" data-composition-id="04-the-page-changes" data-width="1920" data-height="1080" data-duration="14.471" data-band="bottom">
+
+  <div class="f04-the-page-changes-all">
+  <div class="f04-the-page-changes-desk"></div>
+  <div class="f04-the-page-changes-win f04-the-page-changes-br" data-artifact>
+    <div class="f04-the-page-changes-bar"><u></u><u></u><u></u><span class="f04-the-page-changes-addr" data-label>127.0.0.1:4747</span></div>
+    <div class="f04-the-page-changes-pg"><div class="f04-the-page-changes-top">How uploads retry<span class="f04-the-page-changes-cnt"><span class="f04-the-page-changes-pill hot c1">1 open</span><span class="f04-the-page-changes-pill c2">1 open</span></span></div>
+      <div class="f04-the-page-changes-sec s1"><div class="f04-the-page-changes-h"><em>1</em>When a part fails<span class="f04-the-page-changes-chips"><span class="f04-the-page-changes-pill hot o1">Open</span><span class="f04-the-page-changes-pill o2">Open</span></span></div>
+        <div class="f04-the-page-changes-pair"><div class="said"><b>You said</b><p>3 more tries, then it gives up.</p></div>
+          <div class="does"><b>The code</b><p>It retries <span class="f04-the-page-changes-ul">without end<i></i></span>.</p></div></div>
+        <div class="f04-the-page-changes-ex"><div class="f04-the-page-changes-cap" data-label>src/upload.js<span> · lines 41–44</span></div><div class="f04-the-page-changes-lines">
+          <div class="f04-the-page-changes-ln"><i>41</i>async function sendPart(part) {</div>
+          <div class="f04-the-page-changes-ln"><i>42</i>  while (true) {</div>
+          <div class="f04-the-page-changes-ln"><i>43</i>    if (await put(part)) return;</div>
+          <div class="f04-the-page-changes-ln"><i>44</i>    await wait(30_000);</div></div><i class="f04-the-page-changes-ring" style="top:97px"></i></div>
+      </div></div>
+  </div>
+  <div class="f04-the-page-changes-win f04-the-page-changes-tm" data-artifact>
+    <div class="f04-the-page-changes-bar"><u></u><u></u><u></u><span class="f04-the-page-changes-tt" data-label>coding agent</span></div>
+    <div class="f04-the-page-changes-tb">
+      <div class="f04-the-page-changes-tl t1">$ claude</div>
+      <div class="f04-the-page-changes-tl t2 in">> align with me on how uploads retry</div>
+      <div class="f04-the-page-changes-tl t3">● Page: http://127.0.0.1:4747</div>
+      <div class="f04-the-page-changes-tl t4 in">> they said: "3 more tries,</div>
+      <div class="f04-the-page-changes-tl t5 in">   then it gives up"</div>
+      <div class="f04-the-page-changes-tl t6">● Reading src/upload.js</div>
+      <div class="f04-the-page-changes-tl t7">● Section 1 is up</div>
+    </div>
+  </div>
+  <div class="f04-the-page-changes-you"><div class="f04-the-page-changes-tag ytag">You</div></div>
+  <div class="f04-the-page-changes-vp"><i class="f04-the-page-changes-pulse"></i><i class="f04-the-page-changes-dot"></i><div class="f04-the-page-changes-tag">Voice partner</div><div class="f04-the-page-changes-say v1">You said 3 tries. The code never stops.</div></div>
+
+  </div>
+</div>
+<script src="assets/vendor/gsap.min.js"></script>
+<script>
+(function () {
+  var ID = "04-the-page-changes";
+  var root = document.querySelector('[data-composition-id="' + ID + '"]');
+  var q = function (s) { return root.querySelector(s); }, qa = function (s) { return root.querySelectorAll(s); };
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
+  window.__timelines[ID] = tl;
+  var DUR = 12.971, E = "power3.out";
+  var show = function (s, t, y) { tl.fromTo(qa(s), { opacity: 0, y: y == null ? 8 : y }, { opacity: 1, y: 0, duration: 0.45, ease: E }, t); };
+  var hide = function (s, t) { tl.to(qa(s), { opacity: 0, duration: 0.25 }, t); };
+  var swap = function (a, b, t) { hide(a, t); tl.to(qa(b), { opacity: 1, duration: 0.3 }, t + 0.2); };
+  var speak = function (t) { tl.fromTo(q(".f04-the-page-changes-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t); tl.fromTo(q(".f04-the-page-changes-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t + 0.7); };
+  var type = function (s, t) { tl.fromTo(qa(s), { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.3 }, t); };
+
+  gsap.set(qa(".f04-the-page-changes-say, .f04-the-page-changes-tl.t6, .f04-the-page-changes-tl.t7, .f04-the-page-changes-sec, .f04-the-page-changes-cnt, .said, .does, .f04-the-page-changes-ex, .f04-the-page-changes-ring, .f04-the-page-changes-pill.o2, .f04-the-page-changes-pill.c2, .ytag"), { opacity: 0 });
+  show(".f04-the-page-changes-tl.t6", 0.3);
+  show(".f04-the-page-changes-tl.t7", 1.14);
+  show(".f04-the-page-changes-sec, .f04-the-page-changes-cnt", 2.68, 30); hide(".f04-the-page-changes-none", 2.58);
+  show(".said", 3.68); show(".does", 4.9);
+  tl.to(q(".f04-the-page-changes-ul i"), { scaleX: 1, duration: 0.4, ease: E }, 6.79);
+  show(".f04-the-page-changes-ex", 7.9);
+  swap(".f04-the-page-changes-pill.o1", ".f04-the-page-changes-pill.o2", 10.72); swap(".f04-the-page-changes-pill.c1", ".f04-the-page-changes-pill.c2", 10.72);
+  speak(11.02); tl.fromTo(q(".f04-the-page-changes-ring"), { opacity: 0, scale: 1.15 }, { opacity: 1, scale: 1, duration: 0.4, ease: E }, 11.02);
+  show(".f04-the-page-changes-say.v1", 11.73);
+  tl.to({}, { duration: 0.001 }, DUR - 0.001);
+})();
+</script>
+</template>

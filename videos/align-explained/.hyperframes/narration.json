@@ -5,53 +5,52 @@
   "model": "kokoro-v1.0 + whisper small.en",
   "lines": {
     "01": {
-      "key": "cb20f46323749d6ab3fe",
-      "text": "You and your coding agent can picture the same code differently. You find out late: a plan that misses the point, or a change that surprises you. `reelplanner align` finds those differences early, by talking.",
-      "said": "You and your coding agent can picture the same code differently. You find out late: a plan that misses the point, or a change that surprises you. `reel planner align` finds those differences early, by talking.",
-      "sha256": "efaf48bbb0146e9981d298d51406b7c30d0be81852db9e6b1aaf46a8dd8ef223",
-      "duration_s": 12.032
+      "key": "e532fc9660e409dfa0d1",
+      "text": "You and your coding agent can picture the same code differently. An align session finds where, by talking. Here is what one looks like on your screen. This session is made up.",
+      "sha256": "e869dad1ce16a387ccf30635a1381f41be2b0d11f000362ebbf36a4409014723",
+      "duration_s": 9.621
     },
     "02": {
-      "key": "45d1e050beb218f47f3c",
-      "text": "Three take part. You say how you think the code works. A voice partner, a model that hears you and sees your screen, talks with you. And your coding agent, the only one that can read the whole repo, keeps one page of what you find.",
-      "sha256": "0ae0734b38293f2f2e21d5b2ad5279150283ccd05f71dfbae96805938d39d89a",
-      "duration_s": 12.672
+      "key": "30c3ad9195722480e191",
+      "text": "On the left is a page in your browser. On the right is your coding agent, in its terminal. The dot in the corner is a voice partner: a model that hears you and sees this screen. You talk to it. You don't type.",
+      "sha256": "49499644f3fc87833452831c4bdf225a91f3984d6911f97cd5248946d5c060c7",
+      "duration_s": 11.349
     },
     "03": {
-      "key": "e81b5ecaa8bcb014d088",
-      "text": "Here is a made-up session. You're about to change how uploads retry, so you speak first: when a part fails, the client tries three more times, then gives up. The voice partner passes that to the agent in your words. A wrong guess is what we're looking for.",
-      "sha256": "4adc922c555a5cffc27df3abe1cca2dbae699cf609d576e454d6cc8cba9e7713",
-      "duration_s": 13.675
+      "key": "6622464d45fd74ee2de5",
+      "text": "It starts by asking how you think uploads retry. You just say it: when a part fails, it tries three more times, then gives up. The voice partner types your words to the agent for you.",
+      "sha256": "6dbb1770a4777f1584262b6875aea504b865892c51afff2590bc755fe82da7e6",
+      "duration_s": 10.368
     },
     "04": {
-      "key": "abbaccbf6e452b378412",
-      "text": "The agent checks that against the code and adds a section to the page: what you said, beside what the code does. Here, it retries without end, every thirty seconds. Under it are the lines that show it, read straight from the repo, so they match the code.",
-      "sha256": "88ee4d911b0d1d150bd1f21c00b7d7fd4fc7d63b6af64482904d4eadd761966c",
-      "duration_s": 13.568
+      "key": "c505cecdc0ca450b41bd",
+      "text": "A moment later the page changes by itself. A new section shows what you said, beside what the code does: it retries without end. The lines from your repo are right under it. The voice partner points at them and tells you the difference.",
+      "sha256": "d4f4dc22643266fc2a593442471423eb882869e62a7101a6d3b355a0955463c8",
+      "duration_s": 12.971
     },
     "05": {
-      "key": "e39ddd0752a8b1b0ba65",
-      "text": "Now you talk it through until you settle it, one of three ways. Got it: the code is right, and now you know. The plan changes: what you pictured is what you want. Or, as here, the code is wrong: nobody meant it to retry forever, so it becomes a fix.",
-      "sha256": "90193a542d3a37d54b453733cd602077a61d231f1f2b28998a3be5c4316f6197",
-      "duration_s": 13.589
+      "key": "abd662c990a7215a70eb",
+      "text": "You answer out loud: that's a bug, it should stop after three. The section is marked, the code is wrong, and it becomes a fix. If the code had been right, you would say, got it. And if your picture is the one you want, the plan changes.",
+      "sha256": "395bbc40e15145b4f4bb6698acf1f7d3e217cb03d900511373042dd1f3b8b9e7",
+      "duration_s": 12.608
     },
     "06": {
-      "key": "ae4232d78452e03d70be",
-      "text": "It goes the other way too. The agent puts a question on the page with no answer under it: what happens to the parts already sent when you cancel? You answer first: they're deleted. Only then does the page show the code: they're kept for a day. This time you say, got it.",
-      "sha256": "5235bb48d07bd2ba46c28ec4833d18f42c7b757f1d5bada25f779f49d289b57e",
-      "duration_s": 14.677
+      "key": "b54d9935f2b21d31151c",
+      "text": "Next the page shows a question for you, with no answer yet. The voice partner asks it: what happens to the parts already sent when you cancel? You guess: they're deleted. Only then does the answer appear: they're kept for a day. You say, got it.",
+      "sha256": "92de1ead041cfa86b9b60c0b718372a8e52c412a690f1bcde58a2b81f117abef",
+      "duration_s": 13.248
     },
     "07": {
-      "key": "8ee77ea0cf08e2b25a67",
-      "text": "You keep going, your questions and its questions, until nothing on the page is open. The page then leads with a summary: what you now know, what changes in the plan, and what is wrong in the code.",
-      "sha256": "0bc82022d515b6ed06a0a4fe1bb1055a8cd374d1425d881f4ae4a5f81ae30fb8",
-      "duration_s": 10.603
+      "key": "887878ace80c87d0f0e9",
+      "text": "You carry on like this, asking your own questions too, until the page shows nothing open. Then a summary appears at the top, and the voice partner reads it back to check it is right.",
+      "sha256": "faac0720eb8ef7726ce05560dd800ac76b4ed2522d763b17e37aad9fa50638b8",
+      "duration_s": 9.728
     },
     "08": {
-      "key": "2f1bc2580a8aff2e9d22",
-      "text": "The page and its checks work today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet. That is the next step.",
-      "sha256": "b096dea218d7511e10b2cfd75482c7b154eca658ac807fbd14d8adfb25fdaec4",
-      "duration_s": 8.811
+      "key": "fca386500bfb0557ad38",
+      "text": "The page is yours to keep. It works today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet.",
+      "sha256": "dde87f39d6b1d5c638a38f6f913bf4cb263e5ae90097e67f8f91356af8838e12",
+      "duration_s": 8.171
     }
   }
 }

@@ -24,10 +24,11 @@ followed from the first thing said to nothing left open. The session shown is an
 ## Customizations
 
 - Ask: "Can you make a quick video explaining this feature and what it would look like ideally getting user to know what is going on and explain and clearly work together until we are fully aligned"
-- Medium: screen: the align page, growing a section at a time, beside the three who take part
-- Layouts: three lanes (you, the voice partner, the coding agent); the page with one section in play; a row of three ways to settle
-- Main transition: push-slide LEFT for the next scene; crossfade for the same page later
-- Real things: scenes 4 to 7 show the align page as it looks; its example content is made up and says so in scene 3
+- Ask: "For the video I mean actually show what the desktop would look like what the interaction would be etc not about how the backend work at all"
+- Medium: screen: one desktop for the whole video, with the align page in a browser, the coding agent's terminal, and the voice partner
+- Layouts: the desktop; what is said, what appears on the page and what is typed, in the order it happens
+- Main transition: crossfade: the same desktop, a moment later
+- Real things: every scene shows the desktop; the align page on it is drawn as it looks; its example content is made up and scene 1 says so
 - Every frame's root carries `data-band="bottom"` and keeps its lowest eighth empty.
 - `music: none`. Kokoro `am_michael` at speed 1.25, one line at a time. No MP4: the review player plays
   the HTML project.

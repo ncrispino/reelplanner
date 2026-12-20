@@ -1,0 +1,134 @@
+<template>
+<style>
+  #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--rp-paper); }
+  .f05-you-settle-it-desk { position:absolute; left:90px; top:50px; width:1740px; height:835px; box-sizing:border-box; border-radius:16px; background:var(--rp-tile); border:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f05-you-settle-it-win { position:absolute; box-sizing:border-box; border-radius:10px; overflow:hidden; border:1px solid rgba(var(--rp-ink-rgb),0.22); box-shadow:0 1px 3px rgba(var(--rp-shadow-rgb),0.08), 0 4px 16px rgba(var(--rp-shadow-rgb),0.06); }
+  .f05-you-settle-it-bar { height:46px; display:flex; align-items:center; gap:9px; padding:0 16px; box-sizing:border-box; }
+  .f05-you-settle-it-bar u { width:13px; height:13px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.22); }
+  .f05-you-settle-it-br { left:120px; top:100px; width:910px; height:755px; background:var(--rp-paper); }
+  .f05-you-settle-it-br .f05-you-settle-it-bar { background:var(--rp-tile-2); border-bottom:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f05-you-settle-it-addr { margin-left:14px; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f05-you-settle-it-pg { padding:22px 34px; }
+  .f05-you-settle-it-top { display:flex; align-items:center; font:600 34px/1.2 "Inter"; color:var(--rp-ink); height:48px; }
+  .f05-you-settle-it-cnt { margin-left:auto; position:relative; width:170px; height:40px; }
+  .f05-you-settle-it-pill { position:absolute; right:0; top:0; font:500 22px/1 "Inter"; padding:9px 16px; border-radius:999px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); color:rgba(var(--rp-ink-rgb),0.8); white-space:nowrap; background:var(--rp-paper); }
+  .f05-you-settle-it-pill.hot { background:var(--rp-coral); border-color:var(--rp-coral); color:var(--rp-paper); }
+  .f05-you-settle-it-pill.ink { border-color:var(--rp-ink); color:var(--rp-ink); }
+  .f05-you-settle-it-pill.done { background:var(--rp-tile); }
+  .f05-you-settle-it-none { margin-top:26px; font:400 26px/1.4 "Inter"; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f05-you-settle-it-sec { margin-top:16px; padding-top:16px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f05-you-settle-it-h { display:flex; align-items:center; gap:14px; font:600 30px/1.2 "Inter"; color:var(--rp-ink); height:44px; }
+  .f05-you-settle-it-h em { font:600 26px/1 "JetBrains Mono"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f05-you-settle-it-chips { margin-left:auto; position:relative; width:260px; height:40px; }
+  .f05-you-settle-it-pair { display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:14px; }
+  .f05-you-settle-it-pair b { display:block; font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:7px; }
+  .f05-you-settle-it-pair p { margin:0; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f05-you-settle-it-ul { position:relative; white-space:nowrap; }
+  .f05-you-settle-it-ul i { position:absolute; left:0; right:0; bottom:-3px; height:4px; background:var(--rp-ink); transform-origin:0 50%; transform:scaleX(0); }
+  .f05-you-settle-it-ex { position:relative; margin-top:16px; border:1px solid rgba(var(--rp-ink-rgb),0.16); border-radius:8px; overflow:hidden; }
+  .f05-you-settle-it-cap { font:600 26px/1 "JetBrains Mono"; padding:11px 16px; background:var(--rp-tile); color:var(--rp-ink); }
+  .f05-you-settle-it-cap span { font-weight:400; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f05-you-settle-it-ln { display:flex; font:400 26px/1.5 "JetBrains Mono"; color:var(--rp-ink); white-space:pre; padding:0 16px; }
+  .f05-you-settle-it-ln i { font-style:normal; color:rgba(var(--rp-ink-rgb),0.6); width:50px; }
+  .f05-you-settle-it-lines { padding:8px 0; }
+  .f05-you-settle-it-ring { position:absolute; left:6px; width:560px; height:40px; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:8px; }
+  .f05-you-settle-it-ask { margin-top:14px; font:400 28px/1.3 "Inter"; color:var(--rp-ink); background:var(--rp-tile); border-left:5px solid var(--rp-ink); border-radius:0 8px 8px 0; padding:14px 20px; }
+  .f05-you-settle-it-set { margin-top:14px; padding-top:12px; border-top:1px dashed rgba(var(--rp-ink-rgb),0.22); font:400 25px/1.3 "Inter"; color:var(--rp-ink); }
+  .f05-you-settle-it-sum { margin-top:14px; border:2.5px solid var(--rp-ink); border-radius:10px; padding:16px 22px; height:168px; box-sizing:border-box; }
+  .f05-you-settle-it-sum b { display:block; font:600 26px/1 "Inter"; margin-bottom:10px; color:var(--rp-ink); }
+  .f05-you-settle-it-sum p { margin:0; font:400 24px/1.4 "Inter"; color:var(--rp-ink); }
+  .f05-you-settle-it-row { display:flex; align-items:center; gap:14px; height:66px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); font:500 27px/1 "Inter"; color:var(--rp-ink); }
+  .f05-you-settle-it-row em { font:600 26px/1 "JetBrains Mono"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); width:22px; }
+  .f05-you-settle-it-rows { margin-top:14px; }
+  .f05-you-settle-it-tm { left:1060px; top:100px; width:740px; height:452px; background:var(--rp-slab); }
+  .f05-you-settle-it-tm .f05-you-settle-it-bar { background:var(--rp-slab-bar); }
+  .f05-you-settle-it-tm .f05-you-settle-it-bar u { background:rgba(var(--rp-slab-ink-rgb),0.3); }
+  .f05-you-settle-it-tt { margin-left:14px; font:500 22px/1 "Inter"; color:rgba(var(--rp-slab-ink-rgb),0.75); }
+  .f05-you-settle-it-tb { padding:12px 22px; }
+  .f05-you-settle-it-tl { font:400 26px/1.46 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; height:38px; }
+  .f05-you-settle-it-tl.in { color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f05-you-settle-it-you { position:absolute; left:1060px; top:572px; width:740px; }
+  .f05-you-settle-it-tag { font:600 18px/1 "Inter"; letter-spacing:0.1em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f05-you-settle-it-say { position:absolute; left:0; top:28px; width:740px; font:italic 400 38px/1.15 "EB Garamond"; color:var(--rp-ink); }
+  .f05-you-settle-it-vp { position:absolute; left:1060px; top:716px; width:740px; height:140px; }
+  .f05-you-settle-it-dot { position:absolute; left:6px; top:34px; width:54px; height:54px; border-radius:50%; background:var(--rp-data); }
+  .f05-you-settle-it-pulse { position:absolute; left:-4px; top:24px; width:74px; height:74px; box-sizing:border-box; border-radius:50%; border:3px solid var(--rp-data); opacity:0; }
+  .f05-you-settle-it-vp .f05-you-settle-it-tag { position:absolute; left:92px; top:0; }
+  .f05-you-settle-it-vp .f05-you-settle-it-say { left:92px; width:640px; font:400 30px/1.25 "Inter"; font-style:normal; }
+  .f05-you-settle-it-glow { position:absolute; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:12px; opacity:0; }
+  .f05-you-settle-it-note { position:absolute; font:500 26px/1 "Inter"; color:var(--rp-ink); background:var(--rp-paper); border:1.5px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:10px 20px; white-space:nowrap; }
+  .f05-you-settle-it-or { position:absolute; left:1152px; top:716px; width:640px; }
+  .f05-you-settle-it-or .f05-you-settle-it-opt { display:inline-block; margin:28px 14px 0 0; font:500 28px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:12px 22px; }
+  .f05-you-settle-it-title { position:absolute; left:0; width:1920px; top:330px; text-align:center; font:400 132px/1 "EB Garamond"; letter-spacing:-0.022em; color:var(--rp-ink); }
+  .f05-you-settle-it-sub { position:absolute; left:0; width:1920px; top:510px; text-align:center; font:500 44px/1 "JetBrains Mono"; color:var(--rp-ink); }
+  .f05-you-settle-it-sub span { background:var(--rp-tile); padding:12px 26px; border-radius:10px; }
+  .f05-you-settle-it-st { position:absolute; left:1060px; width:740px; display:flex; align-items:center; gap:22px; }
+  .f05-you-settle-it-mk { width:46px; height:46px; flex:none; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font:600 28px/1 "Inter"; }
+  .f05-you-settle-it-mk.ok { background:var(--rp-ink); color:var(--rp-paper); } .f05-you-settle-it-mk.todo { border:5px solid var(--rp-coral); }
+  .f05-you-settle-it-st b { display:block; font:500 34px/1.1 "Inter"; color:var(--rp-ink); } .f05-you-settle-it-st span { display:block; margin-top:6px; font:400 26px/1.2 "Inter"; color:rgba(var(--rp-ink-rgb),0.8); }
+</style>
+<div id="root" data-composition-id="05-you-settle-it" data-width="1920" data-height="1080" data-duration="14.108" data-band="bottom">
+
+  <div class="f05-you-settle-it-all">
+  <div class="f05-you-settle-it-desk"></div>
+  <div class="f05-you-settle-it-win f05-you-settle-it-br" data-artifact>
+    <div class="f05-you-settle-it-bar"><u></u><u></u><u></u><span class="f05-you-settle-it-addr" data-label>127.0.0.1:4747</span></div>
+    <div class="f05-you-settle-it-pg"><div class="f05-you-settle-it-top">How uploads retry<span class="f05-you-settle-it-cnt"><span class="f05-you-settle-it-pill c1">1 open</span><span class="f05-you-settle-it-pill c0">0 open</span></span></div>
+      <div class="f05-you-settle-it-sec s1"><div class="f05-you-settle-it-h"><em>1</em>When a part fails<span class="f05-you-settle-it-chips"><span class="f05-you-settle-it-pill o2">Open</span><span class="f05-you-settle-it-pill hot o3">The code is wrong</span></span></div>
+        <div class="f05-you-settle-it-pair"><div class="said"><b>You said</b><p>3 more tries, then it gives up.</p></div>
+          <div class="does"><b>The code</b><p>It retries <span class="f05-you-settle-it-ul">without end<i></i></span>.</p></div></div>
+        <div class="f05-you-settle-it-ex"><div class="f05-you-settle-it-cap" data-label>src/upload.js<span> · lines 41–44</span></div><div class="f05-you-settle-it-lines">
+          <div class="f05-you-settle-it-ln"><i>41</i>async function sendPart(part) {</div>
+          <div class="f05-you-settle-it-ln"><i>42</i>  while (true) {</div>
+          <div class="f05-you-settle-it-ln"><i>43</i>    if (await put(part)) return;</div>
+          <div class="f05-you-settle-it-ln"><i>44</i>    await wait(30_000);</div></div><i class="f05-you-settle-it-ring" style="top:97px"></i></div><div class="f05-you-settle-it-set"><b>Settled:</b> it should stop after 3 tries.</div>
+      </div></div>
+  </div>
+  <div class="f05-you-settle-it-win f05-you-settle-it-tm" data-artifact>
+    <div class="f05-you-settle-it-bar"><u></u><u></u><u></u><span class="f05-you-settle-it-tt" data-label>coding agent</span></div>
+    <div class="f05-you-settle-it-tb">
+      <div class="f05-you-settle-it-tl t1">$ claude</div>
+      <div class="f05-you-settle-it-tl t2 in">> align with me on how uploads retry</div>
+      <div class="f05-you-settle-it-tl t3">● Page: http://127.0.0.1:4747</div>
+      <div class="f05-you-settle-it-tl t4 in">> they said: "3 more tries,</div>
+      <div class="f05-you-settle-it-tl t5 in">   then it gives up"</div>
+      <div class="f05-you-settle-it-tl t6">● Reading src/upload.js</div>
+      <div class="f05-you-settle-it-tl t7">● Section 1 is up</div>
+      <div class="f05-you-settle-it-tl t8 in">> they say it's a bug: stop after 3</div>
+      <div class="f05-you-settle-it-tl t9">● Marked: the code is wrong</div>
+    </div>
+  </div>
+  <div class="f05-you-settle-it-you"><div class="f05-you-settle-it-tag ytag">You</div><div class="f05-you-settle-it-say y1">&ldquo;That&rsquo;s a bug. It should stop after 3.&rdquo;</div></div>
+  <div class="f05-you-settle-it-vp"><i class="f05-you-settle-it-pulse"></i><i class="f05-you-settle-it-dot"></i><div class="f05-you-settle-it-tag">Voice partner</div></div>
+
+  <div class="f05-you-settle-it-or"><div class="f05-you-settle-it-tag">Or you say</div><span class="f05-you-settle-it-opt p1">&ldquo;Got it&rdquo;</span><span class="f05-you-settle-it-opt p2">&ldquo;The plan changes&rdquo;</span></div>
+  </div>
+</div>
+<script src="assets/vendor/gsap.min.js"></script>
+<script>
+(function () {
+  var ID = "05-you-settle-it";
+  var root = document.querySelector('[data-composition-id="' + ID + '"]');
+  var q = function (s) { return root.querySelector(s); }, qa = function (s) { return root.querySelectorAll(s); };
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
+  window.__timelines[ID] = tl;
+  var DUR = 12.608, E = "power3.out";
+  var show = function (s, t, y) { tl.fromTo(qa(s), { opacity: 0, y: y == null ? 8 : y }, { opacity: 1, y: 0, duration: 0.45, ease: E }, t); };
+  var hide = function (s, t) { tl.to(qa(s), { opacity: 0, duration: 0.25 }, t); };
+  var swap = function (a, b, t) { hide(a, t); tl.to(qa(b), { opacity: 1, duration: 0.3 }, t + 0.2); };
+  var speak = function (t) { tl.fromTo(q(".f05-you-settle-it-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t); tl.fromTo(q(".f05-you-settle-it-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t + 0.7); };
+  var type = function (s, t) { tl.fromTo(qa(s), { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.3 }, t); };
+
+  gsap.set(qa(".f05-you-settle-it-say, .f05-you-settle-it-tl.t8, .f05-you-settle-it-tl.t9, .f05-you-settle-it-pill.o3, .f05-you-settle-it-pill.c0, .f05-you-settle-it-set, .f05-you-settle-it-or .f05-you-settle-it-tag, .f05-you-settle-it-opt, .f05-you-settle-it-ring, .f05-you-settle-it-vp"), { opacity: 0 });
+  gsap.set(q(".f05-you-settle-it-ul i"), { scaleX: 1 });
+  show(".f05-you-settle-it-say.y1", 1.37);
+  show(".f05-you-settle-it-tl.t8", 2.59);
+  swap(".f05-you-settle-it-pill.o2", ".f05-you-settle-it-pill.o3", 4.99); swap(".f05-you-settle-it-pill.c1", ".f05-you-settle-it-pill.c0", 4.99);
+  show(".f05-you-settle-it-tl.t9", 5.29);
+  show(".f05-you-settle-it-set", 6.23);
+  show(".f05-you-settle-it-or .f05-you-settle-it-tag", 7.29); show(".f05-you-settle-it-opt.p1", 9); show(".f05-you-settle-it-opt.p2", 11.56);
+  tl.to({}, { duration: 0.001 }, DUR - 0.001);
+})();
+</script>
+</template>
