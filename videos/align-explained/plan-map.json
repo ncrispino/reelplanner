@@ -56,9 +56,9 @@
       ],
       "change": {
         "status": "edited",
-        "said": true,
+        "said": false,
         "shown": true,
-        "retimed": true,
+        "retimed": false,
         "wasIndex": 1
       }
     },
@@ -101,9 +101,9 @@
       ],
       "change": {
         "status": "edited",
-        "said": true,
+        "said": false,
         "shown": true,
-        "retimed": true,
+        "retimed": false,
         "wasIndex": 2
       }
     },
@@ -140,7 +140,11 @@
         "agent"
       ],
       "change": {
-        "status": "added"
+        "status": "edited",
+        "said": false,
+        "shown": true,
+        "retimed": false,
+        "wasIndex": 3
       }
     },
     {
@@ -176,7 +180,11 @@
         "repo"
       ],
       "change": {
-        "status": "added"
+        "status": "edited",
+        "said": false,
+        "shown": true,
+        "retimed": false,
+        "wasIndex": 4
       }
     },
     {
@@ -212,7 +220,11 @@
         "agent"
       ],
       "change": {
-        "status": "added"
+        "status": "edited",
+        "said": false,
+        "shown": true,
+        "retimed": false,
+        "wasIndex": 5
       }
     },
     {
@@ -248,7 +260,11 @@
         "agent"
       ],
       "change": {
-        "status": "added"
+        "status": "edited",
+        "said": false,
+        "shown": true,
+        "retimed": false,
+        "wasIndex": 6
       }
     },
     {
@@ -288,7 +304,11 @@
         "canon"
       ],
       "change": {
-        "status": "added"
+        "status": "edited",
+        "said": false,
+        "shown": true,
+        "retimed": false,
+        "wasIndex": 7
       }
     },
     {
@@ -326,7 +346,7 @@
       ],
       "change": {
         "status": "edited",
-        "said": true,
+        "said": false,
         "shown": true,
         "retimed": false,
         "wasIndex": 8
@@ -1712,35 +1732,14 @@
   "changes": {
     "against": "HEAD",
     "baseline": true,
-    "at": "2026-12-20T22:58:17.076Z",
-    "build": "838d73f25170",
-    "added": 5,
-    "edited": 3,
+    "at": "2026-12-20T23:12:27.261Z",
+    "build": "878358620ffd",
+    "added": 0,
+    "edited": 8,
     "restyled": 0,
     "retimed": 0,
     "same": 0,
-    "removed": [
-      {
-        "index": 3,
-        "title": "You say how you think it works"
-      },
-      {
-        "index": 4,
-        "title": "The page shows the difference"
-      },
-      {
-        "index": 5,
-        "title": "You settle it out loud"
-      },
-      {
-        "index": 6,
-        "title": "A question for you"
-      },
-      {
-        "index": 7,
-        "title": "Until nothing is open"
-      }
-    ],
+    "removed": [],
     "changedFrames": [
       1,
       2,
