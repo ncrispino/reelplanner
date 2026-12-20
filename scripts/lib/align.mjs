@@ -33,7 +33,7 @@
 // `<rp-code at="src/upload.js:41-44" mark="42"></rp-code>` is replaced by those lines read from the repo. And where
 // things stand is still marked, on any element: data-status (a gap's status, or "waiting" for a question not yet
 // answered), data-build, and id="summary". When page.html is there it is the page, and align.md is not read.
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep, normalize, isAbsolute, extname } from "node:path";
 import { createHash } from "node:crypto";
 import { privateIn, maskOf } from "./explainer.mjs";
@@ -43,11 +43,13 @@ export const STATUSES = { open: "Open", matched: "Matched", "got-it": "Got it", 
 export const SETTLED = ["got-it", "plan-changes", "code-wrong"];
 /** The most lines one `at:` shows: the page is read by a person, and by a model through a picture of the screen. */
 export const MAX_LINES = 40;
+/** The most lines of a file named whole (an at: with no line numbers): shown in a box that scrolls. */
+export const MAX_WHOLE = 1500;
 /** Where a change the person asked for is. */
 export const BUILDS = { planned: "Planned", building: "Being built", built: "Built" };
 /** What a `show:` can be, and how each is served. An .html is shown in a frame with no access to the page. */
-export const SHOWN = { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".html": "text/html; charset=utf-8" };
-export const MAX_SHOWN = 2 * 1024 * 1024;
+export const SHOWN = { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".html": "text/html; charset=utf-8", ".mp4": "video/mp4", ".webm": "video/webm" };
+export const MAX_SHOWN = 2 * 1024 * 1024, MAX_VIDEO = 300 * 1024 * 1024;
 const KEYS = ["ask", "said", "code", "at", "flow", "show", "want", "build", "status", "settled"];
 const FIELD = new RegExp(`^- (${KEYS.join("|")}):\\s*(.*)$`);
 
@@ -92,19 +94,21 @@ function masked(text) {
 
 /** One `at:` read from the repo: { ref, path, from, to, lines } or { ref, error }. */
 export function readRef(repo, ref) {
-  const m = /^(.+?):(\d+)(?:-(\d+))?$/.exec(ref);
-  if (!m) return { ref, error: "an at: is <path>:<line> or <path>:<from>-<to>" };
-  const [, path, a, b] = m, from = Number(a), to = Number(b || a);
+  const m = /^(.+?)(?::(\d+)(?:-(\d+))?)?$/.exec(String(ref).trim());
+  if (!m || !m[1]) return { ref, error: "an at: is <path>, <path>:<line> or <path>:<from>-<to>" };
+  const [, path, a, b] = m, whole = a === undefined;
+  let from = Number(a || 1), to = Number(b || a || 1);
   const base = resolve(repo), file = join(base, normalize(path));
   if (isAbsolute(path) || !file.startsWith(base + sep)) return { ref, error: "a path inside the repo, written from its top folder" };
   if (!existsSync(file) || !statSync(file).isFile()) return { ref, error: `no file ${path} in the repo` };
   if (from < 1 || to < from) return { ref, error: "lines count from 1, and the range runs forward" };
-  if (to - from + 1 > MAX_LINES) return { ref, error: `${to - from + 1} lines: at most ${MAX_LINES} in one at: (show the lines that matter, or use two)` };
+  if (!whole && to - from + 1 > MAX_LINES) return { ref, error: `${to - from + 1} lines: at most ${MAX_LINES} in one at: (show the lines that matter, or use two)` };
   const text = readFileSync(file, "utf8");
   if (text.includes("\u0000")) return { ref, error: `${path} is not a text file` };
   const all = text.split("\n"); if (all.at(-1) === "") all.pop();
+  if (whole) { to = Math.max(all.length, 1); if (to > MAX_WHOLE) return { ref, error: `${path} has ${to} lines: a whole file is at most ${MAX_WHOLE} (name the lines that matter)` }; }
   if (to > all.length) return { ref, error: `${path} has ${all.length} lines` };
-  return { ref, path, from, to, lines: masked(all.slice(from - 1, to).join("\n")).split("\n") };
+  return { ref, path, from, to, whole, lines: masked(all.slice(from - 1, to).join("\n")).split("\n") };
 }
 
 /** One `show:` found in the session's folder: { ref, file, path, type, height, v } or { ref, error }. */
@@ -116,14 +120,34 @@ export function readShown(dir, ref) {
   if (!type) return { ref, error: `a show: is one of ${Object.keys(SHOWN).join(", ")}` };
   if (!existsSync(path) || !statSync(path).isFile()) return { ref, error: `no file ${file} in the session's folder` };
   const st = statSync(path);
-  if (st.size > MAX_SHOWN) return { ref, error: `${file} is over 2 MB` };
-  return { ref, file: file.split(sep).join("/"), path, type, height: Math.min(Number(m[2]) || 420, 1200), v: Math.round(st.mtimeMs).toString(36) };
+  if (st.size > (type.startsWith("video/") ? MAX_VIDEO : MAX_SHOWN)) return { ref, error: `${file} is over ${type.startsWith("video/") ? "300" : "2"} MB` };
+  return { ref, file: file.split(sep).join("/"), path, type, size: st.size, height: Math.min(Number(m[2]) || 420, 1200), v: Math.round(st.mtimeMs).toString(36) };
 }
 
 /** The steps of a `flow:`: [{ text, mark }], split on -> or →; *…* marks the step the gap is at. */
 export function flowSteps(flow) {
   return String(flow || "").split(/\s*(?:->|→)\s*/).map((t) => t.trim()).filter(Boolean)
     .map((t) => { const m = /^\*(.+)\*$/.exec(t); return { text: m ? m[1] : t, mark: !!m }; });
+}
+
+/** What a claim's lines hashed to: the same lines give the same twelve characters. */
+export const hashOf = (read) => createHash("sha1").update(read.map((r) => `${r.path}:${r.from}-${r.to}\n${r.lines.join("\n")}`).join("\n\n")).digest("hex").slice(0, 12);
+
+/**
+ * Pin a free page's claims: write each data-at element's data-seen as its lines' hash now. The agent runs this after
+ * reading those lines and finding what the element says true. Returns { pinned, bad } and writes page.html.
+ */
+export function pinFree(dir, repo) {
+  const file = join(dir, "page.html"); let pinned = 0, bad = 0;
+  const out = readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->|<(?!rp-code\b)[a-zA-Z][\w-]*\b[^>]*\bdata-at\s*=[^>]*>/g, (tag) => {
+    if (tag.startsWith("<!--")) return tag;
+    const read = (attr(tag, "data-at") || "").split(/[\s,]+/).filter(Boolean).map((r) => readRef(repo, r));
+    if (!read.length || read.some((r) => r.error)) { bad++; return tag; }
+    pinned++;
+    return tag.replace(/\s*\bdata-seen\s*=\s*(?:"[^"]*"|'[^']*')/, "").replace(/\/?>$/, (end) => ` data-seen="${hashOf(read)}"${end}`);
+  });
+  writeFileSync(file, out);
+  return { pinned, bad };
 }
 
 const attr = (tag, name) => { const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag); return m ? (m[1] ?? m[2]) : null; };
@@ -136,10 +160,19 @@ export function loadFree(dir, repo) {
     const r = readRef(repo, attr(tag, "at") || ""); refs.push(r);
     return excerpt(r, new Set(String(attr(tag, "mark") || "").split(/[\s,]+/).filter(Boolean).map(Number)));
   });
+  // a claim: any element with data-at="<lines it stands on>"; data-seen is those lines' hash when it was last checked
+  const claims = [];
+  const marked = free.replace(/<(?!rp-code\b)[a-zA-Z][\w-]*\b[^>]*\bdata-at\s*=[^>]*>/g, (tag) => {
+    const at = attr(tag, "data-at") || "", read = at.split(/[\s,]+/).filter(Boolean).map((r) => readRef(repo, r));
+    const error = read.find((r) => r.error), hash = error ? "" : hashOf(read), seen = attr(tag, "data-seen");
+    const c = { at, read, error: error ? `${error.ref}: ${error.error}` : "", hash, seen, state: error ? "bad" : !seen ? "unpinned" : seen === hash ? "true" : "stale" };
+    claims.push(c); refs.push(...read.filter((r) => !r.error));
+    return tag.replace(/\/?>$/, (end) => ` data-claim="${c.state}" title="${esc(c.state === "stale" ? `These lines changed since this was checked: ${at}` : c.state === "true" ? `Checked against ${at}` : c.state === "unpinned" ? `Not yet checked against ${at}` : c.error)}"${end}`);
+  });
   const all = (name) => [...body.matchAll(new RegExp(`<[a-zA-Z][^>]*\\bdata-${name}\\s*=\\s*["']([^"']*)["']`, "g"))].map((m) => m[1]);
   const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(body);
   const shown = [...body.matchAll(/\b(?:src|href)\s*=\s*["']files\/([^"'?#]+)/g)].map((m) => readShown(dir, decodeURIComponent(m[1])));
-  return { free, topic: h1 ? h1[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "", meta: {}, sections: [], sketches: [], refs, shown,
+  return { free: marked, claims, topic: h1 ? h1[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "", meta: {}, sections: [], sketches: [], refs, shown,
     marks: { status: all("status"), build: all("build"), summary: /\bid\s*=\s*["']summary["']/.test(body) },
     files: [file, ...new Set([...refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path)), ...shown.filter((x) => x.path).map((x) => x.path)])] };
 }
@@ -192,6 +225,11 @@ export function checkAlign(model, { done = false } = {}) {
     for (const s of model.marks.status) if (!(s in STATUSES) && s !== "waiting") bad("page.html", `data-status="${s}": one of ${Object.keys(STATUSES).join(", ")}, or waiting for a question not yet answered`);
     for (const b of model.marks.build) if (!(b in BUILDS)) bad("page.html", `data-build="${b}": one of ${Object.keys(BUILDS).join(", ")}`);
     if (/<(?:pre|code)\b[^>]*>[^<]*\n[^<]*\n[^<]*\n/.test(model.free.replace(/<figure class="ex[\s\S]*?<\/figure>/g, ""))) bad("page.html", "lines of code typed into the page: show them with <rp-code at=\"path:from-to\">, which reads them from the repo");
+    for (const c of model.claims) {
+      if (c.state === "bad") bad(`page.html, data-at="${c.at}"`, c.error);
+      else if (c.state === "stale") bad(`page.html, data-at="${c.at}"`, "these lines changed since what stands on them was checked: read them again, correct what the page says, then `align pin`");
+      else if (c.state === "unpinned") out.push({ level: done ? "✗" : "△", where: `page.html, data-at="${c.at}"`, msg: "not pinned: read the lines, see that what the page says of them is true, then `align pin`" });
+    }
     if (done) {
       const t = tally(model);
       if (t.open) bad("page.html", `${t.open} gap${t.open === 1 ? " is" : "s are"} still open`);
@@ -248,7 +286,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 function excerpt(r, marks = new Set()) {
   if (r.error) return `<figure class="ex bad"><figcaption>${esc(r.ref)}</figcaption><p>This cannot be shown: ${esc(r.error)}.</p></figure>`;
   const rows = r.lines.map((l, i) => `<tr${marks.has(r.from + i) ? ' class="hit"' : ""}><td class="n">${r.from + i}</td><td class="l">${esc(l) || " "}</td></tr>`).join("");
-  return `<figure class="ex"><figcaption>${esc(r.path)}<span> · ${r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`}</span></figcaption><table>${rows}</table></figure>`;
+  return `<figure class="ex${r.whole ? " whole" : ""}"><figcaption>${esc(r.path)}<span> · ${r.whole ? `the whole file, ${plural(r.lines.length, "line")}` : r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`}</span></figcaption><table>${rows}</table></figure>`;
 }
 
 function flowHtml(flow) {
@@ -309,5 +347,6 @@ ${ordered.length || sk.length ? ordered.map((x) => sectionHtml(x.s, x.n)).join("
 /** The whole page: templates/align/page.html with its title and content filled in. */
 export function pageHtml(template, model) {
   if (model.free !== undefined) template = template.replace('<main id="main">', '<main id="main" data-free>');
+  template = template.replace("<!--NAV-->", () => model.nav ? `<a class="nav" href="${esc(model.nav.href)}">${esc(model.nav.text)}</a>` : "");
   return template.replace("<!--TITLE-->", () => esc(model.topic || "align")).replace("<!--MAIN-->", () => mainHtml(model));
 }

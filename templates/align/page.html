@@ -53,6 +53,21 @@ main[data-free] [data-status="open"]>h2::after,main[data-free] [data-status="wai
 [data-status="waiting"]>h2::after{content:"Your turn"}
 main[data-free] svg{max-width:100%;height:auto}
 [data-new].fresh{animation:fresh 2.6s ease-out}
+.ex.whole table{max-height:60vh;overflow:auto}
+.nav{position:fixed;top:12px;right:16px;font-size:15px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;z-index:5}
+.nav:hover{border-color:var(--ink)}
+main video{display:block;width:100%;border-radius:8px;background:#000}
+[data-claim="stale"],[data-claim="bad"]{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+[data-claim="stale"]::after{content:" · changed since checked";color:var(--accent-text);font-size:14px;font-weight:600}
+[data-claim="bad"]::after{content:" · its lines cannot be read";color:var(--accent-text);font-size:14px;font-weight:600}
+[data-claim="unpinned"]{text-decoration:underline dotted var(--ink-3);text-underline-offset:5px}
+main.walking [data-step]{opacity:.32;transition:opacity .35s}
+main.walking [data-step].now{opacity:1}
+main.walking [data-step].now{box-shadow:-14px 0 0 0 var(--paper),-18px 0 0 0 var(--accent)}
+#walk{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--paper);box-shadow:0 6px 24px rgba(0,0,0,.14);z-index:5}
+#walk[hidden]{display:none}
+#walk button{font:500 15px/1 var(--sans);padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink);cursor:pointer}
+#w-at{font-size:14px;color:var(--ink-3);padding:0 8px;white-space:nowrap}
 .ex.bad{border-color:var(--accent)}.ex.bad p{margin:0;padding:12px 14px;font-size:16px}
 .draw{margin:0 0 18px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
 .draw img,.draw iframe{display:block;width:100%;border:0}
@@ -72,11 +87,38 @@ section.fresh{animation:fresh 2.6s ease-out}
 </style>
 </head>
 <body>
+<!--NAV-->
 <main id="main">
 <!--MAIN-->
 </main>
+<div id="walk" hidden><button id="w-prev" aria-label="The step before">◀</button><button id="w-play">Play</button><button id="w-next" aria-label="The next step">▶</button><span id="w-at"></span></div>
 <p id="gone" hidden>This page's server has stopped: what is here is as it was then. `reelplanner align serve` starts it again.</p>
 <script>
+// A page with data-step elements can be walked: one step at a time, the others dimmed, by the buttons or the arrow
+// keys; Play goes on by itself (data-seconds on a step says how long it holds; four seconds otherwise).
+(function () {
+  var main = document.getElementById("main"), bar = document.getElementById("walk"), at = document.getElementById("w-at"), play = document.getElementById("w-play"), i = -1, timer = null;
+  function steps() { return Array.prototype.slice.call(main.querySelectorAll("[data-step]")).sort(function (a, b) { return (parseFloat(a.dataset.step) || 0) - (parseFloat(b.dataset.step) || 0); }); }
+  function show(n) {
+    var s = steps(); if (!s.length) return;
+    i = Math.max(-1, Math.min(s.length - 1, n));
+    main.classList.toggle("walking", i >= 0);
+    s.forEach(function (el, k) { el.classList.toggle("now", k === i); });
+    at.textContent = i < 0 ? s.length + " steps" : (i + 1) + " of " + s.length;
+    if (i >= 0) s[i].scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" });
+  }
+  function stop() { clearTimeout(timer); timer = null; play.textContent = "Play"; }
+  function tick() { var s = steps(); if (i >= s.length - 1) return stop(); show(i + 1); timer = setTimeout(tick, 1000 * (parseFloat(steps()[i].dataset.seconds) || 4)); }
+  document.getElementById("w-prev").onclick = function () { stop(); show(i - 1); };
+  document.getElementById("w-next").onclick = function () { stop(); show(i + 1); };
+  play.onclick = function () { if (timer) return stop(); if (i >= steps().length - 1) i = -1; play.textContent = "Pause"; tick(); };
+  document.addEventListener("keydown", function (e) {
+    if (bar.hidden || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); show(i + 1); } else if (e.key === "ArrowLeft") { stop(); show(i - 1); } else if (e.key === "Escape") { stop(); show(-1); }
+  });
+  window.alignWalk = function () { bar.hidden = !steps().length; if (!bar.hidden) show(Math.min(i, steps().length - 1)); };
+  window.alignWalk();
+})();
 // The page follows align.md: when the file (or a file it points at) changes, the content is replaced in place and the
 // first section that is new or different is brought into view and marked for a moment. No reload, so nothing jumps.
 (function () {
@@ -98,6 +140,7 @@ section.fresh{animation:fresh 2.6s ease-out}
       // the newest of them: the page is written from the top down, so that is where the talk is
       var to = changed[changed.length - 1];
       if (!to) return;
+      window.alignWalk();
       changed.forEach(function (s) { s.classList.add("fresh"); });
       to.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
     }).catch(function () {});

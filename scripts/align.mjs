@@ -9,6 +9,8 @@
 //        reelplanner align serve <dir> [--port <n>] [--detach]
 //        reelplanner align prompt <dir> [--partner acts|talks] [--page <url>]
 //        reelplanner align check <dir> [--done]
+//        reelplanner align canon [--repo <dir>]
+//        reelplanner align pin <dir>
 //   new     make .reelplanner/align/<date>-<slug>/align.md (its format is at the top of the file) and print the folder.
 //           The repo needs no `reel init`.
 //   serve   the page, on this machine only (127.0.0.1): it follows align.md and the files it points at, and brings the
@@ -24,16 +26,22 @@
 // `- build: planned|building|built`). A file saved in the folder's sketches/ is shown with no line in align.md.
 // new --html makes page.html instead: the page is any HTML the agent writes, with <rp-code at="path:from-to"> read
 // from the repo and data-status, data-build and id="summary" marking where things stand (the file's top says how).
+// canon makes .reelplanner/canon/page.html: the one page of what is true of this repo's code, kept across sessions
+//         (a session's page is scratch). On it, and on any free page, data-at="path:from-to" on an element names the
+//         lines what it says stands on, and data-step marks the elements to walk through (Play, arrow keys).
+// pin     after the agent has checked a page's statements against their lines: writes each one's data-seen, the
+//         lines' hash. When the lines change, the page marks the statement and check fails until it is pinned again.
+// An at with no line numbers (at="src/upload.js") shows the whole file, up to 1500 lines, in a box that scrolls.
 // The code is never copied into align.md: `- at: <path>:<from>-<to>` names lines and the page reads them from the
 // repo. A key, a password or an email address in those lines is masked on the page.
-import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync, createReadStream } from "node:fs";
 import { join, resolve, relative } from "node:path";
 import { createServer } from "node:http";
 import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ROOT, rpDirOf, repoRoot, serverUp } from "./lib/env.mjs";
 import { slugOf, repoTop } from "./lib/explainer.mjs";
-import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown } from "./lib/align.mjs";
+import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinFree } from "./lib/align.mjs";
 
 const args = process.argv.slice(2);
 const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page"]);
@@ -116,6 +124,42 @@ Never paste code here: an at: line shows it, read from the repo. Check with: ree
   process.exit(0);
 }
 
+if (cmd === "canon") {
+  // the one page of what is true of this repo's code, kept across sessions: a free page whose claims are pinned
+  const repo = repoTop(resolve(flag("repo") || process.cwd())) || die("not inside a git repo");
+  const dir = join(rpDirOf(repo), "canon"), file = join(dir, "page.html");
+  if (existsSync(file)) { console.log(`✓ ${rel(dir)}/page.html   (it was there)`); process.exit(0); }
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, `<!-- The canon: what is true of this repo's code, condensed, on one page. A session's page is scratch; what a
+session settles is written here, and this is what the next session starts from. Any HTML, as on a session's page
+(<rp-code at="path"> or at="path:from-to" shows code read from the repo; files/<name> is a file in this folder,
+a video included).
+
+  data-at="src/a.js:10-24 src/b.js:3"   on any element: the lines what it says stands on. Every statement about
+      the code has one. After you have read those lines and found the statement true, run
+      \`reelplanner align pin ${rel(dir)}\`: it writes data-seen, the lines' hash. When the lines change, the page
+      marks the statement and \`align check\` fails until you read them again, correct it, and pin.
+  data-step="1" (2, 3 …)   on the elements to walk through in order: the page gets Play and arrow keys, one step
+      lit at a time. data-seconds="6" holds a step longer.
+
+Keep it short: purpose, the parts, each path through them, what must always hold. One statement a line. -->
+<header><h1>How this code works</h1><p class="meta">The canon: each statement is checked against the lines it names.</p></header>
+<p class="empty">Nothing here yet.</p>
+`);
+  console.log(`✓ ${rel(dir)}/page.html
+  next: reelplanner align serve ${rel(dir)} --detach     the page; a session's page links to it too
+        reelplanner align pin ${rel(dir)}                after checking what it says against the lines it names`);
+  process.exit(0);
+}
+
+if (cmd === "pin") {
+  const { dir, repo } = session();
+  if (!existsSync(join(dir, "page.html"))) die(`${target}: pin is for a free page (page.html)`);
+  const { pinned, bad } = pinFree(dir, repo);
+  console.log(`${bad ? "✗" : "✓"} ${rel(dir)}: ${pinned} pinned to its lines as they are now${bad ? `, ${bad} whose lines cannot be read (align check says which)` : ""}`);
+  process.exit(bad ? 1 : 0);
+}
+
 if (cmd === "check") {
   const { dir, repo } = session(), done = has("done");
   const model = loadAlign(dir, repo), problems = checkAlign(model, { done }), t = tally(model);
@@ -140,24 +184,32 @@ if (cmd === "prompt") {
 }
 
 if (cmd === "serve") {
-  const { dir, repo } = session();
+  const { dir: here, repo } = session();
   const want = flag("port") ? Number(flag("port")) : null;
   if (flag("port") && !(want > 0 && want < 65536)) die(`--port ${flag("port")}: a port number`);
   if (has("detach")) {
     // the same command without --detach, left running; this one waits for it to answer and prints where it is
     const port = want || await freePort(DEFAULT_PORT);
-    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve", dir, "--port", String(port)], { detached: true, stdio: "ignore" });
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "serve", here, "--port", String(port)], { detached: true, stdio: "ignore" });
     child.unref();
     try { await serverUp(port, { child, timeout: 15000, path: "/main" }); } catch (e) { die(`the page did not start on port ${port}: ${e.message}`); }
-    console.log(`✓ http://127.0.0.1:${port}/   the page for ${rel(dir)} (process ${child.pid}; it stops three hours after the last change, or: kill ${child.pid})`);
+    console.log(`✓ http://127.0.0.1:${port}/   the page for ${rel(here)} (process ${child.pid}; it stops three hours after the last change, or: kill ${child.pid})`);
     process.exit(0);
   }
   const template = readFileSync(join(ROOT, "templates", "align", "page.html"), "utf8");
-  const model = () => { try { return loadAlign(dir, repo); } catch (e) { return { topic: "align.md cannot be read", meta: {}, sections: [], sketches: [], files: [join(dir, "align.md"), join(dir, "page.html")], error: e.message }; } };
+  const canonDir = join(rpDirOf(repo), "canon"), hasCanon = () => resolve(here) !== resolve(canonDir) && existsSync(join(canonDir, "page.html"));
+  const modelIn = (dir) => { try { return loadAlign(dir, repo); } catch (e) { return { topic: "align.md cannot be read", meta: {}, sections: [], sketches: [], files: [join(dir, "align.md"), join(dir, "page.html")], error: e.message }; } };
   const clients = new Set();
   const server = createServer((req, res) => {
-    const path = new URL(req.url, "http://x").pathname;
+    let path = new URL(req.url, "http://x").pathname, dir = here, nav = null;
     if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405).end(); return; }
+    // the canon, where the repo has one, is served beside the session's page, each linking to the other
+    if (hasCanon()) {
+      if (path === "/canon") { res.writeHead(302, { location: "/canon/" }).end(); return; }
+      if (path.startsWith("/canon/")) { dir = canonDir; path = path.slice(6); nav = { href: "../", text: "← The session" }; }
+      else nav = { href: "canon/", text: "The canon →" };
+    }
+    const model = () => ({ ...modelIn(dir), nav });
     const send = (type, body) => res.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(req.method === "HEAD" ? undefined : body);
     if (path === "/") send("text/html; charset=utf-8", pageHtml(template, model()));
     else if (path === "/main") send("text/html; charset=utf-8", mainHtml(model()));
@@ -165,16 +217,21 @@ if (cmd === "serve") {
     else if (path.startsWith("/files/")) {
       // a drawing a show: names, or one in sketches/: nothing else in the folder, and nothing outside it
       let x = null; try { x = readShown(dir, decodeURIComponent(path.slice(7))); } catch {}
-      const m = x && !x.error ? model() : null;
+      const m = x && !x.error ? model() : null, range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
       if (!m || ![...m.sections.flatMap((s) => s.shown), ...m.sketches, ...(m.shown || [])].some((y) => y.path === x.path)) res.writeHead(404, { "content-type": "text/plain" }).end("not found");
-      else res.writeHead(200, { "content-type": x.type, "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "sandbox allow-scripts" }).end(req.method === "HEAD" ? undefined : readFileSync(x.path));
+      else if (range && x.type.startsWith("video/")) {
+        // a player asks for a video in parts
+        const from = Number(range[1]), to = Math.min(range[2] ? Number(range[2]) : x.size - 1, x.size - 1);
+        if (from > to) res.writeHead(416, { "content-range": `bytes */${x.size}` }).end();
+        else { res.writeHead(206, { "content-type": x.type, "accept-ranges": "bytes", "content-range": `bytes ${from}-${to}/${x.size}`, "content-length": to - from + 1 }); if (req.method === "HEAD") res.end(); else createReadStream(x.path, { start: from, end: to }).pipe(res); }
+      } else res.writeHead(200, { "content-type": x.type, "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "sandbox allow-scripts", ...(x.type.startsWith("video/") ? { "accept-ranges": "bytes" } : {}) }).end(req.method === "HEAD" ? undefined : readFileSync(x.path));
     } else if (path === "/events") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
       res.write("retry: 2000\n\n"); clients.add(res); req.on("close", () => clients.delete(res));
     } else res.writeHead(404, { "content-type": "text/plain" }).end("not found");
   });
   // what the page is made from: align.md and each file an at: names. Looked at twice a second; a change tells the page.
-  const stamp = () => { const m = model(); return [...m.files, join(dir, "page.html")].map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}`; };
+  const stamp = () => { const m = modelIn(here); return [...m.files, join(here, "page.html"), ...(hasCanon() ? modelIn(canonDir).files : [join(canonDir, "page.html")])].map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}`; };
   let seen = stamp(), changedAt = Date.now();
   const tick = setInterval(() => {
     const now = stamp();
@@ -185,9 +242,9 @@ if (cmd === "serve") {
   for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, stop);
   const port = want || await freePort(DEFAULT_PORT);
   server.on("error", (e) => die(`port ${port}: ${e.message}`));
-  server.listen(port, "127.0.0.1", () => console.log(`✓ http://127.0.0.1:${port}/   the page for ${rel(dir)} (Ctrl-C stops it)`));
-} else if (!["new", "check", "prompt"].includes(cmd)) {
-  die(`usage: reelplanner align new "<topic>" | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done]   (--help says more)`);
+  server.listen(port, "127.0.0.1", () => console.log(`✓ http://127.0.0.1:${port}/   the page for ${rel(here)} (Ctrl-C stops it)`));
+} else if (!["new", "check", "prompt", "canon", "pin"].includes(cmd)) {
+  die(`usage: reelplanner align new "<topic>" [--html] | canon | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done] | pin <dir>   (--help says more)`);
 }
 
 /** The first port from `from` that nothing on this machine is listening on (ten tried). */

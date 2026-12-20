@@ -11,6 +11,10 @@
     lines it is drawn from or as an unchecked sketch; a file dropped in `sketches/` appears with no line in `align.md`.
   - `align new --html`: the page is one free HTML page the agent writes (`page.html`), with code still read from the
     repo (`<rp-code at="…">`) and the state still marked (`data-status`, `data-build`, `id="summary"`).
+  - `align canon` and `align pin`: one kept page a repo (`.reelplanner/canon/page.html`) of what the code does, each
+    statement naming its lines (`data-at`) and pinned to them, so a statement whose lines change is marked and fails
+    `check`; `data-step` makes a page something to play through; a video in the folder plays on the page.
+  - An `at` with no line numbers shows the whole file.
   - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is
     built and said back after.
 

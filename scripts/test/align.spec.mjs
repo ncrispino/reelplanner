@@ -74,8 +74,10 @@ It stops at the first that takes it.
   const r = readRef(repo, "src/send.js:3-4");
   ok(r.lines?.join("\n") === "  if (waiting) return waiting.hand(review);\n  if (headless) return headless.start(review);", "an at: gives the repo's own lines");
   ok(readRef(repo, "src/send.js:5").lines[0].includes("sk-ant-…REDACTED") && !readRef(repo, "src/send.js:5").lines[0].includes("abcdefghij"), "a key in the lines is masked");
+  const w = readRef(repo, "long.txt");
+  ok(w.whole && w.from === 1 && w.to === 60 && w.lines.length === 60, "an at: with no line numbers is the whole file, past the 40 of a range");
   for (const [ref, why] of [["src/nope.js:1", /no file/], ["src/send.js:9", /has 6 lines/], ["../outside.txt:1", /inside the repo/], ["/etc/passwd:1", /inside the repo/],
-    ["src/send.js", /<path>:<line>/], ["src/send.js:4-2", /runs forward/], [`long.txt:1-${MAX_LINES + 1}`, new RegExp(`at most ${MAX_LINES}`)]])
+    ["src", /no file/], ["src/send.js:4-2", /runs forward/], [`long.txt:1-${MAX_LINES + 1}`, new RegExp(`at most ${MAX_LINES}`)]])
     ok(why.test(readRef(repo, ref).error || ""), `at: ${ref} is refused`, readRef(repo, ref).error);
 
   // ── check ──
@@ -199,6 +201,33 @@ It stops at the first that takes it.
   writeFileSync(fpage, readFileSync(fpage, "utf8").replace('at="src/send.js:3-4"', 'at="src/nope.js:1"') + "<pre>if (a) {\n  b();\n  c();\n}\n</pre>\n");
   const f2 = rp("check", fdir);
   ok(f2.status === 1 && /no file src\/nope\.js/.test(f2.stdout) && /lines of code typed into the page/.test(f2.stdout), "it refuses an <rp-code> the repo does not hold, and code typed into the page", f2.stdout);
+
+  // ── the canon: one page of what is true of the code, each statement pinned to its lines ──
+  server.kill();
+  const cn = rp("canon"), cdir = join(repo, ".reelplanner/canon"), cpage = join(cdir, "page.html");
+  ok(cn.status === 0 && rp("canon").stdout.includes("it was there"), "canon makes .reelplanner/canon/page.html once", cn.stderr);
+  writeFileSync(cpage, readFileSync(cpage, "utf8") + `<p data-step="1" data-at="src/send.js:2-3">A review is saved, then a waiting session takes it.</p>
+<p data-step="2" data-at="src/send.js:4">With none waiting, a headless run starts.</p>
+<rp-code at="long.txt"></rp-code>
+`);
+  const k1 = rp("check", cdir), k1d = rp("check", cdir, "--done");
+  ok(k1.status === 0 && (k1.stdout.match(/△ .*not pinned/g) || []).length === 2 && k1d.status === 1, "a statement not yet pinned is a warning, and fails --done", k1.stdout);
+  const pn = rp("pin", cdir);
+  ok(pn.status === 0 && /2 pinned/.test(pn.stdout) && (readFileSync(cpage, "utf8").match(/data-seen="[0-9a-f]{12}"/g) || []).length === 2 && rp("check", cdir).stdout.startsWith("✓"), "pin writes each statement's lines' hash, and check passes", pn.stdout);
+  const port3 = testPort(8952);
+  server = spawn(process.execPath, [BIN, "align", "serve", fdir, "--port", String(port3)], { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
+  await serverUp(port3, { child: server, path: "/main" });
+  const b3 = `http://127.0.0.1:${port3}`, sess = await (await fetch(`${b3}/`)).text(), canon = await (await fetch(`${b3}/canon/`)).text();
+  ok(sess.includes('<a class="nav" href="canon/">') && canon.includes('<a class="nav" href="../">') && canon.includes("A review is saved"), "a session's page and the canon are served together, each linking to the other");
+  ok((canon.match(/data-claim="true"/g) || []).length === 2 && canon.includes("the whole file, 60 lines") && canon.includes('id="walk"'), "the canon shows its statements as checked, a whole file, and the walk-through's controls");
+  writeFileSync(join(repo, "src/send.js"), readFileSync(join(repo, "src/send.js"), "utf8").replace("headless.start(review)", "headless.begin(review)"));
+  const canon2 = await (await fetch(`${b3}/canon/main`)).text(), k2 = rp("check", cdir);
+  ok(/data-step="2"[^>]*data-claim="stale"/.test(canon2) && /data-step="1"[^>]*data-claim="true"/.test(canon2), "when a statement's lines change, the page marks that statement and no other");
+  ok(k2.status === 1 && /data-at="src\/send\.js:4": these lines changed since/.test(k2.stdout), "and check fails until it is read again and pinned", k2.stdout);
+  writeFileSync(join(cdir, "clip.mp4"), Buffer.alloc(1000, 7));
+  writeFileSync(cpage, readFileSync(cpage, "utf8") + '<video controls src="files/clip.mp4"></video>\n');
+  const part = await fetch(`${b3}/canon/files/clip.mp4`, { headers: { range: "bytes=100-199" } });
+  ok(part.status === 206 && part.headers.get("content-range") === "bytes 100-199/1000" && (await part.arrayBuffer()).byteLength === 100, "a video in the folder is served in the parts a player asks for");
 } finally { server?.kill(); rmSync(repo, { recursive: true, force: true }); }
 console.log(failed ? `\n${failed} failing` : "\nall passed");
 process.exit(failed ? 1 : 0);

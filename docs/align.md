@@ -118,6 +118,26 @@ that a free page is still an accurate one and still a record:
 What a free page cannot promise is that a drawing matches the code: that rests on the agent drawing from lines it
 has read and showing them beside the drawing.
 
+An `at` with no line numbers (`<rp-code at="src/upload.js">`, or `- at: src/upload.js`) shows the whole file, up to
+1500 lines, in a box that scrolls.
+
+### The canon: scratch pages, and one page that is kept
+
+A session's page is scratch. `reelplanner align canon` makes the page that is kept, one a repo, at
+`.reelplanner/canon/page.html`: what the code does, condensed, as clean as it can be shown. Sessions start from it
+and write what they settle back into it, and a session's page and the canon link to each other.
+
+- Each statement names the lines it stands on: `<p data-at="src/upload.js:3-5">A failed part waits 30 seconds and
+  is tried again.</p>`.
+- `reelplanner align pin <dir>` records those lines as they are, once the agent has read them and found the
+  statement true. When the lines change, the page marks the statement "changed since checked" and `align check`
+  fails until it is read again and pinned. So the canon cannot quietly fall behind the code; whether a statement
+  was right when it was pinned still rests on the agent having read the lines.
+- `data-step="1"`, `2`, … make it something to watch: Play and the arrow keys light one step at a time. A video
+  saved in the folder plays on the page.
+- `.reelplanner/spec.md`, where a repo has one, says what the system is meant to be and the rules in force; the
+  canon says what the code does. Whether the two should become one is open.
+
 ### A change, not only a picture
 
 A session can start from "I want to go through this" or from "add a step to the pipeline", in a repo with code or an

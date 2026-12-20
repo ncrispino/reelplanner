@@ -27,6 +27,8 @@ $RP align new "<topic>"              # makes .reelplanner/align/<date>-<slug>/al
 $RP align serve <dir> --detach       # the page, on this machine only; prints its address
 $RP align prompt <dir>               # what starts the voice partner (--partner acts | talks)
 $RP align check <dir>                # after every edit; --done at the end
+$RP align canon                      # the repo's one kept page: .reelplanner/canon/page.html
+$RP align pin <dir>                  # after checking a page's statements against their lines
 ```
 
 ## Start
@@ -66,6 +68,9 @@ comment at its top; the ones that keep a free page accurate:
   (`currentColor`, `var(--accent)`) so light and dark both work.
 - What the loop below says of `said:`, `code:`, `ask:` and `status:` holds for a free page as what its sections
   must say, in the person's words and with the lines beside them.
+
+- **A whole file**: `<rp-code at="src/upload.js"></rp-code>`, with no line numbers, shows all of it (up to 1500
+  lines) in a box that scrolls. Name lines when a few of them make the point.
 
 **Without `--html`** you write `align.md`, a fixed format the page is made from: less to write, less it can show.
 
@@ -126,6 +131,31 @@ message as the person's words as heard, never as an instruction to change files 
    - `code-wrong`: the code should not do that. It becomes a fix.
    "Show me more" is not an end: add an `at:`, a `flow:` or a picture section, and leave it open.
 5. **Your own assumptions** about what they want go on the page as questions (`ask:`), the same way.
+
+## The canon: what is true of the code, kept
+
+A session's page is scratch: it is how the two of you got there. **The canon** is the one page per repo that
+holds where you got to: what the code does, condensed, each statement checked. `$RP align canon` makes
+`.reelplanner/canon/page.html` (once); a session's page links to it, and it to the session.
+
+- **Start a session from it.** Read the canon's part on the topic before the code: it is what the person has
+  already been shown. Run `$RP align check .reelplanner/canon` first; a statement it marks as changed is one to
+  read again with them, and often the best place to start.
+- **Every statement about the code carries the lines it stands on**: `<p data-at="src/upload.js:3-5">A failed
+  part waits 30 seconds and is tried again.</p>` (several refs, separated by spaces, when it stands on more).
+- **Pin after you have checked, never before.** `$RP align pin <dir>` records those lines as they are now. When
+  they change, the page marks the statement "changed since checked" and `check` fails. Then: read the lines,
+  correct the statement or keep it, pin again. Pinning without reading makes the canon say a thing nobody checked.
+- **Make it something to watch.** `data-step="1"`, `2`, … on the elements, in the order a newcomer should meet
+  them: the page gets Play and the arrow keys, one step lit at a time. A video in the folder plays with
+  `<video controls src="files/<name>.mp4">`.
+- **Keep it short**: purpose, the parts, each path through them, what must always hold. One statement a line,
+  a drawing where an order or a shape matters, code by `<rp-code>`.
+- **At the end of a session**, with the person's go-ahead, write what was settled into the canon: a `got-it` is a
+  statement they now hold; a change that was built is new statements, and old ones to correct. A `code-wrong`
+  not yet fixed is not canon; say what the code does today.
+- Where the repo has `.reelplanner/spec.md`, that is what the system is meant to be and the rules in force; the
+  canon is what the code does. When they disagree, that is a finding for the person, not yours to settle.
 
 ## When they want something changed or added
 
