@@ -1,32 +1,32 @@
 {
   "project": "align-explained",
-  "title": "align: talk a part of the code through until you and it agree",
+  "title": "align: build software with your coding agent by talking it through",
   "planDir": null,
-  "totalSeconds": 98.893,
+  "totalSeconds": 105.848,
   "chapters": [
     {
       "id": "ch1",
-      "title": "One align session, as it looks on your screen",
+      "title": "Building software with your agent by talking, as it looks on your screen",
       "fromFrame": 1,
       "toFrame": 8,
       "start": 0,
-      "end": 98.893,
-      "linearSeconds": 98.893,
-      "watchedSeconds": 98.893,
+      "end": 105.848,
+      "linearSeconds": 105.848,
+      "watchedSeconds": 105.848,
       "decisions": []
     }
   ],
   "levels": null,
   "quizzes": [],
   "autonomy": [],
-  "watchedSeconds": 98.893,
+  "watchedSeconds": 105.848,
   "frames": [
     {
       "index": 1,
       "title": "What this is",
       "compositionId": "01-the-idea",
       "type": "hook",
-      "durationSeconds": 10.621,
+      "durationSeconds": 10.771,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -34,7 +34,7 @@
       "decision": null,
       "branch": null,
       "question": null,
-      "chapterStart": "One align session, as it looks on your screen",
+      "chapterStart": "Building software with your agent by talking, as it looks on your screen",
       "knowledge": null,
       "quiz": null,
       "answer": null,
@@ -47,15 +47,19 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "You and your coding agent can picture the same code differently. An align session finds where, by talking. Here is what one looks like on your screen. This session is made up.",
+      "narration": "You and your coding agent can build software by talking it through, on one page that shows whatever makes things clear. Here are three ways a session can go. All of it is made up.",
       "start": 0,
-      "thumb": "snapshots/frame-00-at-5.56s.png",
+      "thumb": "snapshots/frame-00-at-5.64s.png",
       "terms": [
         "agent",
         "coding agent"
       ],
       "change": {
-        "status": "added"
+        "status": "edited",
+        "said": true,
+        "shown": true,
+        "retimed": true,
+        "wasIndex": 1
       }
     },
     {
@@ -63,7 +67,7 @@
       "title": "What is on the screen",
       "compositionId": "02-the-screen",
       "type": "concept",
-      "durationSeconds": 12.349,
+      "durationSeconds": 11.773,
       "planStep": null,
       "planQuestions": [],
       "specSection": null,
@@ -84,195 +88,15 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "On the left is a page in your browser. On the right is your coding agent, in its terminal. The dot in the corner is a voice partner: a model that hears you and sees this screen. You talk to it. You don't type.",
-      "start": 10.621,
-      "thumb": "snapshots/frame-01-at-17.05s.png",
+      "narration": "This is your screen. On the left, a page in your browser. On the right, your coding agent. The dot is a voice partner: a model that hears you and sees the screen. You talk, and the page changes.",
+      "start": 10.771,
+      "thumb": "snapshots/frame-01-at-16.91s.png",
       "terms": [
         "voice partner",
         "agent",
-        "terminal",
         "coding agent"
       ],
       "defines": [
-        "voice partner"
-      ],
-      "change": {
-        "status": "added"
-      }
-    },
-    {
-      "index": 3,
-      "title": "You say how you think it works",
-      "compositionId": "03-you-say-it",
-      "type": "step",
-      "durationSeconds": 11.368,
-      "planStep": null,
-      "planQuestions": [],
-      "specSection": null,
-      "components": [],
-      "decision": null,
-      "branch": null,
-      "question": null,
-      "chapterStart": null,
-      "knowledge": null,
-      "quiz": null,
-      "answer": null,
-      "explain": null,
-      "autonomy": null,
-      "chose": null,
-      "insteadOf": null,
-      "why": null,
-      "check": null,
-      "kind": null,
-      "summary": null,
-      "options": [],
-      "narration": "It starts by asking how you think uploads retry. You just say it: when a part fails, it tries three more times, then gives up. The voice partner types your words to the agent for you.",
-      "start": 22.97,
-      "thumb": "snapshots/frame-02-at-28.9s.png",
-      "terms": [
-        "agent",
-        "voice partner"
-      ],
-      "change": {
-        "status": "added"
-      }
-    },
-    {
-      "index": 4,
-      "title": "The page shows the difference",
-      "compositionId": "04-the-page-changes",
-      "type": "step",
-      "durationSeconds": 13.971,
-      "planStep": null,
-      "planQuestions": [],
-      "specSection": null,
-      "components": [],
-      "decision": null,
-      "branch": null,
-      "question": null,
-      "chapterStart": null,
-      "knowledge": null,
-      "quiz": null,
-      "answer": null,
-      "explain": null,
-      "autonomy": null,
-      "chose": null,
-      "insteadOf": null,
-      "why": null,
-      "check": null,
-      "kind": null,
-      "summary": null,
-      "options": [],
-      "narration": "A moment later the page changes by itself. A new section shows what you said, beside what the code does: it retries without end. The lines from your repo are right under it. The voice partner points at them and tells you the difference.",
-      "start": 34.338,
-      "thumb": "snapshots/frame-03-at-41.57s.png",
-      "terms": [
-        "repo",
-        "voice partner"
-      ],
-      "change": {
-        "status": "added"
-      }
-    },
-    {
-      "index": 5,
-      "title": "You settle it out loud",
-      "compositionId": "05-you-settle-it",
-      "type": "step",
-      "durationSeconds": 13.608,
-      "planStep": null,
-      "planQuestions": [],
-      "specSection": null,
-      "components": [],
-      "decision": null,
-      "branch": null,
-      "question": null,
-      "chapterStart": null,
-      "knowledge": null,
-      "quiz": null,
-      "answer": null,
-      "explain": null,
-      "autonomy": null,
-      "chose": null,
-      "insteadOf": null,
-      "why": null,
-      "check": null,
-      "kind": null,
-      "summary": null,
-      "options": [],
-      "narration": "You answer out loud: that's a bug, it should stop after three. The section is marked, the code is wrong, and it becomes a fix. If the code had been right, you would say, got it. And if your picture is the one you want, the plan changes.",
-      "start": 48.309,
-      "thumb": "snapshots/frame-04-at-55.36s.png",
-      "change": {
-        "status": "added"
-      }
-    },
-    {
-      "index": 6,
-      "title": "A question for you",
-      "compositionId": "06-a-question-for-you",
-      "type": "step",
-      "durationSeconds": 14.248,
-      "planStep": null,
-      "planQuestions": [],
-      "specSection": null,
-      "components": [],
-      "decision": null,
-      "branch": null,
-      "question": null,
-      "chapterStart": null,
-      "knowledge": null,
-      "quiz": null,
-      "answer": null,
-      "explain": null,
-      "autonomy": null,
-      "chose": null,
-      "insteadOf": null,
-      "why": null,
-      "check": null,
-      "kind": null,
-      "summary": null,
-      "options": [],
-      "narration": "Next the page shows a question for you, with no answer yet. The voice partner asks it: what happens to the parts already sent when you cancel? You guess: they're deleted. Only then does the answer appear: they're kept for a day. You say, got it.",
-      "start": 61.917,
-      "thumb": "snapshots/frame-05-at-69.29s.png",
-      "terms": [
-        "voice partner"
-      ],
-      "change": {
-        "status": "added"
-      }
-    },
-    {
-      "index": 7,
-      "title": "Until nothing is open",
-      "compositionId": "07-nothing-open",
-      "type": "step",
-      "durationSeconds": 10.728,
-      "planStep": null,
-      "planQuestions": [],
-      "specSection": null,
-      "components": [],
-      "decision": null,
-      "branch": null,
-      "question": null,
-      "chapterStart": null,
-      "knowledge": null,
-      "quiz": null,
-      "answer": null,
-      "explain": null,
-      "autonomy": null,
-      "chose": null,
-      "insteadOf": null,
-      "why": null,
-      "check": null,
-      "kind": null,
-      "summary": null,
-      "options": [],
-      "narration": "You carry on like this, asking your own questions too, until the page shows nothing open. Then a summary appears at the top, and the voice partner reads it back to check it is right.",
-      "start": 76.165,
-      "thumb": "snapshots/frame-06-at-81.78s.png",
-      "terms": [
         "voice partner"
       ],
       "change": {
@@ -280,7 +104,191 @@
         "said": true,
         "shown": true,
         "retimed": true,
-        "wasIndex": 7
+        "wasIndex": 2
+      }
+    },
+    {
+      "index": 3,
+      "title": "Start from nothing",
+      "compositionId": "03-from-nothing",
+      "type": "step",
+      "durationSeconds": 14.952,
+      "planStep": null,
+      "planQuestions": [],
+      "specSection": null,
+      "components": [],
+      "decision": null,
+      "branch": null,
+      "question": null,
+      "chapterStart": null,
+      "knowledge": null,
+      "quiz": null,
+      "answer": null,
+      "explain": null,
+      "autonomy": null,
+      "chose": null,
+      "insteadOf": null,
+      "why": null,
+      "check": null,
+      "kind": null,
+      "summary": null,
+      "options": [],
+      "narration": "Start with nothing. You say: I want an uploader that sends a file in parts. The agent draws the plan on the page, and asks what it would otherwise assume: how many tries before giving up? You say, three. Then it builds, in the background, while you keep talking.",
+      "start": 22.544,
+      "thumb": "snapshots/frame-02-at-30.27s.png",
+      "terms": [
+        "agent"
+      ],
+      "change": {
+        "status": "added"
+      }
+    },
+    {
+      "index": 4,
+      "title": "Built, and said back",
+      "compositionId": "04-say-it-back",
+      "type": "step",
+      "durationSeconds": 11.389,
+      "planStep": null,
+      "planQuestions": [],
+      "specSection": null,
+      "components": [],
+      "decision": null,
+      "branch": null,
+      "question": null,
+      "chapterStart": null,
+      "knowledge": null,
+      "quiz": null,
+      "answer": null,
+      "explain": null,
+      "autonomy": null,
+      "chose": null,
+      "insteadOf": null,
+      "why": null,
+      "check": null,
+      "kind": null,
+      "summary": null,
+      "options": [],
+      "narration": "When it is built, the page shows the real lines from your repo under the drawing. You say back what they do. Where you and the code agree, it is marked matched. Where you don't, you talk until you do.",
+      "start": 37.496,
+      "thumb": "snapshots/frame-03-at-43.44s.png",
+      "terms": [
+        "repo"
+      ],
+      "change": {
+        "status": "added"
+      }
+    },
+    {
+      "index": 5,
+      "title": "Start from code you have",
+      "compositionId": "05-code-you-have",
+      "type": "step",
+      "durationSeconds": 16.275,
+      "planStep": null,
+      "planQuestions": [],
+      "specSection": null,
+      "components": [],
+      "decision": null,
+      "branch": null,
+      "question": null,
+      "chapterStart": null,
+      "knowledge": null,
+      "quiz": null,
+      "answer": null,
+      "explain": null,
+      "autonomy": null,
+      "chose": null,
+      "insteadOf": null,
+      "why": null,
+      "check": null,
+      "kind": null,
+      "summary": null,
+      "options": [],
+      "narration": "Or start from code you already have. You say: walk me through how a failed part is retried. You think it waits thirty seconds each time. The page shows the wait doubles. You say, got it. Then: skip the retry on a bad request. That becomes a change, and the agent builds it.",
+      "start": 48.885,
+      "thumb": "snapshots/frame-04-at-57.27s.png",
+      "terms": [
+        "agent"
+      ],
+      "change": {
+        "status": "added"
+      }
+    },
+    {
+      "index": 6,
+      "title": "Quiz me",
+      "compositionId": "06-quiz-me",
+      "type": "step",
+      "durationSeconds": 14.269,
+      "planStep": null,
+      "planQuestions": [],
+      "specSection": null,
+      "components": [],
+      "decision": null,
+      "branch": null,
+      "question": null,
+      "chapterStart": null,
+      "knowledge": null,
+      "quiz": null,
+      "answer": null,
+      "explain": null,
+      "autonomy": null,
+      "chose": null,
+      "insteadOf": null,
+      "why": null,
+      "check": null,
+      "kind": null,
+      "summary": null,
+      "options": [],
+      "narration": "Or say: quiz me. The page shows a question with no answer. What happens to sent parts when you cancel? You guess: deleted. The answer appears: kept for a day. Because you missed it, the agent draws that part, and asks the next question there.",
+      "start": 65.16,
+      "thumb": "snapshots/frame-05-at-72.54s.png",
+      "terms": [
+        "agent"
+      ],
+      "change": {
+        "status": "added"
+      }
+    },
+    {
+      "index": 7,
+      "title": "The canon",
+      "compositionId": "07-the-canon",
+      "type": "concept",
+      "durationSeconds": 14.419,
+      "planStep": null,
+      "planQuestions": [],
+      "specSection": null,
+      "components": [],
+      "decision": null,
+      "branch": null,
+      "question": null,
+      "chapterStart": null,
+      "knowledge": null,
+      "quiz": null,
+      "answer": null,
+      "explain": null,
+      "autonomy": null,
+      "chose": null,
+      "insteadOf": null,
+      "why": null,
+      "check": null,
+      "kind": null,
+      "summary": null,
+      "options": [],
+      "narration": "What you settle goes into the canon: one page of what the code does, kept between sessions. Each statement is tied to its lines. You can play through it, step by step. And when those lines change, the statement is marked until it is checked again.",
+      "start": 79.429,
+      "thumb": "snapshots/frame-06-at-86.89s.png",
+      "terms": [
+        "canon",
+        "step"
+      ],
+      "defines": [
+        "canon"
+      ],
+      "change": {
+        "status": "added"
       }
     },
     {
@@ -309,17 +317,18 @@
       "kind": null,
       "summary": null,
       "options": [],
-      "narration": "The page is yours to keep. It works today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet.",
-      "start": 86.893,
-      "thumb": "snapshots/frame-07-at-92.89s.png",
+      "narration": "The session's page is scratch. The canon is what you keep. Both work today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet.",
+      "start": 93.848,
+      "thumb": "snapshots/frame-07-at-99.85s.png",
       "terms": [
-        "voice partner"
+        "voice partner",
+        "canon"
       ],
       "change": {
         "status": "edited",
         "said": true,
         "shown": true,
-        "retimed": true,
+        "retimed": false,
         "wasIndex": 8
       }
     }
@@ -331,12 +340,14 @@
   "terms": [
     "voice partner",
     "repo",
-    "coding agent"
+    "coding agent",
+    "canon"
   ],
   "termMeanings": {
     "voice partner": "a model that hears you and sees your screen, and talks with you",
     "repo": "the folder of code a project keeps in git",
-    "coding agent": "a model that reads and changes the code in your repo, such as Claude Code"
+    "coding agent": "a model that reads and changes the code in your repo, such as Claude Code",
+    "canon": "one page of what the code does, kept between sessions, each statement tied to the lines it stands on"
   },
   "glossary": [
     {
@@ -1701,37 +1712,33 @@
   "changes": {
     "against": "HEAD",
     "baseline": true,
-    "at": "2026-12-20T21:36:52.845Z",
-    "build": "9baefdd14ca3",
-    "added": 6,
-    "edited": 2,
+    "at": "2026-12-20T22:58:17.076Z",
+    "build": "838d73f25170",
+    "added": 5,
+    "edited": 3,
     "restyled": 0,
     "retimed": 0,
     "same": 0,
     "removed": [
       {
-        "index": 1,
-        "title": "Two pictures of the same code"
-      },
-      {
-        "index": 2,
-        "title": "Three take part"
-      },
-      {
         "index": 3,
-        "title": "You speak first"
+        "title": "You say how you think it works"
       },
       {
         "index": 4,
-        "title": "The agent checks it"
+        "title": "The page shows the difference"
       },
       {
         "index": 5,
-        "title": "Settle it"
+        "title": "You settle it out loud"
       },
       {
         "index": 6,
-        "title": "Your turn"
+        "title": "A question for you"
+      },
+      {
+        "index": 7,
+        "title": "Until nothing is open"
       }
     ],
     "changedFrames": [
@@ -1745,7 +1752,7 @@
       8
     ],
     "restyledFrames": [],
-    "changedSeconds": 98.9,
-    "totalSeconds": 98.893
+    "changedSeconds": 105.84,
+    "totalSeconds": 105.848
   }
 }

@@ -8,56 +8,56 @@
 
 ## Line 1 — What this is (Frame 1)
 
-**Time:** 0.0 – 11.0s
+**Time:** 0.0 – 12.0s
 **Delivery:** Matter-of-fact.
 
-    You and your coding agent can picture the same code differently. An align session finds where, by talking. Here is what one looks like on your screen. This session is made up.
+    You and your coding agent can build software by talking it through, on one page that shows whatever makes things clear. Here are three ways a session can go. All of it is made up.
 
 ## Line 2 — What is on the screen (Frame 2)
 
-**Time:** 11.0 – 26.0s
+**Time:** 12.0 – 25.0s
 **Delivery:** Point at each thing in turn.
 
-    On the left is a page in your browser. On the right is your coding agent, in its terminal. The dot in the corner is a voice partner: a model that hears you and sees this screen. You talk to it. You don't type.
+    This is your screen. On the left, a page in your browser. On the right, your coding agent. The dot is a voice partner: a model that hears you and sees the screen. You talk, and the page changes.
 
-## Line 3 — You say how you think it works (Frame 3)
+## Line 3 — Start from nothing (Frame 3)
 
-**Time:** 26.0 – 41.0s
-**Delivery:** The quoted answer said plainly, as a person would.
+**Time:** 25.0 – 41.0s
+**Delivery:** The spoken lines said plainly, as a person would.
 
-    It starts by asking how you think uploads retry. You just say it: when a part fails, it tries three more times, then gives up. The voice partner types your words to the agent for you.
+    Start with nothing. You say: I want an uploader that sends a file in parts. The agent draws the plan on the page, and asks what it would otherwise assume: how many tries before giving up? You say, three. Then it builds, in the background, while you keep talking.
 
-## Line 4 — The page shows the difference (Frame 4)
+## Line 4 — Built, and said back (Frame 4)
 
-**Time:** 41.0 – 58.0s
+**Time:** 41.0 – 54.0s
+**Delivery:** Even.
+
+    When it is built, the page shows the real lines from your repo under the drawing. You say back what they do. Where you and the code agree, it is marked matched. Where you don't, you talk until you do.
+
+## Line 5 — Start from code you have (Frame 5)
+
+**Time:** 54.0 – 72.0s
 **Delivery:** Slow on the difference.
 
-    A moment later the page changes by itself. A new section shows what you said, beside what the code does: it retries without end. The lines from your repo are right under it. The voice partner points at them and tells you the difference.
+    Or start from code you already have. You say: walk me through how a failed part is retried. You think it waits thirty seconds each time. The page shows the wait doubles. You say, got it. Then: skip the retry on a bad request. That becomes a change, and the agent builds it.
 
-## Line 5 — You settle it out loud (Frame 5)
+## Line 6 — Quiz me (Frame 6)
 
-**Time:** 58.0 – 74.0s
-**Delivery:** The spoken answer first, then the two other ways, evenly.
-
-    You answer out loud: that's a bug, it should stop after three. The section is marked, the code is wrong, and it becomes a fix. If the code had been right, you would say, got it. And if your picture is the one you want, the plan changes.
-
-## Line 6 — A question for you (Frame 6)
-
-**Time:** 74.0 – 91.0s
+**Time:** 72.0 – 87.0s
 **Delivery:** A beat of pause before the answer is shown.
 
-    Next the page shows a question for you, with no answer yet. The voice partner asks it: what happens to the parts already sent when you cancel? You guess: they're deleted. Only then does the answer appear: they're kept for a day. You say, got it.
+    Or say: quiz me. The page shows a question with no answer. What happens to sent parts when you cancel? You guess: deleted. The answer appears: kept for a day. Because you missed it, the agent draws that part, and asks the next question there.
 
-## Line 7 — Until nothing is open (Frame 7)
+## Line 7 — The canon (Frame 7)
 
-**Time:** 91.0 – 103.0s
-**Delivery:** Calm.
+**Time:** 87.0 – 102.0s
+**Delivery:** Calm; slow on the last sentence.
 
-    You carry on like this, asking your own questions too, until the page shows nothing open. Then a summary appears at the top, and the voice partner reads it back to check it is right.
+    What you settle goes into the canon: one page of what the code does, kept between sessions. Each statement is tied to its lines. You can play through it, step by step. And when those lines change, the statement is marked until it is checked again.
 
 ## Line 8 — Where it stands (Frame 8)
 
-**Time:** 103.0 – 114.0s
+**Time:** 102.0 – 112.0s
 **Delivery:** Honest and plain.
 
-    The page is yours to keep. It works today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet.
+    The session's page is scratch. The canon is what you keep. Both work today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet.

@@ -1,0 +1,141 @@
+<template>
+<style>
+  #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--rp-paper); }
+  .f07-the-canon-desk { position:absolute; left:90px; top:50px; width:1740px; height:835px; box-sizing:border-box; border-radius:16px; background:var(--rp-tile); border:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f07-the-canon-win { position:absolute; box-sizing:border-box; border-radius:10px; overflow:hidden; border:1px solid rgba(var(--rp-ink-rgb),0.22); box-shadow:0 1px 3px rgba(var(--rp-shadow-rgb),0.08), 0 4px 16px rgba(var(--rp-shadow-rgb),0.06); }
+  .f07-the-canon-bar { height:46px; display:flex; align-items:center; gap:9px; padding:0 16px; box-sizing:border-box; }
+  .f07-the-canon-bar u { width:13px; height:13px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.22); }
+  .f07-the-canon-br { left:120px; top:100px; width:910px; height:755px; background:var(--rp-paper); }
+  .f07-the-canon-br .f07-the-canon-bar { background:var(--rp-tile-2); border-bottom:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f07-the-canon-addr { margin-left:14px; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f07-the-canon-pg { padding:22px 34px; }
+  .f07-the-canon-top { display:flex; align-items:center; font:600 34px/1.2 "Inter"; color:var(--rp-ink); height:48px; }
+  .f07-the-canon-cnt { margin-left:auto; position:relative; width:170px; height:40px; }
+  .f07-the-canon-pill { position:absolute; right:0; top:0; font:500 22px/1 "Inter"; padding:9px 16px; border-radius:999px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); color:rgba(var(--rp-ink-rgb),0.8); white-space:nowrap; background:var(--rp-paper); }
+  .f07-the-canon-pill.hot { background:var(--rp-coral); border-color:var(--rp-coral); color:var(--rp-paper); }
+  .f07-the-canon-pill.ink { border-color:var(--rp-ink); color:var(--rp-ink); }
+  .f07-the-canon-pill.done { background:var(--rp-tile); }
+  .f07-the-canon-none { margin-top:26px; font:400 26px/1.4 "Inter"; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f07-the-canon-sec { margin-top:16px; padding-top:16px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f07-the-canon-h { display:flex; align-items:center; gap:14px; font:600 30px/1.2 "Inter"; color:var(--rp-ink); height:44px; }
+  .f07-the-canon-h em { font:600 26px/1 "JetBrains Mono"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f07-the-canon-chips { margin-left:auto; position:relative; width:260px; height:40px; }
+  .f07-the-canon-pair { display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:14px; }
+  .f07-the-canon-pair b { display:block; font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:7px; }
+  .f07-the-canon-pair p { margin:0; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f07-the-canon-ul { position:relative; white-space:nowrap; }
+  .f07-the-canon-ul i { position:absolute; left:0; right:0; bottom:-3px; height:4px; background:var(--rp-ink); transform-origin:0 50%; transform:scaleX(0); }
+  .f07-the-canon-ex { position:relative; margin-top:16px; border:1px solid rgba(var(--rp-ink-rgb),0.16); border-radius:8px; overflow:hidden; }
+  .f07-the-canon-cap { font:600 26px/1 "JetBrains Mono"; padding:11px 16px; background:var(--rp-tile); color:var(--rp-ink); }
+  .f07-the-canon-cap span { font-weight:400; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f07-the-canon-ln { display:flex; font:400 26px/1.5 "JetBrains Mono"; color:var(--rp-ink); white-space:pre; padding:0 16px; }
+  .f07-the-canon-ln i { font-style:normal; color:rgba(var(--rp-ink-rgb),0.6); width:50px; }
+  .f07-the-canon-lines { padding:8px 0; }
+  .f07-the-canon-ring { position:absolute; left:6px; width:560px; height:40px; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:8px; }
+  .f07-the-canon-ask { margin-top:14px; font:400 28px/1.3 "Inter"; color:var(--rp-ink); background:var(--rp-tile); border-left:5px solid var(--rp-ink); border-radius:0 8px 8px 0; padding:14px 20px; }
+  .f07-the-canon-set { margin-top:14px; padding-top:12px; border-top:1px dashed rgba(var(--rp-ink-rgb),0.22); font:400 25px/1.3 "Inter"; color:var(--rp-ink); }
+  .f07-the-canon-sum { margin-top:14px; border:2.5px solid var(--rp-ink); border-radius:10px; padding:16px 22px; height:168px; box-sizing:border-box; }
+  .f07-the-canon-sum b { display:block; font:600 26px/1 "Inter"; margin-bottom:10px; color:var(--rp-ink); }
+  .f07-the-canon-sum p { margin:0; font:400 24px/1.4 "Inter"; color:var(--rp-ink); }
+  .f07-the-canon-row { display:flex; align-items:center; gap:14px; height:66px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); font:500 27px/1 "Inter"; color:var(--rp-ink); }
+  .f07-the-canon-row em { font:600 26px/1 "JetBrains Mono"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); width:22px; }
+  .f07-the-canon-rows { margin-top:14px; }
+  .f07-the-canon-tm { left:1060px; top:100px; width:740px; height:452px; background:var(--rp-slab); }
+  .f07-the-canon-tm .f07-the-canon-bar { background:var(--rp-slab-bar); }
+  .f07-the-canon-tm .f07-the-canon-bar u { background:rgba(var(--rp-slab-ink-rgb),0.3); }
+  .f07-the-canon-tt { margin-left:14px; font:500 22px/1 "Inter"; color:rgba(var(--rp-slab-ink-rgb),0.75); }
+  .f07-the-canon-tb { padding:12px 22px; }
+  .f07-the-canon-tl { font:400 26px/1.46 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; height:38px; }
+  .f07-the-canon-tl.in { color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f07-the-canon-you { position:absolute; left:1060px; top:572px; width:740px; }
+  .f07-the-canon-tag { font:600 18px/1 "Inter"; letter-spacing:0.1em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f07-the-canon-say { position:absolute; left:0; top:28px; width:740px; font:italic 400 38px/1.15 "EB Garamond"; color:var(--rp-ink); }
+  .f07-the-canon-vp { position:absolute; left:1060px; top:716px; width:740px; height:140px; }
+  .f07-the-canon-dot { position:absolute; left:6px; top:34px; width:54px; height:54px; border-radius:50%; background:var(--rp-data); }
+  .f07-the-canon-pulse { position:absolute; left:-4px; top:24px; width:74px; height:74px; box-sizing:border-box; border-radius:50%; border:3px solid var(--rp-data); opacity:0; }
+  .f07-the-canon-vp .f07-the-canon-tag { position:absolute; left:92px; top:0; }
+  .f07-the-canon-vp .f07-the-canon-say { left:92px; width:640px; font:400 30px/1.25 "Inter"; font-style:normal; }
+  .f07-the-canon-glow { position:absolute; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:12px; opacity:0; }
+  .f07-the-canon-note { position:absolute; font:500 26px/1 "Inter"; color:var(--rp-ink); background:var(--rp-paper); border:1.5px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:10px 20px; white-space:nowrap; }
+  .f07-the-canon-or { position:absolute; left:1152px; top:716px; width:640px; }
+  .f07-the-canon-or .f07-the-canon-opt { display:inline-block; margin:28px 14px 0 0; font:500 28px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:12px 22px; }
+  .f07-the-canon-dg { display:flex; align-items:center; gap:10px; margin-top:14px; height:56px; }
+  .f07-the-canon-dg span { font:500 25px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.45); border-radius:8px; padding:12px 16px; white-space:nowrap; background:var(--rp-paper); }
+  .f07-the-canon-dg i { font:400 26px/1 "Inter"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f07-the-canon-line { margin-top:14px; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f07-the-canon-line b { font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-right:12px; }
+  .f07-the-canon-stms { position:relative; margin-top:18px; }
+  .f07-the-canon-stm { display:flex; align-items:center; height:64px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); font:400 27px/1 "Inter"; color:var(--rp-ink); padding-left:22px; }
+  .f07-the-canon-stm code { margin-left:auto; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f07-the-canon-stm small { margin-left:14px; font:600 22px/1 "Inter"; color:var(--rp-coral-deep); }
+  .f07-the-canon-lit { position:absolute; left:0; top:8px; width:7px; height:48px; border-radius:4px; background:var(--rp-coral); opacity:0; }
+  .f07-the-canon-play { margin-top:18px; display:inline-flex; align-items:center; gap:16px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); border-radius:999px; padding:10px 22px; font:500 24px/1 "Inter"; color:var(--rp-ink); }
+  .f07-the-canon-play b { font-weight:500; color:rgba(var(--rp-ink-rgb),0.7); position:relative; display:inline-block; width:90px; height:24px; }
+  .f07-the-canon-play b span { position:absolute; left:0; top:0; white-space:nowrap; }
+  .f07-the-canon-title { position:absolute; left:0; width:1920px; top:330px; text-align:center; font:400 132px/1 "EB Garamond"; letter-spacing:-0.022em; color:var(--rp-ink); }
+  .f07-the-canon-sub { position:absolute; left:0; width:1920px; top:510px; text-align:center; font:500 44px/1 "JetBrains Mono"; color:var(--rp-ink); }
+  .f07-the-canon-sub span { background:var(--rp-tile); padding:12px 26px; border-radius:10px; }
+  .f07-the-canon-st { position:absolute; left:1060px; width:740px; display:flex; align-items:center; gap:22px; }
+  .f07-the-canon-mk { width:46px; height:46px; flex:none; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font:600 28px/1 "Inter"; }
+  .f07-the-canon-mk.ok { background:var(--rp-ink); color:var(--rp-paper); } .f07-the-canon-mk.todo { border:5px solid var(--rp-coral); }
+  .f07-the-canon-st b { display:block; font:500 34px/1.1 "Inter"; color:var(--rp-ink); } .f07-the-canon-st span { display:block; margin-top:6px; font:400 26px/1.2 "Inter"; color:rgba(var(--rp-ink-rgb),0.8); }
+</style>
+<div id="root" data-composition-id="07-the-canon" data-width="1920" data-height="1080" data-duration="14.919" data-band="bottom">
+
+  <div class="f07-the-canon-all">
+  <div class="f07-the-canon-desk"></div>
+  <div class="f07-the-canon-win f07-the-canon-br" data-artifact>
+    <div class="f07-the-canon-bar"><u></u><u></u><u></u><span class="f07-the-canon-addr" data-label>127.0.0.1:4747/canon</span></div>
+    <div class="f07-the-canon-pg"><div class="f07-the-canon-top">How uploads work<span class="f07-the-canon-cnt"><span class="f07-the-canon-pill ink">The canon</span></span></div>
+      <div class="f07-the-canon-stms"><div class="f07-the-canon-stm m1">A file is sent in parts.<code>upload.js:12</code></div><div class="f07-the-canon-stm m2">A failed part is tried 3 times.<code>upload.js:3</code></div><div class="f07-the-canon-stm m3">The wait doubles each time.<code>upload.js:5</code><small class="stale">changed since checked</small></div><div class="f07-the-canon-stm m4">Cancelled parts are kept a day.<code>upload.js:67</code></div><i class="f07-the-canon-lit"></i></div>
+      <div class="f07-the-canon-play">◀<span>Play</span>▶<b><span class="k0">4 steps</span><span class="k1">1 of 4</span><span class="k2">2 of 4</span><span class="k3">3 of 4</span></b></div>
+      <div class="f07-the-canon-ex x1"><div class="f07-the-canon-cap" data-label>src/upload.js<span> · line 5</span></div><div class="f07-the-canon-lines">
+          <div class="f07-the-canon-ln"><i>5</i>  await wait(10_000 * 2 ** n);</div></div></div></div>
+  </div>
+  <div class="f07-the-canon-win f07-the-canon-tm" data-artifact>
+    <div class="f07-the-canon-bar"><u></u><u></u><u></u><span class="f07-the-canon-tt" data-label>coding agent</span></div>
+    <div class="f07-the-canon-tb">
+      <div class="f07-the-canon-tl t10 in">> walk them through a retry</div>
+      <div class="f07-the-canon-tl t11">● Drew the loop · upload.js:5</div>
+      <div class="f07-the-canon-tl t12 in">> they want: no retry on a 400</div>
+      <div class="f07-the-canon-tl t13">● Building it</div>
+      <div class="f07-the-canon-tl t14 in">> quiz them</div>
+      <div class="f07-the-canon-tl t15">● Asked: parts after a cancel?</div>
+      <div class="f07-the-canon-tl t16">● Missed. Drew that part</div>
+      <div class="f07-the-canon-tl t17">● Wrote 4 statements to the canon</div>
+      <div class="f07-the-canon-tl t18">● Pinned each to its lines</div>
+    </div>
+  </div>
+  <div class="f07-the-canon-you"><div class="f07-the-canon-tag ytag">You</div></div>
+  <div class="f07-the-canon-vp"><i class="f07-the-canon-pulse"></i><i class="f07-the-canon-dot"></i><div class="f07-the-canon-tag">Voice partner</div></div>
+
+  </div>
+</div>
+<script src="assets/vendor/gsap.min.js"></script>
+<script>
+(function () {
+  var ID = "07-the-canon";
+  var root = document.querySelector('[data-composition-id="' + ID + '"]');
+  var q = function (s) { return root.querySelector(s); }, qa = function (s) { return root.querySelectorAll(s); };
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
+  window.__timelines[ID] = tl;
+  var DUR = 13.419, E = "power3.out";
+  var show = function (s, t, y) { tl.fromTo(qa(s), { opacity: 0, y: y == null ? 8 : y }, { opacity: 1, y: 0, duration: 0.45, ease: E }, t); };
+  var hide = function (s, t) { tl.to(qa(s), { opacity: 0, duration: 0.25 }, t); };
+  var swap = function (a, b, t) { hide(a, t); tl.to(qa(b), { opacity: 1, duration: 0.3 }, t + 0.2); };
+  var speak = function (t) { tl.fromTo(q(".f07-the-canon-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t); tl.fromTo(q(".f07-the-canon-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t + 0.7); };
+  var type = function (s, t) { tl.fromTo(qa(s), { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.3 }, t); };
+
+  gsap.set(qa(".f07-the-canon-stm, .f07-the-canon-stm code, .f07-the-canon-play, .f07-the-canon-ex, .stale, .k1, .k2, .k3, .f07-the-canon-tl.t17, .f07-the-canon-tl.t18, .f07-the-canon-you, .f07-the-canon-vp"), { opacity: 0 });
+  tl.fromTo(qa(".f07-the-canon-stm"), { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.25, ease: E }, 1.87); show(".f07-the-canon-tl.t17", 2.17);
+  tl.to(qa(".f07-the-canon-stm code"), { opacity: 1, duration: 0.3, stagger: 0.2 }, 6.21); show(".f07-the-canon-tl.t18", 6.51);
+  show(".f07-the-canon-play", 7.51);
+  tl.to(q(".f07-the-canon-lit"), { opacity: 1, duration: 0.2 }, 7.9); swap(".k0", ".k1", 7.9);
+  tl.to(q(".f07-the-canon-lit"), { y: 64, duration: 0.35, ease: E }, 8.87); swap(".k1", ".k2", 8.87);
+  tl.to(q(".f07-the-canon-lit"), { y: 128, duration: 0.35, ease: E }, 9.57); swap(".k2", ".k3", 9.57);
+  show(".f07-the-canon-ex", 10.45); show(".stale", 11.84);
+  tl.to({}, { duration: 0.001 }, DUR - 0.001);
+})();
+</script>
+</template>

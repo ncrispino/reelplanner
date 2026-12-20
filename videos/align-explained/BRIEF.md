@@ -2,7 +2,7 @@
 workflow: faceless-explainer
 flow: automation
 storyboard: no
-message: "reelplanner align finds where you and your coding agent picture the code differently: you talk it through with a voice partner, the agent keeps a page of each difference, and you settle each one until nothing is open."
+message: "with reelplanner align you and your coding agent develop software by talking: one page shows whatever makes it clear, from nothing, from code you have, or as a quiz, and what you settle is kept in the canon."
 destination: embed
 aspect: 1920x1080
 language: en
@@ -25,6 +25,7 @@ followed from the first thing said to nothing left open. The session shown is an
 
 - Ask: "Can you make a quick video explaining this feature and what it would look like ideally getting user to know what is going on and explain and clearly work together until we are fully aligned"
 - Ask: "For the video I mean actually show what the desktop would look like what the interaction would be etc not about how the backend work at all"
+- Ask: "imagine this full paradigm recreate the video show different possibilities from creating initial code from scratch to trying to understand and edit a pipeline to asking it to quiz and adjust", and a canonical page "that holds everything true about the code in a condensed way"
 - Medium: screen: one desktop for the whole video, with the align page in a browser, the coding agent's terminal, and the voice partner
 - Layouts: the desktop; what is said, what appears on the page and what is typed, in the order it happens
 - Main transition: crossfade: the same desktop, a moment later

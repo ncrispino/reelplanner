@@ -1,0 +1,143 @@
+<template>
+<style>
+  #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--rp-paper); }
+  .f04-say-it-back-desk { position:absolute; left:90px; top:50px; width:1740px; height:835px; box-sizing:border-box; border-radius:16px; background:var(--rp-tile); border:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f04-say-it-back-win { position:absolute; box-sizing:border-box; border-radius:10px; overflow:hidden; border:1px solid rgba(var(--rp-ink-rgb),0.22); box-shadow:0 1px 3px rgba(var(--rp-shadow-rgb),0.08), 0 4px 16px rgba(var(--rp-shadow-rgb),0.06); }
+  .f04-say-it-back-bar { height:46px; display:flex; align-items:center; gap:9px; padding:0 16px; box-sizing:border-box; }
+  .f04-say-it-back-bar u { width:13px; height:13px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.22); }
+  .f04-say-it-back-br { left:120px; top:100px; width:910px; height:755px; background:var(--rp-paper); }
+  .f04-say-it-back-br .f04-say-it-back-bar { background:var(--rp-tile-2); border-bottom:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f04-say-it-back-addr { margin-left:14px; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f04-say-it-back-pg { padding:22px 34px; }
+  .f04-say-it-back-top { display:flex; align-items:center; font:600 34px/1.2 "Inter"; color:var(--rp-ink); height:48px; }
+  .f04-say-it-back-cnt { margin-left:auto; position:relative; width:170px; height:40px; }
+  .f04-say-it-back-pill { position:absolute; right:0; top:0; font:500 22px/1 "Inter"; padding:9px 16px; border-radius:999px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); color:rgba(var(--rp-ink-rgb),0.8); white-space:nowrap; background:var(--rp-paper); }
+  .f04-say-it-back-pill.hot { background:var(--rp-coral); border-color:var(--rp-coral); color:var(--rp-paper); }
+  .f04-say-it-back-pill.ink { border-color:var(--rp-ink); color:var(--rp-ink); }
+  .f04-say-it-back-pill.done { background:var(--rp-tile); }
+  .f04-say-it-back-none { margin-top:26px; font:400 26px/1.4 "Inter"; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-say-it-back-sec { margin-top:16px; padding-top:16px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f04-say-it-back-h { display:flex; align-items:center; gap:14px; font:600 30px/1.2 "Inter"; color:var(--rp-ink); height:44px; }
+  .f04-say-it-back-h em { font:600 26px/1 "JetBrains Mono"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-say-it-back-chips { margin-left:auto; position:relative; width:260px; height:40px; }
+  .f04-say-it-back-pair { display:grid; grid-template-columns:1fr 1fr; gap:30px; margin-top:14px; }
+  .f04-say-it-back-pair b { display:block; font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:7px; }
+  .f04-say-it-back-pair p { margin:0; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f04-say-it-back-ul { position:relative; white-space:nowrap; }
+  .f04-say-it-back-ul i { position:absolute; left:0; right:0; bottom:-3px; height:4px; background:var(--rp-ink); transform-origin:0 50%; transform:scaleX(0); }
+  .f04-say-it-back-ex { position:relative; margin-top:16px; border:1px solid rgba(var(--rp-ink-rgb),0.16); border-radius:8px; overflow:hidden; }
+  .f04-say-it-back-cap { font:600 26px/1 "JetBrains Mono"; padding:11px 16px; background:var(--rp-tile); color:var(--rp-ink); }
+  .f04-say-it-back-cap span { font-weight:400; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-say-it-back-ln { display:flex; font:400 26px/1.5 "JetBrains Mono"; color:var(--rp-ink); white-space:pre; padding:0 16px; }
+  .f04-say-it-back-ln i { font-style:normal; color:rgba(var(--rp-ink-rgb),0.6); width:50px; }
+  .f04-say-it-back-lines { padding:8px 0; }
+  .f04-say-it-back-ring { position:absolute; left:6px; width:560px; height:40px; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:8px; }
+  .f04-say-it-back-ask { margin-top:14px; font:400 28px/1.3 "Inter"; color:var(--rp-ink); background:var(--rp-tile); border-left:5px solid var(--rp-ink); border-radius:0 8px 8px 0; padding:14px 20px; }
+  .f04-say-it-back-set { margin-top:14px; padding-top:12px; border-top:1px dashed rgba(var(--rp-ink-rgb),0.22); font:400 25px/1.3 "Inter"; color:var(--rp-ink); }
+  .f04-say-it-back-sum { margin-top:14px; border:2.5px solid var(--rp-ink); border-radius:10px; padding:16px 22px; height:168px; box-sizing:border-box; }
+  .f04-say-it-back-sum b { display:block; font:600 26px/1 "Inter"; margin-bottom:10px; color:var(--rp-ink); }
+  .f04-say-it-back-sum p { margin:0; font:400 24px/1.4 "Inter"; color:var(--rp-ink); }
+  .f04-say-it-back-row { display:flex; align-items:center; gap:14px; height:66px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); font:500 27px/1 "Inter"; color:var(--rp-ink); }
+  .f04-say-it-back-row em { font:600 26px/1 "JetBrains Mono"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); width:22px; }
+  .f04-say-it-back-rows { margin-top:14px; }
+  .f04-say-it-back-tm { left:1060px; top:100px; width:740px; height:452px; background:var(--rp-slab); }
+  .f04-say-it-back-tm .f04-say-it-back-bar { background:var(--rp-slab-bar); }
+  .f04-say-it-back-tm .f04-say-it-back-bar u { background:rgba(var(--rp-slab-ink-rgb),0.3); }
+  .f04-say-it-back-tt { margin-left:14px; font:500 22px/1 "Inter"; color:rgba(var(--rp-slab-ink-rgb),0.75); }
+  .f04-say-it-back-tb { padding:12px 22px; }
+  .f04-say-it-back-tl { font:400 26px/1.46 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; height:38px; }
+  .f04-say-it-back-tl.in { color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f04-say-it-back-you { position:absolute; left:1060px; top:572px; width:740px; }
+  .f04-say-it-back-tag { font:600 18px/1 "Inter"; letter-spacing:0.1em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-say-it-back-say { position:absolute; left:0; top:28px; width:740px; font:italic 400 38px/1.15 "EB Garamond"; color:var(--rp-ink); }
+  .f04-say-it-back-vp { position:absolute; left:1060px; top:716px; width:740px; height:140px; }
+  .f04-say-it-back-dot { position:absolute; left:6px; top:34px; width:54px; height:54px; border-radius:50%; background:var(--rp-data); }
+  .f04-say-it-back-pulse { position:absolute; left:-4px; top:24px; width:74px; height:74px; box-sizing:border-box; border-radius:50%; border:3px solid var(--rp-data); opacity:0; }
+  .f04-say-it-back-vp .f04-say-it-back-tag { position:absolute; left:92px; top:0; }
+  .f04-say-it-back-vp .f04-say-it-back-say { left:92px; width:640px; font:400 30px/1.25 "Inter"; font-style:normal; }
+  .f04-say-it-back-glow { position:absolute; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:12px; opacity:0; }
+  .f04-say-it-back-note { position:absolute; font:500 26px/1 "Inter"; color:var(--rp-ink); background:var(--rp-paper); border:1.5px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:10px 20px; white-space:nowrap; }
+  .f04-say-it-back-or { position:absolute; left:1152px; top:716px; width:640px; }
+  .f04-say-it-back-or .f04-say-it-back-opt { display:inline-block; margin:28px 14px 0 0; font:500 28px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:12px 22px; }
+  .f04-say-it-back-dg { display:flex; align-items:center; gap:10px; margin-top:14px; height:56px; }
+  .f04-say-it-back-dg span { font:500 25px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.45); border-radius:8px; padding:12px 16px; white-space:nowrap; background:var(--rp-paper); }
+  .f04-say-it-back-dg i { font:400 26px/1 "Inter"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f04-say-it-back-line { margin-top:14px; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f04-say-it-back-line b { font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-right:12px; }
+  .f04-say-it-back-stms { position:relative; margin-top:18px; }
+  .f04-say-it-back-stm { display:flex; align-items:center; height:64px; border-top:1px solid rgba(var(--rp-ink-rgb),0.14); font:400 27px/1 "Inter"; color:var(--rp-ink); padding-left:22px; }
+  .f04-say-it-back-stm code { margin-left:auto; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f04-say-it-back-stm small { margin-left:14px; font:600 22px/1 "Inter"; color:var(--rp-coral-deep); }
+  .f04-say-it-back-lit { position:absolute; left:0; top:8px; width:7px; height:48px; border-radius:4px; background:var(--rp-coral); opacity:0; }
+  .f04-say-it-back-play { margin-top:18px; display:inline-flex; align-items:center; gap:16px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); border-radius:999px; padding:10px 22px; font:500 24px/1 "Inter"; color:var(--rp-ink); }
+  .f04-say-it-back-play b { font-weight:500; color:rgba(var(--rp-ink-rgb),0.7); position:relative; display:inline-block; width:90px; height:24px; }
+  .f04-say-it-back-play b span { position:absolute; left:0; top:0; white-space:nowrap; }
+  .f04-say-it-back-title { position:absolute; left:0; width:1920px; top:330px; text-align:center; font:400 132px/1 "EB Garamond"; letter-spacing:-0.022em; color:var(--rp-ink); }
+  .f04-say-it-back-sub { position:absolute; left:0; width:1920px; top:510px; text-align:center; font:500 44px/1 "JetBrains Mono"; color:var(--rp-ink); }
+  .f04-say-it-back-sub span { background:var(--rp-tile); padding:12px 26px; border-radius:10px; }
+  .f04-say-it-back-st { position:absolute; left:1060px; width:740px; display:flex; align-items:center; gap:22px; }
+  .f04-say-it-back-mk { width:46px; height:46px; flex:none; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font:600 28px/1 "Inter"; }
+  .f04-say-it-back-mk.ok { background:var(--rp-ink); color:var(--rp-paper); } .f04-say-it-back-mk.todo { border:5px solid var(--rp-coral); }
+  .f04-say-it-back-st b { display:block; font:500 34px/1.1 "Inter"; color:var(--rp-ink); } .f04-say-it-back-st span { display:block; margin-top:6px; font:400 26px/1.2 "Inter"; color:rgba(var(--rp-ink-rgb),0.8); }
+</style>
+<div id="root" data-composition-id="04-say-it-back" data-width="1920" data-height="1080" data-duration="11.889" data-band="bottom">
+
+  <div class="f04-say-it-back-all">
+  <div class="f04-say-it-back-desk"></div>
+  <div class="f04-say-it-back-win f04-say-it-back-br" data-artifact>
+    <div class="f04-say-it-back-bar"><u></u><u></u><u></u><span class="f04-say-it-back-addr" data-label>127.0.0.1:4747</span></div>
+    <div class="f04-say-it-back-pg"><div class="f04-say-it-back-top">An uploader<span class="f04-say-it-back-cnt"><span class="f04-say-it-back-pill hot c1">1 being built</span><span class="f04-say-it-back-pill c2">1 built</span></span></div>
+      <div class="f04-say-it-back-sec s1"><div class="f04-say-it-back-h"><em>1</em>Send a file in parts<span class="f04-say-it-back-chips"><span class="f04-say-it-back-pill hot o2">Being built</span><span class="f04-say-it-back-pill hot o3">Built</span><span class="f04-say-it-back-pill done o4">Matched</span></span></div>
+        <div class="f04-say-it-back-dg d1"><span>a file</span><i>→</i><span>split</span><i>→</i><span>send each part</span><i>→</i><span>done</span></div>
+        <div class="f04-say-it-back-ex x1"><div class="f04-say-it-back-cap" data-label>src/upload.js<span> · lines 3–6</span></div><div class="f04-say-it-back-lines">
+          <div class="f04-say-it-back-ln"><i>3</i>for (let n = 0; n &lt; 3; n++) {</div>
+          <div class="f04-say-it-back-ln"><i>4</i>  if (await put(part)) return;</div>
+          <div class="f04-say-it-back-ln"><i>5</i>  await wait(30_000 * 2 ** n);</div>
+          <div class="f04-say-it-back-ln"><i>6</i>}</div></div></div>
+        <div class="f04-say-it-back-line said"><b>You said</b>It tries 3 times, then gives up.</div>
+      </div></div>
+  </div>
+  <div class="f04-say-it-back-win f04-say-it-back-tm" data-artifact>
+    <div class="f04-say-it-back-bar"><u></u><u></u><u></u><span class="f04-say-it-back-tt" data-label>coding agent</span></div>
+    <div class="f04-say-it-back-tb">
+      <div class="f04-say-it-back-tl t1">$ claude</div>
+      <div class="f04-say-it-back-tl t2 in">> let's build an uploader</div>
+      <div class="f04-say-it-back-tl t3">● Page: http://127.0.0.1:4747</div>
+      <div class="f04-say-it-back-tl t4 in">> they want: a file sent in parts</div>
+      <div class="f04-say-it-back-tl t5">● Drew the plan. Asked: tries?</div>
+      <div class="f04-say-it-back-tl t6 in">> they said: 3</div>
+      <div class="f04-say-it-back-tl t7">● Building src/upload.js</div>
+      <div class="f04-say-it-back-tl t8">● Built. Its lines are on the page</div>
+      <div class="f04-say-it-back-tl t9 in">> they said it back: matched</div>
+    </div>
+  </div>
+  <div class="f04-say-it-back-you"><div class="f04-say-it-back-tag ytag">You</div><div class="f04-say-it-back-say y1">&ldquo;It tries three times, then gives up.&rdquo;</div></div>
+  <div class="f04-say-it-back-vp"><i class="f04-say-it-back-pulse"></i><i class="f04-say-it-back-dot"></i><div class="f04-say-it-back-tag">Voice partner</div><div class="f04-say-it-back-say v1">That matches the code.</div></div>
+
+  </div>
+</div>
+<script src="assets/vendor/gsap.min.js"></script>
+<script>
+(function () {
+  var ID = "04-say-it-back";
+  var root = document.querySelector('[data-composition-id="' + ID + '"]');
+  var q = function (s) { return root.querySelector(s); }, qa = function (s) { return root.querySelectorAll(s); };
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
+  window.__timelines[ID] = tl;
+  var DUR = 10.389, E = "power3.out";
+  var show = function (s, t, y) { tl.fromTo(qa(s), { opacity: 0, y: y == null ? 8 : y }, { opacity: 1, y: 0, duration: 0.45, ease: E }, t); };
+  var hide = function (s, t) { tl.to(qa(s), { opacity: 0, duration: 0.25 }, t); };
+  var swap = function (a, b, t) { hide(a, t); tl.to(qa(b), { opacity: 1, duration: 0.3 }, t + 0.2); };
+  var speak = function (t) { tl.fromTo(q(".f04-say-it-back-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t); tl.fromTo(q(".f04-say-it-back-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t + 0.7); };
+  var type = function (s, t) { tl.fromTo(qa(s), { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.3 }, t); };
+
+  gsap.set(qa(".f04-say-it-back-say, .f04-say-it-back-tl.t8, .f04-say-it-back-tl.t9, .f04-say-it-back-ex, .said, .f04-say-it-back-pill.o3, .f04-say-it-back-pill.o4, .f04-say-it-back-pill.c2"), { opacity: 0 });
+  swap(".f04-say-it-back-pill.o2", ".f04-say-it-back-pill.o3", 0.22); swap(".f04-say-it-back-pill.c1", ".f04-say-it-back-pill.c2", 0.22); show(".f04-say-it-back-tl.t8", 0.52);
+  show(".f04-say-it-back-ex", 1.57);
+  show(".f04-say-it-back-say.y1", 4.17); show(".said", 4.88); show(".f04-say-it-back-tl.t9", 5.18);
+  swap(".f04-say-it-back-pill.o3", ".f04-say-it-back-pill.o4", 7.3); speak(7.3); show(".f04-say-it-back-say.v1", 7.5);
+  tl.to({}, { duration: 0.001 }, DUR - 0.001);
+})();
+</script>
+</template>
