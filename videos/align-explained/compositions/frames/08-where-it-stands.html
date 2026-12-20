@@ -1,0 +1,39 @@
+<template>
+<style>
+  #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--rp-paper); }
+  .f08-where-it-stands-glow { position:absolute; left:-3px; top:-3px; right:-3px; bottom:-3px; border:5px solid var(--rp-coral); border-radius:10px; opacity:0; }
+  .f08-where-it-stands-place { position:absolute; left:128px; top:84px; font:500 26px/1 "JetBrains Mono"; letter-spacing:0.06em; color:rgba(var(--rp-ink-rgb),0.62); white-space:nowrap; }
+
+  .f08-where-it-stands-line { position:absolute; left:360px; width:1300px; display:flex; align-items:center; gap:36px; }
+  .f08-where-it-stands-mark { width:64px; height:64px; flex:none; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font:600 40px/1 "Inter"; }
+  .f08-where-it-stands-mark.ok { background:var(--rp-ink); color:var(--rp-paper); }
+  .f08-where-it-stands-mark.todo { border:6px solid var(--rp-coral); }
+  .f08-where-it-stands-line b { font:400 84px/1 "EB Garamond"; letter-spacing:-0.018em; color:var(--rp-ink); font-weight:400; }
+  .f08-where-it-stands-line span { font:400 36px/1.2 "Inter"; color:rgba(var(--rp-ink-rgb),0.8); margin-left:12px; }
+  .f08-where-it-stands-doc { position:absolute; left:460px; top:700px; font:500 34px/1 "JetBrains Mono"; color:var(--rp-ink); background:var(--rp-tile); padding:14px 24px; border-radius:8px; }
+</style>
+<div id="root" data-composition-id="08-where-it-stands" data-width="1920" data-height="1080" data-duration="15" data-band="bottom">
+
+  <div class="f08-where-it-stands-line a" style="top:280px"><i class="f08-where-it-stands-mark ok">✓</i><b>Works today</b><span>the page and its checks</span></div>
+  <div class="f08-where-it-stands-line b" style="top:470px"><i class="f08-where-it-stands-mark todo"></i><b>Not yet run</b><span>a session with a real voice partner</span></div>
+  <div class="f08-where-it-stands-doc">docs/align.md</div>
+</div>
+<script src="assets/vendor/gsap.min.js"></script>
+<script>
+(function () {
+  var ID = "08-where-it-stands";
+  var root = document.querySelector('[data-composition-id="' + ID + '"]');
+  var q = function (s) { return root.querySelector(s); }, qa = function (s) { return root.querySelectorAll(s); };
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
+  window.__timelines[ID] = tl;
+  var DUR = 8.811, E = "power3.out";
+  var show = function (s, t, y) { tl.fromTo(qa(s), { opacity: 0, y: y == null ? 10 : y }, { opacity: 1, y: 0, duration: 0.5, ease: E }, t); };
+  var lit = function (s, t, on) { tl.to(qa(s + " > .f08-where-it-stands-glow"), { opacity: on ? 1 : 0, duration: 0.3 }, t); };
+
+  gsap.set(qa(".f08-where-it-stands-line, .f08-where-it-stands-doc"), { opacity: 0 });
+  show(".f08-where-it-stands-line.a", 1.02); show(".f08-where-it-stands-line.b", 6.34); show(".f08-where-it-stands-doc", 8.26);
+  tl.to({}, { duration: 0.001 }, DUR - 0.001);
+})();
+</script>
+</template>

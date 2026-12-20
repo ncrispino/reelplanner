@@ -7,7 +7,6 @@ arc: how-to-process, one example followed through
 audience: someone who uses a coding agent and has not seen align
 mode: autonomous
 music: none
-kind: explainer
 before: none
 plain: miss, step, agent
 terms: voice partner = a model that hears you and sees your screen, and talks with you; repo = the folder of code a project keeps in git; coding agent = a model that reads and changes the code in your repo, such as Claude Code
@@ -25,7 +24,7 @@ terms: voice partner = a model that hears you and sees your screen, and talks wi
 
 - scene: One block of code in the centre; on its left a simple sketch of how a person pictures it, on its right a different sketch of how the agent pictures it; the two sketches do not match, and the mismatch is marked
 - voiceover: "You and your coding agent can picture the same code differently. You find out late: a plan that misses the point, or a change that surprises you. `reelplanner align` finds those differences early, by talking."
-- duration: 13s
+- duration: 12.832s
 - transition_in: cut
 - status: outline
 - src: compositions/frames/01-two-pictures.html
@@ -49,7 +48,7 @@ Scene 3 (9.0–13.0s): the labels dim; on "`reelplanner align`" the name lands i
 
 - scene: Three lanes appear one at a time, each a labelled box with one line under it saying what it can do
 - voiceover: "Three take part. You say how you think the code works. A voice partner, a model that hears you and sees your screen, talks with you. And your coding agent, the only one that can read the whole repo, keeps one page of what you find."
-- duration: 17s
+- duration: 13.472s
 - transition_in: push-slide LEFT
 - status: outline
 - src: compositions/frames/02-three-take-part.html
@@ -73,7 +72,7 @@ Scene 3 (10.5–17.0s): the middle lane goes to ink; on "coding agent" the right
 
 - scene: The three lanes; a speech line leaves You, reaches the Voice partner, and is passed on, word for word, to the Coding agent
 - voiceover: "Here is a made-up session. You're about to change how uploads retry, so you speak first: when a part fails, the client tries three more times, then gives up. The voice partner passes that to the agent in your words. A wrong guess is what we're looking for."
-- duration: 17s
+- duration: 14.475s
 - transition_in: push-slide LEFT
 - status: outline
 - src: compositions/frames/03-you-speak-first.html
@@ -96,7 +95,7 @@ Scene 3 (10.5–17.0s): on "passes that" the quote travels along the arrow to th
 
 - scene: The page appears under the lanes with its first section: what you said beside what the code does, and the lines under them
 - voiceover: "The agent checks that against the code and adds a section to the page: what you said, beside what the code does. Here, it retries without end, every thirty seconds. Under it are the lines that show it, read straight from the repo, so they match the code."
-- duration: 16s
+- duration: 14.368s
 - transition_in: crossfade
 - status: outline
 - src: compositions/frames/04-the-agent-checks.html
@@ -119,7 +118,7 @@ Scene 3 (10.5–16.0s): on "the lines" the excerpt draws in line by line, with i
 
 - scene: The same section; three ways to settle it appear in a row, and the third is chosen; the chip changes
 - voiceover: "Now you talk it through until you settle it, one of three ways. Got it: the code is right, and now you know. The plan changes: what you pictured is what you want. Or, as here, the code is wrong: nobody meant it to retry forever, so it becomes a fix."
-- duration: 19s
+- duration: 14.389s
 - transition_in: crossfade
 - status: outline
 - src: compositions/frames/05-settle-it.html
@@ -142,7 +141,7 @@ Scene 3 (13.0–19.0s): on "the code is wrong" the third tile takes the coral an
 
 - scene: A second section appears on the page with only a question, marked "Your turn"; your answer fills in, then the code's, then the chip
 - voiceover: "It goes the other way too. The agent puts a question on the page with no answer under it: what happens to the parts already sent when you cancel? You answer first: they're deleted. Only then does the page show the code: they're kept for a day. This time you say, got it."
-- duration: 19s
+- duration: 15.477s
 - transition_in: push-slide LEFT
 - status: outline
 - src: compositions/frames/06-your-turn.html
@@ -165,7 +164,7 @@ Scene 3 (13.5–19.0s): on "got it" the chip changes to "Got it" and loses its c
 
 - scene: The page pulled back: several sections, their chips turning from Open to settled one by one; then a Summary lands at the top
 - voiceover: "You keep going, your questions and its questions, until nothing on the page is open. The page then leads with a summary: what you now know, what changes in the plan, and what is wrong in the code."
-- duration: 14s
+- duration: 11.403s
 - transition_in: crossfade
 - status: outline
 - src: compositions/frames/07-nothing-open.html
@@ -187,7 +186,7 @@ Scene 2 (7.0–14.0s): on "a summary" the Summary box draws at the top; its thre
 
 - scene: Two plain lines: what works today, and what has not been tried yet
 - voiceover: "The page and its checks work today. A whole session with a real voice partner, such as OpenAI's Skydive, has not been run yet. That is the next step."
-- duration: 12s
+- duration: 15s
 - transition_in: push-slide LEFT
 - status: outline
 - src: compositions/frames/08-where-it-stands.html

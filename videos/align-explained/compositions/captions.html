@@ -1,0 +1,269 @@
+<template id="captions-template" data-composition-id="captions" data-width="1920" data-height="1080">
+<script src="assets/vendor/gsap.min.js"></script>
+
+
+<style data-brand-tokens>
+      :root {
+      --ink: var(--rp-ink);
+      --cream: var(--rp-paper);
+      --tile: var(--rp-tile);
+      --tile-strong: var(--rp-tile-2);
+      --coral: var(--rp-coral);
+      --navy: var(--rp-data);
+      --navy-soft: var(--rp-slab);
+      --navy-elev: var(--rp-slab-bar);
+      --cap-ink: var(--rp-ink);
+      --cap-canvas: var(--rp-paper);
+      --cap-accent: var(--rp-coral);
+      --cap-accent-2: var(--rp-tile-2);
+      --font-display: "EB Garamond", system-ui, serif;
+      --font-body: "Inter", system-ui, sans-serif;
+      --cap-band-top: 900px;
+      --cap-band-height: 180px;
+      }
+    </style>
+
+<style>
+  #captions-root {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .caption-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+  /* the keep-out band, from captionBand(H) — frame content stays above it */
+  .caption-stage {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--cap-band-top, 900px);
+    height: var(--cap-band-height, 180px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .caption-group {
+    /* every group is absolutely stacked over the SAME band — exactly one shown at a
+       time via opacity. Must be absolute: in-flow groups would lay out side-by-side. */
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+  }
+
+  /* THE lifted cream card — warm cream fill, 1px hairline ink border, one soft warm
+     shadow (code-editorial's only elevation language), 12px radius, no tilt */
+  .caption-pill {
+    max-width: 78%;
+    padding: 22px 44px 26px;
+    background: var(--cap-canvas, var(--rp-paper));
+    border: 1px solid color-mix(in srgb, var(--cap-ink, var(--rp-ink)) 12%, transparent);
+    border-radius: 12px;
+    box-shadow:
+      0 1px 3px color-mix(in srgb, var(--cap-ink, var(--rp-ink)) 8%, transparent),
+      0 4px 16px color-mix(in srgb, var(--cap-ink, var(--rp-ink)) 4%, transparent);
+  }
+  .caption-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.12em 0.3em;
+    font-family: "EB Garamond", Georgia, serif;
+    font-weight: 500;
+    font-size: clamp(40px, 4.4vw, 56px);
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+  }
+
+  /* upcoming — faint warm ink, no underline */
+  .caption-word {
+    display: inline-block;
+    padding: 0 0.02em 0.06em;
+    color: color-mix(in srgb, var(--cap-ink, var(--rp-ink)) 40%, var(--cap-canvas, var(--rp-paper)));
+    border-bottom: 3px solid transparent;
+  }
+  /* current word — full ink under the coral voltage underline (the brand's signature
+     inline-link gesture; border-bottom = underline without layout shift) */
+  .caption-word.is-active {
+    color: var(--cap-ink, var(--rp-ink));
+    border-bottom: 3px solid var(--cap-accent, var(--rp-coral));
+  }
+  /* already spoken — solid warm ink, underline cleared */
+  .caption-word.is-spoken {
+    color: var(--cap-ink, var(--rp-ink));
+    border-bottom: 3px solid transparent;
+  }
+
+  /* optional per-word accents (dormant until a word-classer tags them) */
+  /* brand / key term — the expressive EB Garamond italic */
+  .caption-word.cap-brand {
+    font-style: italic;
+    color: var(--cap-ink, var(--rp-ink));
+  }
+  .caption-word.cap-brand.is-active {
+    border-bottom: 3px solid var(--cap-accent, var(--rp-coral));
+  }
+  /* numerals / data — slightly recessed warm ink */
+  .caption-word.cap-num {
+    color: color-mix(in srgb, var(--cap-ink, var(--rp-ink)) 72%, var(--cap-canvas, var(--rp-paper)));
+  }
+  /* emphasis — a persistent coral voltage underline */
+  .caption-word.cap-cta {
+    border-bottom: 3px solid var(--cap-accent-2, var(--rp-tile-2));
+    color: var(--cap-ink, var(--rp-ink));
+  }
+
+  @media (max-aspect-ratio: 9/16) {
+    .caption-pill {
+      max-width: 92%;
+    }
+    .caption-line {
+      font-size: clamp(34px, 5.4vw, 46px);
+    }
+  }
+</style>
+
+<div
+  id="captions-root"
+  data-composition-id="captions"
+  data-timeline-locked
+  data-start="0"
+  data-duration="111.416"
+  data-fps="30"
+  data-width="1920"
+  data-height="1080"
+>
+  <div class="caption-layer" aria-hidden="true">
+    <div id="caption-stage" class="caption-stage"></div>
+  </div>
+</div>
+
+<script>
+  // captions.mjs injects the engine's scene-aware groups + real duration here.
+  /* rp-caption-code: a caption word's code part (names.md) in code markup, inside its .caption-word span, so the karaoke className sets on the word leave it alone */
+  function __rpShowWord(span, w, tail) {
+    var t = String(w.text), c = w.code ? String(w.code) : "", i = c ? t.indexOf(c) : -1;
+    if (i < 0) { span.textContent = t + (tail || ""); return; }
+    // the script's backticks mark the code; the chip shows it, so they are never shown as letters beside it
+    var before = t.slice(0, i).replace(/`/g, ""), after = t.slice(i + c.length).replace(/`/g, "");
+    if (before) span.appendChild(document.createTextNode(before));
+    var code = document.createElement("code"); code.className = "cap-code"; if (w.run) code.setAttribute("data-run", w.run); code.textContent = c; span.appendChild(code);
+    if (after || tail) span.appendChild(document.createTextNode(after + (tail || "")));
+  }
+  var GROUPS = [{"id":"caption-group-0","frame":1,"start":0.05,"end":3.4,"text":"You and your coding agent can picture the same code differently.","words":[{"id":"caption-word-0-0","text":"You","start":0.05,"end":0.17},{"id":"caption-word-0-1","text":"and","start":0.17,"end":0.34},{"id":"caption-word-0-2","text":"your","start":0.34,"end":0.55},{"id":"caption-word-0-3","text":"coding","start":0.57,"end":0.92},{"id":"caption-word-0-4","text":"agent","start":0.92,"end":1.2},{"id":"caption-word-0-5","text":"can","start":1.26,"end":1.39},{"id":"caption-word-0-6","text":"picture","start":1.45,"end":1.79},{"id":"caption-word-0-7","text":"the","start":1.85,"end":1.98},{"id":"caption-word-0-8","text":"same","start":1.98,"end":2.22},{"id":"caption-word-0-9","text":"code","start":2.22,"end":2.46},{"id":"caption-word-0-10","text":"differently.","start":2.46,"end":3.35}]},{"id":"caption-group-1","frame":1,"start":3.41,"end":6.32,"text":"You find out late: a plan that misses the point,","words":[{"id":"caption-word-1-0","text":"You","start":3.41,"end":3.59},{"id":"caption-word-1-1","text":"find","start":3.59,"end":3.89},{"id":"caption-word-1-2","text":"out","start":3.91,"end":4.13},{"id":"caption-word-1-3","text":"late:","start":4.13,"end":4.57},{"id":"caption-word-1-4","text":"a","start":4.62,"end":4.66},{"id":"caption-word-1-5","text":"plan","start":4.66,"end":4.91},{"id":"caption-word-1-6","text":"that","start":4.98,"end":5.2},{"id":"caption-word-1-7","text":"misses","start":5.2,"end":5.63},{"id":"caption-word-1-8","text":"the","start":5.64,"end":5.87},{"id":"caption-word-1-9","text":"point,","start":5.87,"end":6.28}]},{"id":"caption-group-2","frame":1,"start":6.33,"end":8.72,"text":"or a change that surprises you.","words":[{"id":"caption-word-2-0","text":"or","start":6.33,"end":6.45},{"id":"caption-word-2-1","text":"a","start":6.45,"end":6.53},{"id":"caption-word-2-2","text":"change","start":6.53,"end":7.04},{"id":"caption-word-2-3","text":"that","start":7.04,"end":7.38},{"id":"caption-word-2-4","text":"surprises","start":7.38,"end":8.15},{"id":"caption-word-2-5","text":"you.","start":8.15,"end":8.68}]},{"id":"caption-group-3","frame":1,"start":8.73,"end":11.31,"text":"`reelplanner align` finds those differences early,","words":[{"id":"caption-word-3-0","text":"`reelplanner","start":8.73,"end":9.48,"code":"reelplanner","run":"start"},{"id":"caption-word-3-1","text":"align`","start":9.48,"end":9.84,"code":"align","run":"end"},{"id":"caption-word-3-2","text":"finds","start":9.84,"end":10.23},{"id":"caption-word-3-3","text":"those","start":10.3,"end":10.46},{"id":"caption-word-3-4","text":"differences","start":10.46,"end":10.95},{"id":"caption-word-3-5","text":"early,","start":10.95,"end":11.32}]},{"id":"caption-group-4","frame":1,"start":11.32,"end":12.152,"text":"by talking.","words":[{"id":"caption-word-4-0","text":"by","start":11.32,"end":11.45},{"id":"caption-word-4-1","text":"talking.","start":11.45,"end":12.032}]},{"id":"caption-group-5","frame":2,"start":12.952,"end":14.212,"text":"3 take part.","words":[{"id":"caption-word-5-0","text":"3","start":12.952,"end":13.222},{"id":"caption-word-5-1","text":"take","start":13.222,"end":13.532},{"id":"caption-word-5-2","text":"part.","start":13.532,"end":14.092}]},{"id":"caption-group-6","frame":2,"start":14.212,"end":16.122,"text":"You say how you think the code works.","words":[{"id":"caption-word-6-0","text":"You","start":14.212,"end":14.282},{"id":"caption-word-6-1","text":"say","start":14.282,"end":14.472},{"id":"caption-word-6-2","text":"how","start":14.472,"end":14.552},{"id":"caption-word-6-3","text":"you","start":14.662,"end":14.852},{"id":"caption-word-6-4","text":"think","start":14.852,"end":15.132},{"id":"caption-word-6-5","text":"the","start":15.132,"end":15.412},{"id":"caption-word-6-6","text":"code","start":15.412,"end":15.602},{"id":"caption-word-6-7","text":"works.","start":15.602,"end":16.132}]},{"id":"caption-group-7","frame":2,"start":16.132,"end":19.272,"text":"A voice partner, a model that hears you and sees your screen,","words":[{"id":"caption-word-7-0","text":"A","start":16.132,"end":16.252},{"id":"caption-word-7-1","text":"voice","start":16.252,"end":16.482},{"id":"caption-word-7-2","text":"partner,","start":16.492,"end":17.052},{"id":"caption-word-7-3","text":"a","start":17.052,"end":17.442},{"id":"caption-word-7-4","text":"model","start":17.442,"end":17.532},{"id":"caption-word-7-5","text":"that","start":17.532,"end":17.742},{"id":"caption-word-7-6","text":"hears","start":17.742,"end":18.002},{"id":"caption-word-7-7","text":"you","start":18.002,"end":18.172},{"id":"caption-word-7-8","text":"and","start":18.292,"end":18.322},{"id":"caption-word-7-9","text":"sees","start":18.322,"end":18.522},{"id":"caption-word-7-10","text":"your","start":18.522,"end":18.632},{"id":"caption-word-7-11","text":"screen,","start":18.742,"end":19.152}]},{"id":"caption-group-8","frame":2,"start":19.482,"end":20.292,"text":"talks with you.","words":[{"id":"caption-word-8-0","text":"talks","start":19.482,"end":19.572},{"id":"caption-word-8-1","text":"with","start":19.572,"end":19.912},{"id":"caption-word-8-2","text":"you.","start":19.912,"end":20.172}]},{"id":"caption-group-9","frame":2,"start":20.292,"end":23.672,"text":"And your coding agent, the only one that can read the whole repo,","words":[{"id":"caption-word-9-0","text":"And","start":20.292,"end":20.342},{"id":"caption-word-9-1","text":"your","start":20.342,"end":20.562},{"id":"caption-word-9-2","text":"coding","start":20.562,"end":20.902},{"id":"caption-word-9-3","text":"agent,","start":20.902,"end":21.312},{"id":"caption-word-9-4","text":"the","start":21.482,"end":21.522},{"id":"caption-word-9-5","text":"only","start":21.522,"end":21.802},{"id":"caption-word-9-6","text":"one","start":21.802,"end":22.032},{"id":"caption-word-9-7","text":"that","start":22.032,"end":22.122},{"id":"caption-word-9-8","text":"can","start":22.182,"end":22.292},{"id":"caption-word-9-9","text":"read","start":22.342,"end":22.572},{"id":"caption-word-9-10","text":"the","start":22.692,"end":22.782},{"id":"caption-word-9-11","text":"whole","start":22.782,"end":23.032},{"id":"caption-word-9-12","text":"repo,","start":23.142,"end":23.552}]},{"id":"caption-group-10","frame":2,"start":23.882,"end":25.624,"text":"keeps one page of what you find.","words":[{"id":"caption-word-10-0","text":"keeps","start":23.882,"end":23.902},{"id":"caption-word-10-1","text":"one","start":23.902,"end":24.112},{"id":"caption-word-10-2","text":"page","start":24.112,"end":24.392},{"id":"caption-word-10-3","text":"of","start":24.392,"end":24.522},{"id":"caption-word-10-4","text":"what","start":24.522,"end":24.792},{"id":"caption-word-10-5","text":"you","start":24.852,"end":25.022},{"id":"caption-word-10-6","text":"find.","start":25.022,"end":25.504}]},{"id":"caption-group-11","frame":3,"start":26.374,"end":27.954,"text":"Here is a made-up session.","words":[{"id":"caption-word-11-0","text":"Here","start":26.374,"end":26.614},{"id":"caption-word-11-1","text":"is","start":26.614,"end":26.774},{"id":"caption-word-11-2","text":"a","start":26.774,"end":26.854},{"id":"caption-word-11-3","text":"made-up","start":26.854,"end":27.164},{"id":"caption-word-11-4","text":"session.","start":27.324,"end":27.904}]},{"id":"caption-group-12","frame":3,"start":27.964,"end":29.934,"text":"You're about to change how uploads retry,","words":[{"id":"caption-word-12-0","text":"You're","start":27.964,"end":28.244},{"id":"caption-word-12-1","text":"about","start":28.244,"end":28.534},{"id":"caption-word-12-2","text":"to","start":28.534,"end":28.644},{"id":"caption-word-12-3","text":"change","start":28.644,"end":28.984},{"id":"caption-word-12-4","text":"how","start":28.984,"end":29.074},{"id":"caption-word-12-5","text":"uploads","start":29.494,"end":29.544},{"id":"caption-word-12-6","text":"retry,","start":29.554,"end":29.854}]},{"id":"caption-group-13","frame":3,"start":29.944,"end":32.254,"text":"so you speak first: when a part fails,","words":[{"id":"caption-word-13-0","text":"so","start":29.944,"end":30.024},{"id":"caption-word-13-1","text":"you","start":30.024,"end":30.244},{"id":"caption-word-13-2","text":"speak","start":30.244,"end":30.614},{"id":"caption-word-13-3","text":"first:","start":30.614,"end":31.054},{"id":"caption-word-13-4","text":"when","start":31.294,"end":31.484},{"id":"caption-word-13-5","text":"a","start":31.484,"end":31.534},{"id":"caption-word-13-6","text":"part","start":31.544,"end":31.804},{"id":"caption-word-13-7","text":"fails,","start":31.804,"end":32.264}]},{"id":"caption-group-14","frame":3,"start":32.264,"end":34.124,"text":"the client tries 3 more times,","words":[{"id":"caption-word-14-0","text":"the","start":32.264,"end":32.374},{"id":"caption-word-14-1","text":"client","start":32.414,"end":32.484},{"id":"caption-word-14-2","text":"tries","start":32.874,"end":33.104},{"id":"caption-word-14-3","text":"3","start":33.104,"end":33.444},{"id":"caption-word-14-4","text":"more","start":33.444,"end":33.714},{"id":"caption-word-14-5","text":"times,","start":33.714,"end":34.064}]},{"id":"caption-group-15","frame":3,"start":34.134,"end":35.154,"text":"then gives up.","words":[{"id":"caption-word-15-0","text":"then","start":34.134,"end":34.354},{"id":"caption-word-15-1","text":"gives","start":34.354,"end":34.714},{"id":"caption-word-15-2","text":"up.","start":34.714,"end":35.104}]},{"id":"caption-group-16","frame":3,"start":35.164,"end":38.174,"text":"The voice partner passes that to the agent in your words.","words":[{"id":"caption-word-16-0","text":"The","start":35.164,"end":35.274},{"id":"caption-word-16-1","text":"voice","start":35.274,"end":35.554},{"id":"caption-word-16-2","text":"partner","start":35.554,"end":35.944},{"id":"caption-word-16-3","text":"passes","start":35.944,"end":36.254},{"id":"caption-word-16-4","text":"that","start":36.294,"end":36.354},{"id":"caption-word-16-5","text":"to","start":36.354,"end":36.754},{"id":"caption-word-16-6","text":"the","start":36.754,"end":36.854},{"id":"caption-word-16-7","text":"agent","start":36.854,"end":37.114},{"id":"caption-word-16-8","text":"in","start":37.184,"end":37.324},{"id":"caption-word-16-9","text":"your","start":37.324,"end":37.604},{"id":"caption-word-16-10","text":"words.","start":37.604,"end":38.184}]},{"id":"caption-group-17","frame":3,"start":38.184,"end":40.099,"text":"A wrong guess is what we're looking for.","words":[{"id":"caption-word-17-0","text":"A","start":38.184,"end":38.254},{"id":"caption-word-17-1","text":"wrong","start":38.254,"end":38.514},{"id":"caption-word-17-2","text":"guess","start":38.514,"end":38.794},{"id":"caption-word-17-3","text":"is","start":38.794,"end":38.904},{"id":"caption-word-17-4","text":"what","start":38.904,"end":39.124},{"id":"caption-word-17-5","text":"we're","start":39.124,"end":39.334},{"id":"caption-word-17-6","text":"looking","start":39.334,"end":39.834},{"id":"caption-word-17-7","text":"for.","start":39.834,"end":39.979}]},{"id":"caption-group-18","frame":4,"start":40.829,"end":44.299,"text":"The agent checks that against the code and adds a section to the page:","words":[{"id":"caption-word-18-0","text":"The","start":40.829,"end":40.919},{"id":"caption-word-18-1","text":"agent","start":40.929,"end":41.189},{"id":"caption-word-18-2","text":"checks","start":41.189,"end":41.469},{"id":"caption-word-18-3","text":"that","start":41.519,"end":41.709},{"id":"caption-word-18-4","text":"against","start":41.709,"end":42.079},{"id":"caption-word-18-5","text":"the","start":42.079,"end":42.229},{"id":"caption-word-18-6","text":"code","start":42.229,"end":42.479},{"id":"caption-word-18-7","text":"and","start":42.529,"end":42.669},{"id":"caption-word-18-8","text":"adds","start":42.669,"end":42.929},{"id":"caption-word-18-9","text":"a","start":42.929,"end":42.949},{"id":"caption-word-18-10","text":"section","start":42.999,"end":43.449},{"id":"caption-word-18-11","text":"to","start":43.449,"end":43.579},{"id":"caption-word-18-12","text":"the","start":43.579,"end":43.769},{"id":"caption-word-18-13","text":"page:","start":43.769,"end":44.249}]},{"id":"caption-group-19","frame":4,"start":44.309,"end":46.699,"text":"what you said, beside what the code does.","words":[{"id":"caption-word-19-0","text":"what","start":44.309,"end":44.529},{"id":"caption-word-19-1","text":"you","start":44.529,"end":44.729},{"id":"caption-word-19-2","text":"said,","start":44.729,"end":44.949},{"id":"caption-word-19-3","text":"beside","start":44.999,"end":45.409},{"id":"caption-word-19-4","text":"what","start":45.409,"end":45.679},{"id":"caption-word-19-5","text":"the","start":45.679,"end":45.879},{"id":"caption-word-19-6","text":"code","start":45.879,"end":46.149},{"id":"caption-word-19-7","text":"does.","start":46.149,"end":46.659}]},{"id":"caption-group-20","frame":4,"start":46.709,"end":49.899,"text":"Here, it retries without end, every 30 seconds.","words":[{"id":"caption-word-20-0","text":"Here,","start":46.709,"end":47.079},{"id":"caption-word-20-1","text":"it","start":47.079,"end":47.219},{"id":"caption-word-20-2","text":"retries","start":47.219,"end":47.709},{"id":"caption-word-20-3","text":"without","start":47.709,"end":48.199},{"id":"caption-word-20-4","text":"end,","start":48.199,"end":48.409},{"id":"caption-word-20-5","text":"every","start":48.409,"end":48.759},{"id":"caption-word-20-6","text":"30","start":48.759,"end":49.169},{"id":"caption-word-20-7","text":"seconds.","start":49.169,"end":49.779}]},{"id":"caption-group-21","frame":4,"start":49.989,"end":51.819,"text":"Under it are the lines that show it,","words":[{"id":"caption-word-21-0","text":"Under","start":49.989,"end":50.259},{"id":"caption-word-21-1","text":"it","start":50.259,"end":50.389},{"id":"caption-word-21-2","text":"are","start":50.389,"end":50.579},{"id":"caption-word-21-3","text":"the","start":50.579,"end":50.729},{"id":"caption-word-21-4","text":"lines","start":50.809,"end":51.089},{"id":"caption-word-21-5","text":"that","start":51.089,"end":51.339},{"id":"caption-word-21-6","text":"show","start":51.349,"end":51.609},{"id":"caption-word-21-7","text":"it,","start":51.609,"end":51.779}]},{"id":"caption-group-22","frame":4,"start":51.829,"end":54.467,"text":"read straight from the repo, so they match the code.","words":[{"id":"caption-word-22-0","text":"read","start":51.829,"end":52.009},{"id":"caption-word-22-1","text":"straight","start":52.009,"end":52.469},{"id":"caption-word-22-2","text":"from","start":52.519,"end":52.709},{"id":"caption-word-22-3","text":"the","start":52.709,"end":52.879},{"id":"caption-word-22-4","text":"repo,","start":52.879,"end":53.089},{"id":"caption-word-22-5","text":"so","start":53.139,"end":53.259},{"id":"caption-word-22-6","text":"they","start":53.259,"end":53.509},{"id":"caption-word-22-7","text":"match","start":53.509,"end":53.809},{"id":"caption-word-22-8","text":"the","start":53.809,"end":53.999},{"id":"caption-word-22-9","text":"code.","start":54.009,"end":54.347}]},{"id":"caption-group-23","frame":5,"start":55.177,"end":56.947,"text":"Now you talk it through until you settle it,","words":[{"id":"caption-word-23-0","text":"Now","start":55.177,"end":55.297},{"id":"caption-word-23-1","text":"you","start":55.297,"end":55.447},{"id":"caption-word-23-2","text":"talk","start":55.447,"end":55.647},{"id":"caption-word-23-3","text":"it","start":55.647,"end":55.687},{"id":"caption-word-23-4","text":"through","start":55.757,"end":56.097},{"id":"caption-word-23-5","text":"until","start":56.097,"end":56.347},{"id":"caption-word-23-6","text":"you","start":56.347,"end":56.497},{"id":"caption-word-23-7","text":"settle","start":56.497,"end":56.797},{"id":"caption-word-23-8","text":"it,","start":56.797,"end":56.917}]},{"id":"caption-group-24","frame":5,"start":56.957,"end":58.227,"text":"one of 3 ways.","words":[{"id":"caption-word-24-0","text":"one","start":56.957,"end":57.147},{"id":"caption-word-24-1","text":"of","start":57.147,"end":57.257},{"id":"caption-word-24-2","text":"3","start":57.317,"end":57.567},{"id":"caption-word-24-3","text":"ways.","start":57.697,"end":58.207}]},{"id":"caption-group-25","frame":5,"start":58.237,"end":59.697,"text":"Got it: the code is right,","words":[{"id":"caption-word-25-0","text":"Got","start":58.237,"end":58.537},{"id":"caption-word-25-1","text":"it:","start":58.597,"end":59.047},{"id":"caption-word-25-2","text":"the","start":59.047,"end":59.187},{"id":"caption-word-25-3","text":"code","start":59.187,"end":59.367},{"id":"caption-word-25-4","text":"is","start":59.367,"end":59.457},{"id":"caption-word-25-5","text":"right,","start":59.457,"end":59.697}]},{"id":"caption-group-26","frame":5,"start":59.707,"end":60.927,"text":"and now you know.","words":[{"id":"caption-word-26-0","text":"and","start":59.707,"end":59.907},{"id":"caption-word-26-1","text":"now","start":59.957,"end":60.147},{"id":"caption-word-26-2","text":"you","start":60.147,"end":60.367},{"id":"caption-word-26-3","text":"know.","start":60.367,"end":60.897}]},{"id":"caption-group-27","frame":5,"start":60.937,"end":63.947,"text":"The plan changes: what you pictured is what you want.","words":[{"id":"caption-word-27-0","text":"The","start":60.937,"end":61.127},{"id":"caption-word-27-1","text":"plan","start":61.127,"end":61.417},{"id":"caption-word-27-2","text":"changes:","start":61.417,"end":62.167},{"id":"caption-word-27-3","text":"what","start":62.197,"end":62.417},{"id":"caption-word-27-4","text":"you","start":62.417,"end":62.577},{"id":"caption-word-27-5","text":"pictured","start":62.597,"end":63.097},{"id":"caption-word-27-6","text":"is","start":63.097,"end":63.207},{"id":"caption-word-27-7","text":"what","start":63.227,"end":63.467},{"id":"caption-word-27-8","text":"you","start":63.467,"end":63.647},{"id":"caption-word-27-9","text":"want.","start":63.647,"end":63.927}]},{"id":"caption-group-28","frame":5,"start":63.957,"end":65.927,"text":"Or, as here, the code is wrong:","words":[{"id":"caption-word-28-0","text":"Or,","start":63.957,"end":64.077},{"id":"caption-word-28-1","text":"as","start":64.077,"end":64.227},{"id":"caption-word-28-2","text":"here,","start":64.227,"end":64.467},{"id":"caption-word-28-3","text":"the","start":64.537,"end":64.767},{"id":"caption-word-28-4","text":"code","start":64.767,"end":65.077},{"id":"caption-word-28-5","text":"is","start":65.077,"end":65.227},{"id":"caption-word-28-6","text":"wrong:","start":65.227,"end":65.907}]},{"id":"caption-group-29","frame":5,"start":65.937,"end":67.577,"text":"nobody meant it to retry forever,","words":[{"id":"caption-word-29-0","text":"nobody","start":65.937,"end":66.237},{"id":"caption-word-29-1","text":"meant","start":66.297,"end":66.557},{"id":"caption-word-29-2","text":"it","start":66.627,"end":66.707},{"id":"caption-word-29-3","text":"to","start":66.707,"end":66.827},{"id":"caption-word-29-4","text":"retry","start":66.827,"end":67.127},{"id":"caption-word-29-5","text":"forever,","start":67.127,"end":67.587}]},{"id":"caption-group-30","frame":5,"start":67.587,"end":68.856,"text":"so it becomes a fix.","words":[{"id":"caption-word-30-0","text":"so","start":67.587,"end":67.727},{"id":"caption-word-30-1","text":"it","start":67.727,"end":67.867},{"id":"caption-word-30-2","text":"becomes","start":67.867,"end":68.357},{"id":"caption-word-30-3","text":"a","start":68.357,"end":68.377},{"id":"caption-word-30-4","text":"fix.","start":68.427,"end":68.736}]},{"id":"caption-group-31","frame":6,"start":69.576,"end":71.206,"text":"It goes the other way too.","words":[{"id":"caption-word-31-0","text":"It","start":69.576,"end":69.696},{"id":"caption-word-31-1","text":"goes","start":69.696,"end":70.016},{"id":"caption-word-31-2","text":"the","start":70.016,"end":70.256},{"id":"caption-word-31-3","text":"other","start":70.256,"end":70.656},{"id":"caption-word-31-4","text":"way","start":70.656,"end":70.766},{"id":"caption-word-31-5","text":"too.","start":71.156,"end":71.176}]},{"id":"caption-group-32","frame":6,"start":71.216,"end":74.486,"text":"The agent puts a question on the page with no answer under it:","words":[{"id":"caption-word-32-0","text":"The","start":71.216,"end":71.346},{"id":"caption-word-32-1","text":"agent","start":71.346,"end":71.626},{"id":"caption-word-32-2","text":"puts","start":71.626,"end":71.846},{"id":"caption-word-32-3","text":"a","start":71.846,"end":71.896},{"id":"caption-word-32-4","text":"question","start":71.896,"end":72.316},{"id":"caption-word-32-5","text":"on","start":72.366,"end":72.416},{"id":"caption-word-32-6","text":"the","start":72.596,"end":72.696},{"id":"caption-word-32-7","text":"page","start":72.846,"end":72.976},{"id":"caption-word-32-8","text":"with","start":73.006,"end":73.236},{"id":"caption-word-32-9","text":"no","start":73.236,"end":73.366},{"id":"caption-word-32-10","text":"answer","start":73.366,"end":73.766},{"id":"caption-word-32-11","text":"under","start":73.766,"end":74.096},{"id":"caption-word-32-12","text":"it:","start":74.096,"end":74.436}]},{"id":"caption-group-33","frame":6,"start":74.496,"end":77.206,"text":"what happens to the parts already sent when you cancel?","words":[{"id":"caption-word-33-0","text":"what","start":74.496,"end":74.656},{"id":"caption-word-33-1","text":"happens","start":74.656,"end":74.996},{"id":"caption-word-33-2","text":"to","start":75.006,"end":75.106},{"id":"caption-word-33-3","text":"the","start":75.106,"end":75.256},{"id":"caption-word-33-4","text":"parts","start":75.256,"end":75.536},{"id":"caption-word-33-5","text":"already","start":75.536,"end":75.686},{"id":"caption-word-33-6","text":"sent","start":76.116,"end":76.206},{"id":"caption-word-33-7","text":"when","start":76.216,"end":76.456},{"id":"caption-word-33-8","text":"you","start":76.456,"end":76.626},{"id":"caption-word-33-9","text":"cancel?","start":76.626,"end":77.166}]},{"id":"caption-group-34","frame":6,"start":77.216,"end":79.316,"text":"You answer first: they're deleted.","words":[{"id":"caption-word-34-0","text":"You","start":77.216,"end":77.386},{"id":"caption-word-34-1","text":"answer","start":77.386,"end":77.796},{"id":"caption-word-34-2","text":"first:","start":77.796,"end":78.296},{"id":"caption-word-34-3","text":"they're","start":78.296,"end":78.696},{"id":"caption-word-34-4","text":"deleted.","start":78.846,"end":79.266}]},{"id":"caption-group-35","frame":6,"start":79.326,"end":81.436,"text":"Only then does the page show the code:","words":[{"id":"caption-word-35-0","text":"Only","start":79.326,"end":79.576},{"id":"caption-word-35-1","text":"then","start":79.576,"end":79.846},{"id":"caption-word-35-2","text":"does","start":79.856,"end":80.136},{"id":"caption-word-35-3","text":"the","start":80.136,"end":80.346},{"id":"caption-word-35-4","text":"page","start":80.346,"end":80.496},{"id":"caption-word-35-5","text":"show","start":80.496,"end":80.966},{"id":"caption-word-35-6","text":"the","start":80.966,"end":81.116},{"id":"caption-word-35-7","text":"code:","start":81.116,"end":81.416}]},{"id":"caption-group-36","frame":6,"start":81.446,"end":82.776,"text":"they're kept for a day.","words":[{"id":"caption-word-36-0","text":"they're","start":81.446,"end":81.866},{"id":"caption-word-36-1","text":"kept","start":81.866,"end":82.126},{"id":"caption-word-36-2","text":"for","start":82.126,"end":82.286},{"id":"caption-word-36-3","text":"a","start":82.346,"end":82.386},{"id":"caption-word-36-4","text":"day.","start":82.386,"end":82.656}]},{"id":"caption-group-37","frame":6,"start":82.846,"end":84.333,"text":"This time you say, got it.","words":[{"id":"caption-word-37-0","text":"This","start":82.846,"end":83.076},{"id":"caption-word-37-1","text":"time","start":83.076,"end":83.336},{"id":"caption-word-37-2","text":"you","start":83.336,"end":83.516},{"id":"caption-word-37-3","text":"say,","start":83.516,"end":83.836},{"id":"caption-word-37-4","text":"got","start":83.836,"end":83.986},{"id":"caption-word-37-5","text":"it.","start":84.036,"end":84.213}]},{"id":"caption-group-38","frame":7,"start":85.053,"end":87.233,"text":"You keep going, your questions and its questions,","words":[{"id":"caption-word-38-0","text":"You","start":85.053,"end":85.183},{"id":"caption-word-38-1","text":"keep","start":85.203,"end":85.403},{"id":"caption-word-38-2","text":"going,","start":85.413,"end":85.703},{"id":"caption-word-38-3","text":"your","start":85.703,"end":85.893},{"id":"caption-word-38-4","text":"questions","start":85.943,"end":86.453},{"id":"caption-word-38-5","text":"and","start":86.453,"end":86.573},{"id":"caption-word-38-6","text":"its","start":86.633,"end":86.783},{"id":"caption-word-38-7","text":"questions,","start":86.783,"end":87.113}]},{"id":"caption-group-39","frame":7,"start":87.373,"end":89.603,"text":"until nothing on the page is open.","words":[{"id":"caption-word-39-0","text":"until","start":87.373,"end":87.593},{"id":"caption-word-39-1","text":"nothing","start":87.713,"end":88.213},{"id":"caption-word-39-2","text":"on","start":88.263,"end":88.353},{"id":"caption-word-39-3","text":"the","start":88.363,"end":88.583},{"id":"caption-word-39-4","text":"page","start":88.583,"end":88.873},{"id":"caption-word-39-5","text":"is","start":88.873,"end":89.013},{"id":"caption-word-39-6","text":"open.","start":89.013,"end":89.543}]},{"id":"caption-group-40","frame":7,"start":89.613,"end":91.783,"text":"The page then leads with a summary:","words":[{"id":"caption-word-40-0","text":"The","start":89.613,"end":89.803},{"id":"caption-word-40-1","text":"page","start":89.803,"end":90.113},{"id":"caption-word-40-2","text":"then","start":90.113,"end":90.353},{"id":"caption-word-40-3","text":"leads","start":90.433,"end":90.803},{"id":"caption-word-40-4","text":"with","start":90.803,"end":91.113},{"id":"caption-word-40-5","text":"a","start":91.113,"end":91.133},{"id":"caption-word-40-6","text":"summary:","start":91.193,"end":91.753}]},{"id":"caption-group-41","frame":7,"start":91.793,"end":94.203,"text":"what you now know, what changes in the plan,","words":[{"id":"caption-word-41-0","text":"what","start":91.793,"end":92.013},{"id":"caption-word-41-1","text":"you","start":92.133,"end":92.223},{"id":"caption-word-41-2","text":"now","start":92.223,"end":92.423},{"id":"caption-word-41-3","text":"know,","start":92.423,"end":92.823},{"id":"caption-word-41-4","text":"what","start":92.893,"end":93.093},{"id":"caption-word-41-5","text":"changes","start":93.093,"end":93.553},{"id":"caption-word-41-6","text":"in","start":93.553,"end":93.683},{"id":"caption-word-41-7","text":"the","start":93.683,"end":93.863},{"id":"caption-word-41-8","text":"plan,","start":94.093,"end":94.173}]},{"id":"caption-group-42","frame":7,"start":94.213,"end":95.736,"text":"and what is wrong in the code.","words":[{"id":"caption-word-42-0","text":"and","start":94.213,"end":94.353},{"id":"caption-word-42-1","text":"what","start":94.363,"end":94.593},{"id":"caption-word-42-2","text":"is","start":94.593,"end":94.713},{"id":"caption-word-42-3","text":"wrong","start":94.713,"end":94.953},{"id":"caption-word-42-4","text":"in","start":95.033,"end":95.133},{"id":"caption-word-42-5","text":"the","start":95.133,"end":95.243},{"id":"caption-word-42-6","text":"code.","start":95.313,"end":95.616}]},{"id":"caption-group-43","frame":8,"start":96.456,"end":98.556,"text":"The page and its checks work today.","words":[{"id":"caption-word-43-0","text":"The","start":96.456,"end":96.616},{"id":"caption-word-43-1","text":"page","start":96.616,"end":96.866},{"id":"caption-word-43-2","text":"and","start":96.886,"end":97.076},{"id":"caption-word-43-3","text":"its","start":97.106,"end":97.286},{"id":"caption-word-43-4","text":"checks","start":97.286,"end":97.646},{"id":"caption-word-43-5","text":"work","start":97.736,"end":97.966},{"id":"caption-word-43-6","text":"today.","start":97.966,"end":98.536}]},{"id":"caption-group-44","frame":8,"start":98.566,"end":100.646,"text":"A whole session with a real voice partner,","words":[{"id":"caption-word-44-0","text":"A","start":98.566,"end":98.596},{"id":"caption-word-44-1","text":"whole","start":98.596,"end":98.896},{"id":"caption-word-44-2","text":"session","start":98.896,"end":99.256},{"id":"caption-word-44-3","text":"with","start":99.326,"end":99.556},{"id":"caption-word-44-4","text":"a","start":99.556,"end":99.576},{"id":"caption-word-44-5","text":"real","start":99.636,"end":99.846},{"id":"caption-word-44-6","text":"voice","start":99.856,"end":100.116},{"id":"caption-word-44-7","text":"partner,","start":100.176,"end":100.616}]},{"id":"caption-group-45","frame":8,"start":100.656,"end":104.166,"text":"such as OpenAI's Skydive, has not been run yet.","words":[{"id":"caption-word-45-0","text":"such","start":100.656,"end":101.016},{"id":"caption-word-45-1","text":"as","start":101.016,"end":101.216},{"id":"caption-word-45-2","text":"OpenAI's","start":101.216,"end":101.816},{"id":"caption-word-45-3","text":"Skydive,","start":101.816,"end":102.736},{"id":"caption-word-45-4","text":"has","start":102.756,"end":102.956},{"id":"caption-word-45-5","text":"not","start":102.956,"end":103.176},{"id":"caption-word-45-6","text":"been","start":103.176,"end":103.466},{"id":"caption-word-45-7","text":"run","start":103.466,"end":103.686},{"id":"caption-word-45-8","text":"yet.","start":103.686,"end":104.136}]},{"id":"caption-group-46","frame":8,"start":104.176,"end":105.347,"text":"That is the next step.","words":[{"id":"caption-word-46-0","text":"That","start":104.176,"end":104.376},{"id":"caption-word-46-1","text":"is","start":104.376,"end":104.496},{"id":"caption-word-46-2","text":"the","start":104.496,"end":104.676},{"id":"caption-word-46-3","text":"next","start":104.676,"end":104.866},{"id":"caption-word-46-4","text":"step.","start":104.926,"end":105.227}]}];
+  var DURATION = 111.416;
+
+  (function () {
+    var stage = document.getElementById("caption-stage");
+
+    // build DOM: one .caption-group per group, .caption-word per word
+    GROUPS.forEach(function (group, g) {
+      var groupEl = document.createElement("div");
+      groupEl.className = "caption-group";
+      groupEl.id = "caption-group-" + g;
+      var pill = document.createElement("div");
+      pill.className = "caption-pill";
+      var line = document.createElement("div");
+      line.className = "caption-line";
+      (group.words || []).forEach(function (w, i) {
+        var span = document.createElement("span");
+        span.className = "caption-word";
+        span.id = "caption-word-" + g + "-" + i;
+        __rpShowWord(span, w);
+        line.appendChild(span);
+      });
+      pill.appendChild(line);
+      groupEl.appendChild(pill);
+      stage.appendChild(groupEl);
+    });
+
+    window.__timelines = window.__timelines || {};
+    var tl = gsap.timeline({ paused: true });
+
+    GROUPS.forEach(function (group, g) {
+      var groupEl = document.getElementById("caption-group-" + g);
+      var words = group.words || [];
+      var next = GROUPS[g + 1];
+      var isLast = g === GROUPS.length - 1;
+      var start = Math.max(0, Number(group.start));
+      var end = isLast ? DURATION : Math.min(Number(next.start), Number(group.end) + 0.3);
+      if (end <= start) end = start + 0.01;
+
+      // group on/off — exactly one group visible at a time
+      tl.set(groupEl, { opacity: 1 }, start);
+      tl.set(groupEl, { opacity: 0 }, end);
+
+      // 3-state karaoke via className SETS — seek-safe (gsap.set applies on the
+      // engine's frame-by-frame seek; .call callbacks would NOT fire).
+      words.forEach(function (w, i) {
+        var el = document.getElementById("caption-word-" + g + "-" + i);
+        var at = Math.max(start, Number(w.start));
+        tl.set(el, { className: "caption-word" }, start); // upcoming (also resets on reverse-seek)
+        tl.set(el, { className: "caption-word is-active" }, at); // current
+        tl.fromTo(el, { scale: 0.98 }, { scale: 1, duration: 0.16, ease: "power1.out" }, at);
+        if (i + 1 < words.length) {
+          var nextAt = Math.max(start, Number(words[i + 1].start));
+          tl.set(el, { className: "caption-word is-spoken" }, nextAt); // demote when next activates
+        }
+      });
+      if (words.length) {
+        var lastEl = document.getElementById("caption-word-" + g + "-" + (words.length - 1));
+        var lastSpoken = Math.min(end, Number(words[words.length - 1].end) + 0.1);
+        tl.set(lastEl, { className: "caption-word is-spoken" }, lastSpoken);
+      }
+    });
+
+    // full-span anchor so the sub-comp timeline spans the whole video
+    tl.to({}, { duration: DURATION }, 0);
+    window.__timelines["captions"] = tl;
+  })();
+</script>
+
+<style>
+  .caption-line { line-height: 1.1 !important; }
+</style>
+<style data-rp-caption-code>
+  /* names.md: a tool's name in the captions, in the frames' code voice (JetBrains Mono), on a solid chip
+     the caption's own text colour fills: the chip is the words' colour and its letters the caption's
+     ground, so it reads at full contrast on either skin and in either theme, at the words' own size and
+     weight. The fill follows the word's karaoke state (still to come a little softer, said full); no
+     coral (coral is only "yours, waiting on you", D-142). The old chip (--rp-tile-2 at 0.8em, the word's
+     colour on it) was white on cream on the dark pill: too pale to read. */
+  @font-face { font-family: 'JetBrains Mono'; src: url('assets/fonts/JetBrainsMono-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+  @font-face { font-family: 'JetBrains Mono'; src: url('assets/fonts/JetBrainsMono-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block; }
+  .caption-word .cap-code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: inherit;
+    font-size: 1em;
+    letter-spacing: 0;
+    font-variant-ligatures: none;
+    color: inherit;
+    /* the default layer: white words on a dark pill, so a light chip with dark letters. The word's colour
+       is laid over an opaque light grey, so the chip is solid in either karaoke state (the words still to
+       come are white at 55%) and the chips of one command meet without a seam where they overlap */
+    background: linear-gradient(currentColor, currentColor) #b8b7b3;
+    -webkit-text-fill-color: #181715;
+    padding: 0.02em 0.22em 0.06em;
+    border-radius: 0.18em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  /* the preset skin's card: ink words on the canvas (cream in light, dark in dark), so an ink chip with
+     canvas letters, pulled towards full ink so a word still to come is not a pale grey */
+  .caption-pill .caption-word .cap-code {
+    background: color-mix(in srgb, currentColor, var(--cap-ink, var(--rp-ink)) 60%);
+    -webkit-text-fill-color: var(--cap-canvas, var(--rp-paper));
+  }
+  /* a command of several words reads as one chip: each chip but the last reaches over the gap between
+     the caption's words (0.3em of the line and the words' own padding, 0.34em, or a space) and a little more, so no
+     hairline shows at the join, and the inner corners are square */
+  .caption-word .cap-code[data-run="start"], .caption-word .cap-code[data-run="mid"] { border-top-right-radius: 0; border-bottom-right-radius: 0; margin-right: -0.38em; }
+  .caption-word .cap-code[data-run="end"], .caption-word .cap-code[data-run="mid"] { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+</style>
+</template>
