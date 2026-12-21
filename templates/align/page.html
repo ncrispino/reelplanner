@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--TITLE--> · align</title>
+<style>
+/* The alignment page (issue #57): read by a person, and by a voice partner through a picture of the screen, so the
+   type is large, each section is one thing, and nothing moves but the section that just changed. The player's tokens. */
+:root{--paper:#FAF9F5;--tile:#EFE9DE;--ink:#141413;--ink-2:#3D3B37;--ink-3:#5C5953;--line:rgba(20,20,19,.14);--accent:#B8552E;--accent-text:#9C4524;--wash:rgba(184,85,46,.09);
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#141310;--tile:#232120;--ink:#F2EFE8;--ink-2:#CFCAC1;--ink-3:#A6A196;--line:rgba(242,239,232,.16);--accent:#D2693F;--accent-text:#E3A184;--wash:rgba(210,105,63,.14);color-scheme:dark}}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:18px/1.5 var(--sans)}
+main{max-width:980px;margin:0 auto;padding:32px 28px 40vh}
+header h1{font-size:34px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+.meta{margin:0;color:var(--ink-3);font-size:15px}
+.tally{margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap;min-height:30px}
+.c,.chip{font-size:14px;line-height:1;padding:7px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.c.open,.c.waiting{border-color:var(--accent);color:var(--accent-text)}
+.empty{margin:48px 0;color:var(--ink-2);max-width:60ch}
+section{border-top:1px solid var(--line);margin-top:36px;padding-top:28px;scroll-margin-top:16px}
+h2{font-size:25px;line-height:1.25;margin:0 0 16px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.num{font:600 15px/1 var(--mono);color:var(--ink-3);min-width:1.4em}
+.chip{font-weight:500;margin-left:auto}
+section[data-state="open"] .chip,section[data-state="waiting"] .chip{background:var(--accent);border-color:var(--accent);color:#fff}
+section[data-state="matched"] .chip,section[data-state="got-it"] .chip{background:var(--tile)}
+section[data-state="plan-changes"] .chip,section[data-state="code-wrong"] .chip{border-color:var(--ink);color:var(--ink)}
+.ask{font-size:24px;line-height:1.35;margin:0 0 18px;padding:16px 20px;background:var(--wash);border-left:4px solid var(--accent);border-radius:0 8px 8px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:0 0 18px}
+.pair>div:only-child{grid-column:1/-1}
+h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px;font-weight:600}
+.pair p{margin:0;font-size:20px;line-height:1.4}
+.note{margin:0 0 14px;color:var(--ink-2);max-width:70ch}
+.settled{margin:18px 0 0;padding-top:14px;border-top:1px dashed var(--line)}
+code{font:.9em var(--mono);background:var(--tile);padding:1px 5px;border-radius:4px}
+.flow{list-style:none;display:flex;flex-wrap:wrap;gap:10px 0;padding:0;margin:0 0 18px;font-size:17px}
+.flow li{border:1.5px solid var(--line);border-radius:8px;padding:9px 14px;background:var(--paper)}
+.flow li+li{margin-left:34px;position:relative}
+.flow li+li::before{content:"→";position:absolute;left:-27px;top:50%;transform:translateY(-52%);color:var(--ink-3);font-size:20px}
+.flow li.mark{border-color:var(--accent);background:var(--wash);font-weight:600}
+.ex{margin:0 0 18px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.ex figcaption{font:600 14px/1 var(--mono);padding:11px 14px;background:var(--tile)}
+.ex figcaption span{font-weight:400;color:var(--ink-3)}
+.ex table{border-collapse:collapse;width:100%;font:15px/1.55 var(--mono);display:block;overflow-x:auto;padding:8px 0}
+.ex td{padding:0 14px;white-space:pre;vertical-align:top}
+.ex td.n{color:var(--ink-3);text-align:right;user-select:none;padding-right:4px;width:1%}
+.ex tr.hit td{background:var(--wash)}.ex tr.hit td.n{color:var(--accent-text);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+[data-status]>h2::after,[data-build]>h2::after{font:500 14px/1 var(--sans);padding:7px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);margin-left:auto;white-space:nowrap;}
+[data-status="open"]>h2::after{content:"Open"}[data-status="matched"]>h2::after{content:"Matched"}[data-status="got-it"]>h2::after{content:"Got it"}[data-status="plan-changes"]>h2::after{content:"The plan changes"}[data-status="code-wrong"]>h2::after{content:"The code is wrong"}
+[data-build="planned"]>h2::after{content:"Planned"}[data-build="building"]>h2::after{content:"Being built"}[data-build="built"]>h2::after{content:"Built"}
+main[data-free] [data-status="open"]>h2::after,main[data-free] [data-status="waiting"]>h2::after,main[data-free] [data-build="building"]>h2::after{background:var(--accent);border-color:var(--accent);color:#fff}
+[data-status="waiting"]>h2::after{content:"Your turn"}
+main[data-free] svg{max-width:100%;height:auto}
+[data-new].fresh{animation:fresh 2.6s ease-out}
+.ex.whole table{max-height:60vh;overflow:auto}
+.nav{position:fixed;top:12px;right:16px;font-size:15px;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;z-index:5}
+.nav:hover{border-color:var(--ink)}
+main video{display:block;width:100%;border-radius:8px;background:#000}
+[data-claim="stale"],[data-claim="bad"]{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+[data-claim="stale"]::after{content:" · changed since checked";color:var(--accent-text);font-size:14px;font-weight:600}
+[data-claim="bad"]::after{content:" · its lines cannot be read";color:var(--accent-text);font-size:14px;font-weight:600}
+[data-claim="unpinned"]{text-decoration:underline dotted var(--ink-3);text-underline-offset:5px}
+main.walking [data-step]{opacity:.32;transition:opacity .35s}
+main.walking [data-step].now{opacity:1}
+main.walking [data-step].now{box-shadow:-14px 0 0 0 var(--paper),-18px 0 0 0 var(--accent)}
+#walk{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:var(--paper);box-shadow:0 6px 24px rgba(0,0,0,.14);z-index:5}
+#walk[hidden]{display:none}
+#walk button{font:500 15px/1 var(--sans);padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink);cursor:pointer}
+#w-at{font-size:14px;color:var(--ink-3);padding:0 8px;white-space:nowrap}
+[data-pivot]{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+button[data-reply]{font:500 18px/1.2 var(--sans);padding:11px 16px;border-radius:12px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;text-align:left}
+button[data-reply]:hover{background:var(--tile)}
+button[data-reply][data-sent]{background:var(--ink);color:var(--paper)}
+button[data-reply][data-sent]::after{content:" · sent, not read yet";font-weight:400;font-size:14px}
+button[data-reply][data-sent="read"]::after{content:" · read by the agent"}
+button[data-reply][data-sent="failed"]{background:var(--paper);color:var(--accent-text);border-color:var(--accent)}
+button[data-reply][data-sent="failed"]::after{content:" · not sent"}
+#say{max-width:980px;margin:-34vh auto 0;padding:0 28px 30vh;box-sizing:border-box}
+#say[hidden]{display:none}
+#say label{display:block;font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px}
+#say div{display:flex;gap:10px;align-items:flex-end}
+#say textarea{flex:1;font:18px/1.4 var(--sans);padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);resize:vertical}
+#say button{font:500 17px/1 var(--sans);padding:13px 18px;border-radius:12px;border:0;background:var(--ink);color:var(--paper);cursor:pointer}
+#say-state{margin:8px 0 0;font-size:15px;color:var(--ink-3);min-height:1.4em}
+#say-state.bad{color:var(--accent-text)}
+.ex.bad{border-color:var(--accent)}.ex.bad p{margin:0;padding:12px 14px;font-size:16px}
+.draw{margin:0 0 18px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
+.draw img,.draw iframe{display:block;width:100%;border:0}
+.draw img{height:auto;max-height:80vh;object-fit:contain}
+.draw figcaption{font-size:14px;padding:9px 14px;color:var(--ink-3);border-top:1px solid var(--line)}
+.draw.loose{border-style:dashed}.draw.loose figcaption{color:var(--accent-text)}
+section[data-state="building"] .chip{background:var(--accent);border-color:var(--accent);color:#fff}
+section[data-state="built"] .chip{background:var(--tile)}
+section.k-summary{border:1.5px solid var(--ink);border-radius:10px;padding:22px 24px}
+section.k-summary .note{color:var(--ink);font-size:19px}
+/* The look: serif titles, each section a card with a numbered badge, code in a dark block, and drawing styles an
+   inline <svg class="dg"> picks up, so a page an agent writes quickly still reads as a designed one. */
+:root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"EB Garamond",Georgia,serif;--slab:#1B1A18;--slab-ink:#F2EFE8;--slab-dim:#B4AFA4;--slab-hit:rgba(242,239,232,.1);--shadow:0 1px 2px rgba(20,20,19,.06),0 8px 24px rgba(20,20,19,.07)}
+@media (prefers-color-scheme:dark){:root{--slab:#0C0B0A;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
+main{counter-reset:sec}
+.eye{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+header h1{font:500 44px/1.1 var(--serif);letter-spacing:-.012em}
+section{border:1px solid var(--line);border-radius:14px;margin-top:20px;padding:22px 26px 24px;box-shadow:var(--shadow)}
+section>:last-child{margin-bottom:0}
+h2{font-size:23px;align-items:center}
+.num,main[data-free] section:not(#summary)>h2::before{font:600 15px/28px var(--sans);min-width:28px;height:28px;border-radius:50%;text-align:center;background:var(--ink);color:var(--paper);flex:none}
+main[data-free] section:not(#summary)>h2::before{counter-increment:sec;content:counter(sec)}
+.ask{display:flex;align-items:center;gap:14px;font:500 27px/1.2 var(--serif);background:var(--tile);border-left:0;border-radius:12px;padding:14px 18px}
+.ask::before{content:"?";flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 18px/32px var(--sans);text-align:center}
+.pair{gap:14px}
+.pair>div{padding:13px 16px;border-radius:10px;background:var(--tile)}
+.pair>div+div{background:transparent;border:1.5px solid var(--ink)}
+.flow li{background:var(--tile);border-radius:12px;border-width:1px}
+.ex{border:0;border-radius:10px;background:var(--slab);color:var(--slab-ink)}
+.ex figcaption{background:transparent;color:var(--slab-ink);padding:13px 16px 4px}
+.ex figcaption span,.ex td.n{color:var(--slab-dim)}
+.ex table{padding:4px 0 10px}
+.ex td{padding:0 16px}
+.ex tr.hit td{background:var(--slab-hit)}.ex tr.hit td.n{color:#E3A184;box-shadow:inset 3px 0 0 #D2693F}
+.ex.bad{background:var(--paper);color:var(--ink);border:1px solid var(--accent)}.ex.bad figcaption{color:var(--ink)}
+section.k-summary,section#summary{border:1.5px solid var(--ink)}
+section#summary>h2{font:500 28px/1.2 var(--serif)}
+/* a drawing: <svg class="dg" viewBox="0 0 900 150"> with <rect rx="12">, <text>, <line>, <path>; class="hd" an arrow
+   head, "bar" a filled bar, "thick" a heavy line, "hot" the one part to look at, text "sm" small and "st" from its left */
+svg.dg{display:block;max-width:100%;height:auto;margin:0 0 16px;overflow:visible}
+svg.dg rect{fill:var(--tile);stroke:var(--line);stroke-width:1.5}
+svg.dg text{font:500 18px var(--sans);fill:var(--ink);text-anchor:middle}
+svg.dg text.sm{font-size:15px;fill:var(--ink-3)}svg.dg text.st{text-anchor:start}
+svg.dg path,svg.dg line{fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round}
+svg.dg .hd{fill:var(--ink-3);stroke:none}svg.dg .bar,svg.dg circle{fill:var(--ink);stroke:none}
+svg.dg .thick{stroke:var(--ink);stroke-width:6}
+svg.dg rect.hot{stroke:var(--accent);stroke-width:2.5}svg.dg path.hot,svg.dg line.hot{stroke:var(--accent)}
+/* statements, as on the canon: <div class="stms"><p class="stm" data-step="1" data-at="…">…<code>file:line</code></p></div> */
+.stms{position:relative;margin:0 0 16px;padding:6px 22px;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.stms::before{content:"";position:absolute;left:31px;top:30px;bottom:30px;width:2px;background:var(--line)}
+.stm{position:relative;display:flex;align-items:center;gap:12px;margin:0;padding:11px 0 11px 34px;font-size:19px}
+.stm::before{content:"";position:absolute;left:4px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--ink-3);box-shadow:0 0 0 4px var(--paper)}
+.stm code{margin-left:auto;padding:4px 9px;border-radius:7px;white-space:nowrap}
+.stm[data-claim]::after{white-space:nowrap}
+main.walking .stm[data-step].now{box-shadow:none}
+main.walking .stm.now::before{background:var(--accent);width:18px;height:18px;left:1px;margin-top:-9px}
+.stm[data-claim="stale"],.stm[data-claim="bad"]{outline:0}
+#walk{background:var(--ink);border-color:var(--ink)}#walk button{background:transparent;border-color:transparent;color:var(--paper)}#w-at{color:var(--paper)}
+section.fresh{animation:fresh 2.6s ease-out}
+@keyframes fresh{from{background:var(--wash)}to{background:transparent}}
+#gone{position:fixed;left:0;right:0;bottom:0;padding:10px 16px;background:var(--ink);color:var(--paper);font-size:15px;text-align:center}
+#gone[hidden]{display:none}
+@media (max-width:720px){.pair{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){section.fresh{animation:none}}
+</style>
+</head>
+<body>
+<!--NAV-->
+<main id="main">
+<!--MAIN-->
+</main>
+<div id="walk" hidden><button id="w-prev" aria-label="The step before">◀</button><button id="w-play">Play</button><button id="w-next" aria-label="The next step">▶</button><span id="w-at"></span></div>
+<form id="say" hidden><label for="say-text">Say where to go next</label><div><textarea id="say-text" rows="2" placeholder="Type a direction for the agent"></textarea><button>Send</button></div><p id="say-state" role="status"></p></form>
+<p id="gone" hidden>This page's server has stopped: what is here is as it was then. `reelplanner align serve` starts it again.</p>
+<script>
+// A page with data-step elements can be walked: one step at a time, the others dimmed, by the buttons or the arrow
+// keys; Play goes on by itself (data-seconds on a step says how long it holds; four seconds otherwise).
+(function () {
+  var main = document.getElementById("main"), bar = document.getElementById("walk"), at = document.getElementById("w-at"), play = document.getElementById("w-play"), i = -1, timer = null;
+  function steps() { return Array.prototype.slice.call(main.querySelectorAll("[data-step]")).sort(function (a, b) { return (parseFloat(a.dataset.step) || 0) - (parseFloat(b.dataset.step) || 0); }); }
+  function show(n) {
+    var s = steps(); if (!s.length) return;
+    i = Math.max(-1, Math.min(s.length - 1, n));
+    main.classList.toggle("walking", i >= 0);
+    s.forEach(function (el, k) { el.classList.toggle("now", k === i); });
+    at.textContent = i < 0 ? s.length + " steps" : (i + 1) + " of " + s.length;
+    if (i >= 0) s[i].scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" });
+  }
+  function stop() { clearTimeout(timer); timer = null; play.textContent = "Play"; }
+  function tick() { var s = steps(); if (i >= s.length - 1) return stop(); show(i + 1); timer = setTimeout(tick, 1000 * (parseFloat(steps()[i].dataset.seconds) || 4)); }
+  document.getElementById("w-prev").onclick = function () { stop(); show(i - 1); };
+  document.getElementById("w-next").onclick = function () { stop(); show(i + 1); };
+  play.onclick = function () { if (timer) return stop(); if (i >= steps().length - 1) i = -1; play.textContent = "Pause"; tick(); };
+  document.addEventListener("keydown", function (e) {
+    if (bar.hidden || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+    if (e.key === "ArrowRight") { stop(); show(i + 1); } else if (e.key === "ArrowLeft") { stop(); show(i - 1); } else if (e.key === "Escape") { stop(); show(-1); }
+  });
+  window.alignWalk = function () { bar.hidden = !steps().length; if (!bar.hidden) show(Math.min(i, steps().length - 1)); };
+  window.alignWalk();
+})();
+// The page follows align.md: when the file (or a file it points at) changes, the content is replaced in place and the
+// first section that is new or different is brought into view and marked for a moment. No reload, so nothing jumps.
+(function () {
+  var main = document.getElementById("main"), gone = document.getElementById("gone");
+  if (location.protocol === "file:" || !window.EventSource) return;
+  // a free page may hold scripts and drawings of its own, so it is loaded again whole, at the place it was read;
+  // an element marked data-new is brought into view instead
+  var free = main.hasAttribute("data-free"), first = true;
+  if (free) {
+    var fresh = main.querySelector("[data-new]"), y = sessionStorage.getItem("align-y");
+    if (fresh) { fresh.scrollIntoView({ block: "start" }); fresh.classList.add("fresh"); } else if (y) scrollTo(0, Number(y));
+  }
+  function hashes() { var m = {}; main.querySelectorAll("section").forEach(function (s) { m[s.id] = s.dataset.hash; }); return m; }
+  function update() {
+    fetch("main", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
+      var before = hashes();
+      main.innerHTML = html;
+      var changed = Array.prototype.filter.call(main.querySelectorAll("section"), function (s) { return before[s.id] !== s.dataset.hash; });
+      // the newest of them: the page is written from the top down, so that is where the talk is
+      var to = changed[changed.length - 1];
+      if (!to) return;
+      window.alignWalk();
+      changed.forEach(function (s) { s.classList.add("fresh"); });
+      to.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
+    }).catch(function () {});
+  }
+  // A reply from the page: a click on a button with data-reply, or a direction typed in the box under the page. It is
+  // sent to this page's server, which keeps it for the agent; the page says so, and says when the agent has read it.
+  // Nothing here reaches the agent until it reads its inbox, and the page says that too.
+  var say = document.getElementById("say"), sayText = document.getElementById("say-text"), sayState = document.getElementById("say-state"), mine = {};
+  var isCanon = /\/canon\/$/.test(location.pathname), inboxUrl = isCanon ? "../inbox" : "inbox", replyUrl = isCanon ? "../reply" : "reply";
+  function tell(text, bad) { sayState.textContent = text; sayState.className = bad ? "bad" : ""; }
+  function post(kind, about, value, done) {
+    fetch(replyUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: kind, about: about, value: value }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (r) { if (!r.ok) throw new Error(r.j.error || "the server refused it"); done(null, r.j.n); })
+      .catch(function (e) { done(e.message === "Failed to fetch" ? "the page's server is not answering" : e.message); });
+  }
+  function inbox() {
+    fetch(inboxUrl, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (b) {
+      sayText.maxLength = b.max;
+      var last = b.replies[b.replies.length - 1], waiting = b.replies.length - b.read;
+      if (last) tell("#" + last.n + " " + (last.kind === "choice" ? "chosen" : "typed") + ": \u201c" + (last.value.length > 80 ? last.value.slice(0, 80) + "\u2026" : last.value) + "\u201d \u00b7 " +
+        (waiting ? "sent, and waiting for the agent to read it (" + waiting + " unread)" : "read by the agent"));
+      else tell("Nothing sent yet. The agent sees a reply when it next reads its inbox.");
+      main.querySelectorAll("button[data-reply]").forEach(function (btn) {
+        var n = mine[key(btn)]; if (n) btn.dataset.sent = n <= b.read ? "read" : "sent";
+      });
+    }).catch(function () {});
+  }
+  function key(btn) { var p = btn.closest("[data-pivot]"); return (p ? p.dataset.pivot : "") + "\n" + btn.dataset.reply; }
+  try { mine = JSON.parse(sessionStorage.getItem("align-mine") || "{}"); } catch (e) {}
+  main.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("button[data-reply]"); if (!btn) return;
+    var p = btn.closest("[data-pivot]");
+    post("choice", p ? p.dataset.pivot : "", btn.dataset.reply, function (err, n) {
+      if (err) { btn.dataset.sent = "failed"; return tell("Not sent: " + err + ".", true); }
+      mine[key(btn)] = n; sessionStorage.setItem("align-mine", JSON.stringify(mine)); btn.dataset.sent = "sent"; inbox();
+    });
+  });
+  say.addEventListener("submit", function (e) {
+    e.preventDefault(); var text = sayText.value.trim(); if (!text) return tell("Nothing to send.", true);
+    post("text", "", text, function (err) { if (err) return tell("Not sent: " + err + ". Your text is still in the box.", true); sayText.value = ""; inbox(); });
+  });
+  say.hidden = false; inbox();
+  var es = new EventSource("events");
+  es.addEventListener("inbox", inbox);
+  es.addEventListener("change", function () { if (!free) return update(); sessionStorage.setItem("align-y", scrollY); location.reload(); });
+  es.onopen = function () { gone.hidden = true; if (!free) update(); else if (!first) location.reload(); first = false; };
+  es.onerror = function () { gone.hidden = false; };
+})();
+</script>
+</body>
+</html>

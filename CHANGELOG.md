@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- **`reelplanner align`, experimental** (#57): talk a part of the code through with a voice partner, a model that hears
+  you and sees your screen, while the coding agent keeps one live page of each question, what you said, what the code
+  does and how each difference was settled. `align new`, `serve`, `prompt` and `check`; the page reads the lines an
+  `at:` names from the repo, so `align.md` holds no code. A skill of its own, `skills/align/`
+  ([docs/align.md](docs/align.md)). No session with a real voice partner has been run yet.
+  - A section can show a drawing (`show:` an `.svg`, an image or an `.html` in the session's folder), marked with the
+    lines it is drawn from or as an unchecked sketch; a file dropped in `sketches/` appears with no line in `align.md`.
+  - `align new --html`: the page is one free HTML page the agent writes (`page.html`), with code still read from the
+    repo (`<rp-code at="…">`) and the state still marked (`data-status`, `data-build`, `id="summary"`).
+  - `align canon` and `align pin`: one kept page a repo (`.reelplanner/canon/page.html`) of what the code does, each
+    statement naming its lines (`data-at`) and pinned to them, so a statement whose lines change is marked and fails
+    `check`; `data-step` makes a page something to play through; a video in the folder plays on the page.
+  - An `at` with no line numbers shows the whole file.
+  - Replies from the page: a button with `data-reply`, or the box under the page, sends a choice or a typed direction
+    to the session's `inbox.jsonl`; `align inbox <dir> [--wait <s>]` gives them to the agent, and the page shows each
+    as sent, then read.
+  - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is
+    built and said back after.
+
 ## 0.5.0 (2026-11-19)
 
 - **Narration is an explanation, not a memo** (#46, style guide §4). Five patterns to read every script line for

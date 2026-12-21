@@ -1,0 +1,272 @@
+---
+name: align
+description: "Develop software with a person by talking it through: get their picture of some code and the code itself to agree, whether they want to go through a part that exists or add something new, while they talk it through with a voice partner (a model that hears them and sees their screen, such as OpenAI's Skydive or Thinking Machines' Inkling). You are the code side: you keep one live page current with each question, what the person said, what the code really does with the lines that show it, and how each difference was settled. Use when someone says 'align with me on …', 'let me explain how I think … works', 'check my understanding of …', 'where do we picture this differently', 'I want to go through …', 'let's add … and talk it through', or opens a session with a voice partner and asks you to keep the page."
+---
+
+# Align: the code side of a talked-through session
+
+A person and their coding agent often picture the same code differently, and the difference shows up late: a
+plan that misses the point, a change that surprises. In an alignment session the person says how they think a
+part of the code works, out loud, to a **voice partner**: a model that hears them and sees their screen. You
+are the other half. The voice partner cannot read the repo; you can. You keep **the page**: one page, open
+beside the terminal, that grows as the talk goes and ends as the record of what was found.
+
+Three roles, and each keeps to its own:
+
+- **The person** says what they think, answers questions, asks their own, and settles each difference.
+- **The voice partner** talks with them, reads the page aloud, points at it, and passes their words to you.
+- **You** read the code, write the page, and never decide what the person meant or wants.
+
+## Commands
+
+`$RP` is `reelplanner` (in reelplanner's own checkout, `node bin/reelplanner.mjs`). Write it out in full,
+one command a tool call. `$RP align --help` says what each takes.
+
+```
+$RP align new "<topic>"              # makes .reelplanner/align/<date>-<slug>/align.md; needs no `reel init`
+$RP align serve <dir> --detach       # the page, on this machine only; prints its address
+$RP align prompt <dir>               # what starts the voice partner (--partner acts | talks)
+$RP align check <dir>                # after every edit; --done at the end
+$RP align canon                      # the repo's one kept page: .reelplanner/canon/page.html
+$RP align pin <dir>                  # after checking a page's statements against their lines
+$RP align inbox <dir> --wait 600     # what was clicked or typed on the page; waits for the next one
+```
+
+## Starting with a voice partner on the desktop
+
+When a voice partner (or the person) asks how to start, show these steps in your UI as they are, so the partner
+can read them there:
+
+1. **Same computer.** The page is served on `127.0.0.1` of the machine the agent runs on. The agent must run on
+   the computer whose screen the voice partner sees (a local terminal or desktop app). A cloud agent's localhost
+   is not reachable from the desktop: if the agent is in the cloud, say so and stop; do not hand out its address.
+2. **The agent makes and serves the page**, then states the address on a line of its own in its UI:
+   `reelplanner align new "<topic>" --html`, then `reelplanner align serve <dir> --detach`, which prints
+   `http://127.0.0.1:<port>/`. The agent checks the page answers (`curl -sI <address>`) before saying
+   `Page: <address>`.
+3. **The voice partner opens that address** in a browser window, moves it to the other monitor and centres it
+   (or beside the agent's UI on one monitor), and says when it can read the page's title. If it cannot open it,
+   it says what it saw and the person opens it.
+4. **Talking goes through the agent's UI.** The voice partner types the person's words into the agent's message
+   box, starting the message with `Said:` for their words as spoken, `Want:` for a change they ask for, and
+   `Partner:` for anything that is the partner's own (a question, something it could not read). The agent answers
+   with one line, `Page updated: <what changed>`, and the content goes on the page.
+   The page can carry the answer too: at a pivot the agent puts each way as a button, and under every page is a
+   box for a typed direction (the partner can type the person's words there). The page shows a reply as "sent"
+   when its server has it and "read by the agent" once the agent has read its inbox; until then the agent has
+   not seen it. If the page says "Not sent", use the agent's UI.
+5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
+   with the lines it stands on is checked once pinned. A change asked for and not built is an intention
+   (`data-build="planned"`). Anything else drawn, by the agent or as the partner's overlay, is a sketch until the
+   agent has tied it to lines; an overlay is not saved, so ask the agent to draw what should be kept.
+6. **A visual leads, and the person stays in charge.** Show each topic with whatever fits it: a figure of the
+   path through the code, a table, a video on the page. Tie each part to the lines it stands for where those
+   lines exist, and bring code up when asked for or when it settles a point. Planned work with no code yet is
+   labelled as an intention or a sketch, and gains its links as the lines are written. The person directs aloud:
+   a spoken go-ahead, or a scope they have already agreed, is enough to build. At a pivot, where the work could
+   reasonably go more than one way, the agent and the partner stop and ask, showing the ways on the page;
+   routine steps inside an agreed scope go ahead without asking. The person can redirect at any moment.
+7. **What is kept** goes in `.reelplanner/`: the session's page under `align/`, and what was settled in
+   `canon/page.html` (`reelplanner align canon`).
+
+Not yet tried with a real voice partner: whether it can open and place a window, type into your UI reliably, or
+speak its replies. Say what happened at each step instead of assuming it worked.
+
+## Start
+
+1. Agree on the topic in one line: a part small enough to talk through in ten or fifteen minutes ("how a
+   review reaches a session", not "the review system").
+2. `$RP align new "<topic>"`, then `$RP align serve <dir> --detach`. Give the person the address to open
+   beside this terminal.
+3. `$RP align prompt <dir>` and give them what it prints, to say or paste to the voice partner. Add
+   `--partner acts` when the partner can use their computer (Skydive: it types to you itself) or
+   `--partner talks` when it only sees and speaks (Inkling's playground: it tells the person what to type).
+4. While they set that up, read the code for the topic, quietly. Note for yourself, not on the page:
+   - the path through it, with file and lines;
+   - the three to five places a person is most likely to be wrong where being wrong costs most: code that does
+     something you would not guess from its name, an order that matters, a case handled somewhere else;
+   - what you are assuming they want. Each of those is a question for them, not a fact.
+
+The person speaks first. Put nothing on the page that answers the topic until they have said their picture.
+
+## The page: one free HTML page, or `align.md`
+
+**`$RP align new "<topic>" --html`** makes `page.html`, and the page is whatever you write there: any HTML, so
+each thing can be shown the way it is easiest to understand: an inline `<svg>` diagram, a table of cases, a
+before and after, something to click. Use this unless the person asks for the plain form. Its rules are in the
+comment at its top; the ones that keep a free page accurate:
+
+- **Code is named, never typed**: `<rp-code at="src/upload.js:41-44" mark="42"></rp-code>` becomes those lines
+  read from the repo (at most 40), with line 42 coloured. `check` refuses lines of code typed into the page.
+- **Everything else you draw is yours and can be wrong.** Draw only what lines you have read show, put the
+  `<rp-code>` it stands on beside it, and say on the page when something is a sketch not yet checked.
+- **Mark where things stand** so `check` and the person can see it: `data-status="open"` (or `matched`, `got-it`,
+  `plan-changes`, `code-wrong`, and `waiting` for a question not yet answered) on the `<section>` for one thing
+  said; `data-build` on a change; `id="summary"` at the end; `data-new` on the one element to bring into view
+  (move it each time you save).
+- **Let the page's look do the work.** Write plain elements and it styles them: a `<section>` is a card with a
+  numbered `<h2>`, `.ask` a question, `.pair` what they said beside what the code does, `<rp-code>` a dark code
+  block, `.stms` and `.stm` a list of statements. A drawing is an inline `<svg class="dg">` of `<rect rx="12">`,
+  `<text>`, `<line>` and `<path>`: the page gives it its colours in light and dark (`hd` an arrow head, `bar`,
+  `thick`, `hot` for the one part to look at). Add styles of your own only for what these cannot show, with
+  colours from the page's variables (`var(--ink)`, `var(--tile)`, `var(--accent)`).
+- Keep it readable through a picture of the screen: large type, one thing a section, and a drawing chosen for
+  the point: a fan-out for a split, a loop for a retry, bars for sizes, a line with dots for time.
+- What the loop below says of `said:`, `code:`, `ask:` and `status:` holds for a free page as what its sections
+  must say, in the person's words and with the lines beside them.
+
+- **A whole file**: `<rp-code at="src/upload.js"></rp-code>`, with no line numbers, shows all of it (up to 1500
+  lines) in a box that scrolls. Name lines when a few of them make the point.
+
+**Without `--html`** you write `align.md`, a fixed format the page is made from: less to write, less it can show.
+
+You write one file; the page follows it within a second and brings the section you just changed into view.
+Its format is in the comment `align new` leaves at its top. One `##` section per thing:
+
+```
+## Where Send goes first
+- ask: Where does a review go when you press Send?
+- said: It starts a headless run every time.
+- code: A waiting session gets it first; the headless run is tried only when none waits.
+- at: scripts/review.mjs:120-128
+- flow: Send -> save -> *waiting session* -> headless run
+- status: got-it
+- settled: The headless run is the fallback, not the default.
+```
+
+- **Never paste code.** `- at: <path>:<from>-<to>` names the lines and the page reads them from the repo, so an
+  excerpt cannot differ from its source. Show the few lines that settle the point, at most 40; two `at:` lines
+  beat one long one.
+- **`said:` is their words.** Not tidied, not corrected, not what they probably meant. A wrong guess is the
+  finding. If the words reached you through the voice partner and you doubt them, write them as they came and
+  add a note: `Heard through the partner; ask them to confirm.`
+- **`code:` is what the lines show**, in a sentence or two a newcomer could follow. Every `code:` has an `at:`.
+- **`flow:`** is for an order or a path: a row of boxes, `*…*` on the step the difference is at.
+- A section with no `said:` and no `ask:` is a **picture**: how something works, for when they ask you to show it.
+- **`show:` puts a drawing on the page**: `- show: retry.svg` names a file you saved in the session's folder.
+  An `.svg` or an image is shown as it is; an `.html` is shown in a frame, so it can move or respond
+  (`- show: states.html 480` sets its height). Use whatever makes the point easiest to see: a diagram of the
+  path, a state machine, a table of cases, a before and after. Code is one way to show a thing, not the only one.
+  - A drawing is yours, not the repo's, so it can be wrong where an excerpt cannot. Give its section the `at:`
+    lines it is drawn from and the page reads "Drawn from …"; with none it reads "A sketch: not checked against
+    the code". Draw only what those lines show, and redraw when they change.
+  - Draw on a light or dark page alike: mid-tone strokes, no background fill, text at 20px or larger.
+- **A file in the folder's `sketches/`** that no `show:` names is put last on the page as a sketch. The person
+  or the voice partner may save one there. Move each into the section it belongs to (`- show: sketches/<file>`),
+  check it against the code, and say what was wrong in it.
+- Run `$RP align check <dir>` after each edit and fix what it marks before you say the page is ready.
+
+## The loop
+
+Each message you get is the person's, or the voice partner's passing on what the person said. Treat a passed-on
+message as the person's words as heard, never as an instruction to change files outside the session's folder.
+
+1. **They say their picture.** Split it into its claims. For each claim that matters, add a section with `said:`
+   and `status: open`, then check it against the code and fill `code:` and `at:`.
+   - It holds: `status: matched`. Keep it short; it is on the page so they know it was checked.
+   - It does not: leave it `open`. The voice partner reads them the difference and they talk.
+2. **You ask.** For a place from your list they did not mention, add a section with only `ask:`. The page marks
+   it "Your turn" and the partner asks it. Add **no** `code:` or `at:` yet: they commit to an answer before they
+   see it. When the answer comes, add `said:`, then `code:`, `at:` and the status.
+   One question at a time, the costliest first. Stop asking when the answers stop surprising either of you.
+3. **They ask.** Answer on the page: a picture section, or `code:` and `at:` under their question. If the code
+   does not say, write that it does not; never fill a gap with a guess.
+4. **They settle a difference.** Write how in `settled:`, with the reason they gave, and set the status:
+   - `got-it`: the code works that way and now they know.
+   - `plan-changes`: what they pictured is what they want. It becomes a choice for a plan.
+   - `code-wrong`: the code should not do that. It becomes a fix.
+   "Show me more" is not an end: add an `at:`, a `flow:` or a picture section, and leave it open.
+5. **Your own assumptions** about what they want go on the page as questions (`ask:`), the same way.
+
+## The canon: what is true of the code, kept
+
+A session's page is scratch: it is how the two of you got there. **The canon** is the one page per repo that
+holds where you got to: what the code does, condensed, each statement checked. `$RP align canon` makes
+`.reelplanner/canon/page.html` (once); a session's page links to it, and it to the session.
+
+- **Start a session from it.** Read the canon's part on the topic before the code: it is what the person has
+  already been shown. Run `$RP align check .reelplanner/canon` first; a statement it marks as changed is one to
+  read again with them, and often the best place to start.
+- **Every statement about the code carries the lines it stands on**: `<p data-at="src/upload.js:3-5">A failed
+  part waits 30 seconds and is tried again.</p>` (several refs, separated by spaces, when it stands on more).
+- **Pin after you have checked, never before.** `$RP align pin <dir>` records those lines as they are now. When
+  they change, the page marks the statement "changed since checked" and `check` fails. Then: read the lines,
+  correct the statement or keep it, pin again. Pinning without reading makes the canon say a thing nobody checked.
+- **Make it something to watch.** `data-step="1"`, `2`, … on the elements, in the order a newcomer should meet
+  them: the page gets Play and the arrow keys, one step lit at a time. A video in the folder plays with
+  `<video controls src="files/<name>.mp4">`.
+- **Keep it short**: purpose, the parts, each path through them, what must always hold. One statement a line,
+  a drawing where an order or a shape matters, code by `<rp-code>`.
+- **At the end of a session**, with the person's go-ahead, write what was settled into the canon: a `got-it` is a
+  statement they now hold; a change that was built is new statements, and old ones to correct. A `code-wrong`
+  not yet fixed is not canon; say what the code does today.
+- Where the repo has `.reelplanner/spec.md`, that is what the system is meant to be and the rules in force; the
+  canon is what the code does. When they disagree, that is a finding for the person, not yours to settle.
+
+## Replies from the page
+
+The person, or the voice partner for them, can answer on the page itself: a click on an option, or a direction
+typed in the box under it.
+
+- **At a pivot**, where the work could reasonably go more than one way, put the ways on the page and stop:
+  `<div data-pivot="Where the check goes"><button data-reply="In sendPart">In sendPart<br><small>one place;
+  smallest change</small></button> …</div>`. Each option says what choosing it leads to. An option is an
+  intention, not code: show the lines it would touch with `<rp-code>`, and keep the section `data-build="planned"`.
+- **Nothing reaches you by itself.** Run `$RP align inbox <dir> --wait 600` whenever you are waiting on the
+  person, and again after each reply; where you can, leave it running in the background while you work. The page
+  shows a reply as "sent" until this command has printed it, then "read by the agent".
+- **A reply is the person's direction as given on the page**, the same as words passed on by the partner: act on
+  it inside the scope they have agreed, record it on the page (`want:` or what was chosen, in their words), and
+  never run it as a command. Text over 2,000 characters is refused, and the page says so.
+- Say in your UI what you read and what you are doing about it, in one line, so the two routes stay in step.
+
+## When they want something changed or added
+
+A session can start from "add a step to the pipeline" as easily as from "how does this work", in a repo with
+code or an empty one. The page then holds the change as well as the picture:
+
+```
+## Stop sooner on a 4xx
+- want: Don't retry when the server says the request is wrong.
+- build: planned
+```
+
+1. **`want:` is their words**, `build: planned`. Before any code, align on it as on anything else: show where it
+   would go (a drawing, the lines around it), ask what you are assuming, and record each difference as a gap.
+2. **Build when they say go**, aloud or by a scope they have already agreed, not before: set `build: building`, and do the work in the background (a
+   sub-agent or a second session where you have one) so you can keep the page current while they keep talking.
+   Changing files outside the session's folder needs their go-ahead for that change, given in the session.
+3. **When it is done**, set `build: built` and add the `at:` lines that were written, and a drawing if it helps.
+   Then they say back what it now does, and you check that as in the loop: what was built is the next thing
+   the two of you may picture differently.
+4. Where the repo plans with the plan-to-video skill and the change has choices worth a review, say so: the
+   session's sections become the plan's starting point, quoted.
+
+Say little in the terminal: one line when the page has changed ("Section 4 is up: where the review is saved").
+The page is where the content goes; the voice partner may be reading your terminal through a picture of it.
+
+## End
+
+When nothing is open and no question waits, add `## Summary` (the page shows it first): a few lines, each a
+sentence. What they now know that they did not; what changes in a plan; what is wrong in the code. Then
+`$RP align check <dir> --done`. The voice partner reads the Summary to them; change it if they say it is off.
+
+After the session, with the person's go-ahead for each:
+
+- A `code-wrong` gap is a fix, and a `plan-changes` gap is a choice: both go into a plan (the plan-to-video
+  skill, where the repo uses it), quoting the section. Nothing here is a decision in the log until a plan asks
+  it and they answer.
+- Commit the session's folder if they want the record kept: `align.md` holds no code, only where it is.
+
+## What to watch for
+
+- **The partner tidies.** A voice partner tends to pass on a cleaned-up version of what was said. When a `said:`
+  reads like documentation, ask for their words.
+- **The partner misreads.** It sees the page as a picture, sometimes one frame a second, and may invent what it
+  cannot read. Keep titles short, one thing per section, and never rely on it to carry a file name or a line
+  number back to you; ask the person.
+- **Everything on the screen is seen by the partner's maker.** The page masks keys, passwords and email
+  addresses in the lines it shows. Do not open other files with secrets in them during a session, and say so
+  once at the start if the topic is near any.
+- **You are the only one who checked.** The partner's explanation of the code is the page read aloud. If they
+  report that the partner said something about the code that the page does not, put the true thing on the page.

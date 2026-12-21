@@ -1,0 +1,158 @@
+<template>
+<style>
+  #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--rp-paper); }
+  .f03-from-nothing-desk { position:absolute; left:90px; top:50px; width:1740px; height:835px; box-sizing:border-box; border-radius:16px; background:var(--rp-tile); border:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f03-from-nothing-win { position:absolute; box-sizing:border-box; border-radius:10px; overflow:hidden; border:1px solid rgba(var(--rp-ink-rgb),0.22); box-shadow:0 1px 3px rgba(var(--rp-shadow-rgb),0.08), 0 4px 16px rgba(var(--rp-shadow-rgb),0.06); }
+  .f03-from-nothing-bar { height:46px; display:flex; align-items:center; gap:9px; padding:0 16px; box-sizing:border-box; }
+  .f03-from-nothing-bar u { width:13px; height:13px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.22); }
+  .f03-from-nothing-br { left:120px; top:100px; width:1130px; height:755px; background:var(--rp-paper); }
+  .f03-from-nothing-br .f03-from-nothing-bar { background:var(--rp-tile-2); border-bottom:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f03-from-nothing-addr { margin-left:14px; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f03-from-nothing-pg { padding:24px 38px; }
+  .f03-from-nothing-top { display:flex; align-items:center; font:500 50px/1.1 "EB Garamond"; letter-spacing:-0.012em; color:var(--rp-ink); height:58px; }
+  .f03-from-nothing-cnt { margin-left:auto; position:relative; width:200px; height:40px; }
+  .f03-from-nothing-pill { position:absolute; right:0; top:0; font:500 22px/1 "Inter"; padding:9px 16px; border-radius:999px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); color:rgba(var(--rp-ink-rgb),0.8); white-space:nowrap; background:var(--rp-paper); }
+  .f03-from-nothing-pill.hot { background:var(--rp-coral); border-color:var(--rp-coral); color:var(--rp-paper); }
+  .f03-from-nothing-pill.ink { border-color:var(--rp-ink); color:var(--rp-ink); }
+  .f03-from-nothing-pill.done { background:var(--rp-tile); }
+  .f03-from-nothing-none { margin-top:30px; font:italic 400 32px/1.4 "EB Garamond"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f03-from-nothing-sec { margin-top:16px; padding:18px 24px 20px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); background:var(--rp-paper); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06), 0 8px 24px rgba(var(--rp-shadow-rgb),0.07); }
+  .f03-from-nothing-h { display:flex; align-items:center; gap:14px; font:600 28px/1.2 "Inter"; color:var(--rp-ink); height:42px; }
+  .f03-from-nothing-h em { font:600 20px/34px "Inter"; font-style:normal; width:34px; height:34px; border-radius:50%; text-align:center; background:var(--rp-ink); color:var(--rp-paper); }
+  .f03-from-nothing-chips { margin-left:auto; position:relative; width:260px; height:40px; }
+  .f03-from-nothing-pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px; }
+  .f03-from-nothing-pair b { display:block; font:600 16px/1 "Inter"; letter-spacing:0.09em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:8px; }
+  .f03-from-nothing-pair p { margin:0; font:400 26px/1.25 "Inter"; color:var(--rp-ink); }
+  .f03-from-nothing-ul { position:relative; white-space:nowrap; }
+  .f03-from-nothing-ul i { position:absolute; left:0; right:0; bottom:-3px; height:4px; background:var(--rp-ink); transform-origin:0 50%; transform:scaleX(0); }
+  .f03-from-nothing-ex { position:relative; margin-top:14px; border-radius:10px; overflow:hidden; background:var(--rp-slab); }
+  .f03-from-nothing-cap { font:600 26px/1 "JetBrains Mono"; padding:13px 18px 6px; color:var(--rp-slab-ink); }
+  .f03-from-nothing-cap span { font-weight:400; color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f03-from-nothing-ln { display:flex; font:400 26px/1.5 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; padding:0 18px; }
+  .f03-from-nothing-ln i { font-style:normal; color:rgba(var(--rp-slab-ink-rgb),0.72); width:54px; }
+  .f03-from-nothing-lines { padding:2px 0 10px; }
+  .f03-from-nothing-ring { position:absolute; left:6px; width:560px; height:40px; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:8px; }
+  .f03-from-nothing-ask { margin-top:14px; display:flex; align-items:center; gap:16px; font:500 36px/1.15 "EB Garamond"; color:var(--rp-ink); background:var(--rp-tile); border-radius:12px; padding:14px 20px; }
+  .f03-from-nothing-set { margin-top:14px; padding-top:12px; border-top:1px dashed rgba(var(--rp-ink-rgb),0.22); font:400 25px/1.3 "Inter"; color:var(--rp-ink); }
+  .f03-from-nothing-sum { margin-top:14px; border:2.5px solid var(--rp-ink); border-radius:10px; padding:16px 22px; height:168px; box-sizing:border-box; }
+  .f03-from-nothing-sum b { display:block; font:600 26px/1 "Inter"; margin-bottom:10px; color:var(--rp-ink); }
+  .f03-from-nothing-sum p { margin:0; font:400 24px/1.4 "Inter"; color:var(--rp-ink); }
+  .f03-from-nothing-row { display:flex; align-items:center; gap:14px; height:64px; margin-top:14px; padding:0 24px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); font:600 27px/1 "Inter"; color:var(--rp-ink); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06); }
+  .f03-from-nothing-row em { font:600 20px/34px "Inter"; font-style:normal; width:34px; height:34px; border-radius:50%; text-align:center; background:var(--rp-ink); color:var(--rp-paper); }
+  .f03-from-nothing-rows { margin-top:0; }
+  .f03-from-nothing-tm { left:1280px; top:100px; width:520px; height:452px; background:var(--rp-slab); }
+  .f03-from-nothing-tm .f03-from-nothing-bar { background:var(--rp-slab-bar); }
+  .f03-from-nothing-tm .f03-from-nothing-bar u { background:rgba(var(--rp-slab-ink-rgb),0.3); }
+  .f03-from-nothing-tt { margin-left:14px; font:500 22px/1 "Inter"; color:rgba(var(--rp-slab-ink-rgb),0.75); }
+  .f03-from-nothing-tb { padding:12px 22px; }
+  .f03-from-nothing-tl { font:400 26px/1.46 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; height:38px; }
+  .f03-from-nothing-tl.in { color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f03-from-nothing-you { position:absolute; left:1280px; top:572px; width:520px; }
+  .f03-from-nothing-tag { font:600 18px/1 "Inter"; letter-spacing:0.1em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f03-from-nothing-say { position:absolute; left:0; top:28px; width:520px; font:italic 400 38px/1.15 "EB Garamond"; color:var(--rp-ink); }
+  .f03-from-nothing-vp { position:absolute; left:1280px; top:716px; width:520px; height:140px; }
+  .f03-from-nothing-dot { position:absolute; left:6px; top:34px; width:54px; height:54px; border-radius:50%; background:var(--rp-data); }
+  .f03-from-nothing-pulse { position:absolute; left:-4px; top:24px; width:74px; height:74px; box-sizing:border-box; border-radius:50%; border:3px solid var(--rp-data); opacity:0; }
+  .f03-from-nothing-vp .f03-from-nothing-tag { position:absolute; left:92px; top:0; }
+  .f03-from-nothing-vp .f03-from-nothing-say { left:92px; width:425px; font:400 29px/1.25 "Inter"; font-style:normal; }
+  .f03-from-nothing-glow { position:absolute; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:12px; opacity:0; }
+  .f03-from-nothing-note { position:absolute; font:500 26px/1 "Inter"; color:var(--rp-ink); background:var(--rp-paper); border:1.5px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:10px 20px; white-space:nowrap; }
+  .f03-from-nothing-or { position:absolute; left:1152px; top:716px; width:640px; }
+  .f03-from-nothing-or .f03-from-nothing-opt { display:inline-block; margin:28px 14px 0 0; font:500 28px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:12px 22px; }
+  .f03-from-nothing-dg { display:flex; align-items:center; gap:10px; margin-top:14px; height:56px; }
+  .f03-from-nothing-dg span { font:500 25px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.45); border-radius:8px; padding:12px 16px; white-space:nowrap; background:var(--rp-paper); }
+  .f03-from-nothing-dg i { font:400 26px/1 "Inter"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f03-from-nothing-line { margin-top:14px; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f03-from-nothing-line b { font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-right:12px; }
+  .f03-from-nothing-stms { position:relative; margin-top:14px; padding:4px 24px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06), 0 8px 24px rgba(var(--rp-shadow-rgb),0.07); }
+  .f03-from-nothing-stm { position:relative; display:flex; align-items:center; height:58px; font:400 27px/1 "Inter"; color:var(--rp-ink); padding-left:40px; }
+  .f03-from-nothing-stm code { margin-left:auto; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.75); background:var(--rp-tile); padding:6px 12px; border-radius:8px; }
+  .f03-from-nothing-stm small { margin-left:14px; font:600 22px/1 "Inter"; color:var(--rp-coral-deep); }
+  .f03-from-nothing-lit { position:absolute; left:23px; top:22px; width:22px; height:22px; border-radius:50%; background:var(--rp-coral); opacity:0; }
+  .f03-from-nothing-play { margin-top:14px; display:inline-flex; align-items:center; gap:16px; border-radius:999px; padding:10px 22px; font:500 24px/1 "Inter"; background:var(--rp-ink); color:var(--rp-paper); }
+  .f03-from-nothing-play b { font-weight:500; color:var(--rp-paper); position:relative; display:inline-block; width:90px; height:24px; }
+  .f03-from-nothing-play b span { position:absolute; left:0; top:0; white-space:nowrap; }
+  .f03-from-nothing-eye { font:600 16px/1 "Inter"; letter-spacing:0.12em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:6px; }
+  .f03-from-nothing-said, .f03-from-nothing-does { padding:14px 18px; border-radius:10px; }
+  .f03-from-nothing-said { background:var(--rp-tile); } .f03-from-nothing-does { border:1.5px solid var(--rp-ink); }
+  .f03-from-nothing-ask u { flex:none; text-decoration:none; width:40px; height:40px; border-radius:50%; background:var(--rp-ink); color:var(--rp-paper); font:600 24px/40px "Inter"; text-align:center; }
+  .f03-from-nothing-sv { display:block; margin-top:12px; overflow:visible; }
+  .f03-from-nothing-sv rect { fill:var(--rp-tile); stroke:rgba(var(--rp-ink-rgb),0.3); stroke-width:1.5; }
+  .f03-from-nothing-sv text { font:500 24px "Inter"; fill:var(--rp-ink); text-anchor:middle; }
+  .f03-from-nothing-sv text.st { text-anchor:start; }
+  .f03-from-nothing-sv text.sm { font:500 20px "Inter"; fill:rgba(var(--rp-ink-rgb),0.72); }
+  .f03-from-nothing-sv path, .f03-from-nothing-sv line { fill:none; stroke:rgba(var(--rp-ink-rgb),0.55); stroke-width:2.5; stroke-linecap:round; }
+  .f03-from-nothing-sv .hd { fill:rgba(var(--rp-ink-rgb),0.55); stroke:none; }
+  .f03-from-nothing-sv .bar { fill:var(--rp-ink); stroke:none; }
+  .f03-from-nothing-sv circle { fill:var(--rp-ink); }
+  .f03-from-nothing-sv .thick { stroke:var(--rp-ink); stroke-width:7; }
+  .f03-from-nothing-cols { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start; }
+  .f03-from-nothing-stm::before { content:""; position:absolute; left:4px; top:23px; width:12px; height:12px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.35); }
+  .f03-from-nothing-stms::before { content:""; position:absolute; left:33px; top:34px; bottom:34px; width:2px; background:rgba(var(--rp-ink-rgb),0.2); }
+  .f03-from-nothing-title { position:absolute; left:0; width:1920px; top:330px; text-align:center; font:400 132px/1 "EB Garamond"; letter-spacing:-0.022em; color:var(--rp-ink); }
+  .f03-from-nothing-sub { position:absolute; left:0; width:1920px; top:510px; text-align:center; font:500 44px/1 "JetBrains Mono"; color:var(--rp-ink); }
+  .f03-from-nothing-sub span { background:var(--rp-tile); padding:12px 26px; border-radius:10px; }
+  .f03-from-nothing-st { position:absolute; left:1280px; width:520px; display:flex; align-items:center; gap:22px; }
+  .f03-from-nothing-mk { width:46px; height:46px; flex:none; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font:600 28px/1 "Inter"; }
+  .f03-from-nothing-mk.ok { background:var(--rp-ink); color:var(--rp-paper); } .f03-from-nothing-mk.todo { border:5px solid var(--rp-coral); }
+  .f03-from-nothing-st b { display:block; font:500 34px/1.1 "Inter"; color:var(--rp-ink); } .f03-from-nothing-st span { display:block; margin-top:6px; font:400 26px/1.2 "Inter"; color:rgba(var(--rp-ink-rgb),0.8); }
+</style>
+<div id="root" data-composition-id="03-from-nothing" data-width="1920" data-height="1080" data-duration="15.452" data-band="bottom">
+
+  <div class="f03-from-nothing-all">
+  <div class="f03-from-nothing-desk"></div>
+  <div class="f03-from-nothing-win f03-from-nothing-br" data-artifact>
+    <div class="f03-from-nothing-bar"><u></u><u></u><u></u><span class="f03-from-nothing-addr" data-label>127.0.0.1:4747</span></div>
+    <div class="f03-from-nothing-pg"><div class="f03-from-nothing-eye">A session · scratch</div><div class="f03-from-nothing-top">An uploader<span class="f03-from-nothing-cnt"><span class="f03-from-nothing-pill hot c1">1 being built</span></span></div><div class="f03-from-nothing-none" style="position:absolute">Nothing here yet. Say what you want.</div>
+      <div class="f03-from-nothing-sec s1"><div class="f03-from-nothing-h"><em>1</em>Send a file in parts<span class="f03-from-nothing-chips"><span class="f03-from-nothing-pill o1">Planned</span><span class="f03-from-nothing-pill hot o2">Being built</span></span></div>
+        <svg class="f03-from-nothing-sv d1" width="900" height="150" viewBox="0 0 900 150"><rect x="0" y="47" width="150" height="56" rx="12"/><text x="75" y="83">a file</text><path d="M158 75L232 25M158 75L232 75M158 75L232 125"/>
+  <rect x="240" y="5" width="116" height="40" rx="12"/><text x="298" y="33">part 1</text><rect x="240" y="55" width="116" height="40" rx="12"/><text x="298" y="83">part 2</text><rect x="240" y="105" width="116" height="40" rx="12"/><text x="298" y="133">part 3</text><path d="M362 25L432 75M362 75L432 75M362 125L432 75"/>
+  <rect x="440" y="47" width="230" height="56" rx="12"/><text x="555" y="83">send each part</text><line x1="678" y1="75" x2="744" y2="75"/><path class="hd" d="M755 75l-13 -7v14z"/><rect x="760" y="47" width="130" height="56" rx="12"/><text x="825" y="83">done ✓</text></svg>
+        <div class="f03-from-nothing-ask"><u>?</u>How many tries before giving up?</div>
+        <div class="f03-from-nothing-line ans"><b>You said</b>3 tries.</div>
+      </div></div>
+  </div>
+  <div class="f03-from-nothing-win f03-from-nothing-tm" data-artifact>
+    <div class="f03-from-nothing-bar"><u></u><u></u><u></u><span class="f03-from-nothing-tt" data-label>coding agent</span></div>
+    <div class="f03-from-nothing-tb">
+      <div class="f03-from-nothing-tl t1">$ claude</div>
+      <div class="f03-from-nothing-tl t2 in">> build an uploader with me</div>
+      <div class="f03-from-nothing-tl t3">● Page: 127.0.0.1:4747</div>
+      <div class="f03-from-nothing-tl t4 in">> want: a file sent in parts</div>
+      <div class="f03-from-nothing-tl t5">● Drew the plan. Asked: tries?</div>
+      <div class="f03-from-nothing-tl t6 in">> said: 3</div>
+      <div class="f03-from-nothing-tl t7">● Building src/upload.js</div>
+    </div>
+  </div>
+  <div class="f03-from-nothing-you"><div class="f03-from-nothing-tag ytag">You</div><div class="f03-from-nothing-say y1">&ldquo;I want an uploader that sends a file in parts.&rdquo;</div><div class="f03-from-nothing-say y2">&ldquo;Three.&rdquo;</div></div>
+  <div class="f03-from-nothing-vp"><i class="f03-from-nothing-pulse"></i><i class="f03-from-nothing-dot"></i><div class="f03-from-nothing-tag">Voice partner</div><div class="f03-from-nothing-say v1">How many tries before giving up?</div></div>
+
+  </div>
+</div>
+<script src="assets/vendor/gsap.min.js"></script>
+<script>
+(function () {
+  var ID = "03-from-nothing";
+  var root = document.querySelector('[data-composition-id="' + ID + '"]');
+  var q = function (s) { return root.querySelector(s); }, qa = function (s) { return root.querySelectorAll(s); };
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
+  window.__timelines[ID] = tl;
+  var DUR = 13.952, E = "power3.out";
+  var show = function (s, t, y) { tl.fromTo(qa(s), { opacity: 0, y: y == null ? 8 : y }, { opacity: 1, y: 0, duration: 0.45, ease: E }, t); };
+  var hide = function (s, t) { tl.to(qa(s), { opacity: 0, duration: 0.25 }, t); };
+  var swap = function (a, b, t) { hide(a, t); tl.to(qa(b), { opacity: 1, duration: 0.3 }, t + 0.2); };
+  var speak = function (t) { tl.fromTo(q(".f03-from-nothing-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t); tl.fromTo(q(".f03-from-nothing-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t + 0.7); };
+  var type = function (s, t) { tl.fromTo(qa(s), { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.3 }, t); };
+
+  gsap.set(qa(".f03-from-nothing-say, .f03-from-nothing-tl.t4, .f03-from-nothing-tl.t5, .f03-from-nothing-tl.t6, .f03-from-nothing-tl.t7, .f03-from-nothing-sec, .f03-from-nothing-cnt, .f03-from-nothing-ask, .ans, .f03-from-nothing-pill.o2, .ytag, .f03-from-nothing-sv rect, .f03-from-nothing-sv text, .f03-from-nothing-sv path, .f03-from-nothing-sv line"), { opacity: 0 });
+  show(".ytag", 1.1); show(".f03-from-nothing-say.y1", 1.68); show(".f03-from-nothing-tl.t4", 3.92);
+  hide(".f03-from-nothing-none", 4.79); show(".f03-from-nothing-sec", 4.89, 30); show(".f03-from-nothing-tl.t5", 5.29);
+  tl.to(qa(".f03-from-nothing-sv rect, .f03-from-nothing-sv text, .f03-from-nothing-sv path, .f03-from-nothing-sv line"), { opacity: 1, duration: 0.3, stagger: 0.06 }, 5.09);
+  show(".f03-from-nothing-ask", 6.35); speak(8.35); show(".f03-from-nothing-say.v1", 8.35);
+  swap(".f03-from-nothing-say.y1", ".f03-from-nothing-say.y2", 10.43); show(".ans", 10.93); show(".f03-from-nothing-tl.t6", 10.93);
+  swap(".f03-from-nothing-pill.o1", ".f03-from-nothing-pill.o2", 11.51); show(".f03-from-nothing-cnt", 11.51, 0); show(".f03-from-nothing-tl.t7", 11.81);
+  tl.to({}, { duration: 0.001 }, DUR - 0.001);
+})();
+</script>
+</template>

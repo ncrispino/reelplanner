@@ -284,6 +284,9 @@ and more: understanding reliably what is happening, and giving feedback with as 
 
 Video is our first step on both. We plan to keep improving each.
 
+An experiment in the second: [align](./docs/align.md), where you talk a part of the code through with a voice model
+that sees your screen, while your agent keeps a page of where your picture and the code differ.
+
 ## License
 
 [Apache-2.0](./LICENSE). See [NOTICE](./NOTICE).
