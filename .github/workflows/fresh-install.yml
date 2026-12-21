@@ -20,6 +20,7 @@ on:
       - scripts/setup.sh
       - scripts/hyperframes-skills.mjs
       - scripts/lib/env.mjs
+      - scripts/lib/voice-python.mjs
       - scripts/lib/node-check.mjs
       - scripts/release/fresh-install.sh
       - skills/plan-to-video/SKILL.md

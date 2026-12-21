@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Setup installs the local voice where `python3` is newer than Kokoro supports.** `kokoro-onnx` installs only on
+  Python 3.10 to 3.13, so on a Mac whose Homebrew `python3` is 3.14 or newer, `reelplanner setup` failed at
+  `✗ Kokoro TTS: pip could not install kokoro-onnx` (and the weekly fresh install on macOS with it). Setup now
+  looks for a supported Python (`python3`, then `python3.13` down to `python3.10`), on a Mac installs Homebrew's
+  `python@3.13` when there is none, and gives the voice a venv of its own, `~/.reelplanner/voice-python`, in place
+  of `pip install --user --break-system-packages`. Every command that narrates runs Kokoro on that venv;
+  `HYPERFRAMES_PYTHON` still names another, and a machine with `kokoro-onnx` already in `python3` is left as it is.
+  With no supported Python and no Homebrew, setup says which versions the voice needs, how to get one, and
+  `setup --hosted-voice`. On Ubuntu it installs `python3-venv` where it installed `python3-pip`.
+
 ## 0.5.0 (2026-11-19)
 
 - **Narration is an explanation, not a memo** (#46, style guide §4). Five patterns to read every script line for

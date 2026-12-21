@@ -14,6 +14,10 @@
 //     alone when hosted speech is timed by local whisper; `--hosted-voice` skips it and prints the two lines;
 //     `--local-voice` installs it anyway; and `setup --dry-run` each way (no Kokoro, whisper or speed check listed when
 //     hosted; everything else still there), and a narration setting that cannot work named once in its summary
+//   - Kokoro's Python (scripts/lib/voice-python.mjs): 3.10 to 3.13 only; setup makes the voice a venv from python3
+//     when that is in range, else from a python3.13 … python3.10 beside it, and with none says which versions, how
+//     to get one and --hosted-voice (never pip --break-system-packages); the venv, once there, is the Python the
+//     checks look in and HyperFrames is handed, unless $HYPERFRAMES_PYTHON names another
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, chmodSync, readdirSync, symlinkSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -21,6 +25,7 @@ import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { ROOT, machineDirShown } from "../lib/env.mjs";
 import { speedVerdict, SPEED_TEXT, SLOW_S } from "../lib/local-speed.mjs";
+import { supported, basePython, voicePython } from "../lib/voice-python.mjs";
 
 let failed = 0;
 const ok = (name, cond, detail = "") => { console.log(`${cond ? "✓" : "✗"} ${name}${!cond && detail ? `\n  ${String(detail).slice(0, 1500)}` : ""}`); if (!cond) failed++; };
@@ -46,7 +51,7 @@ writeFileSync(HF, `import { writeFileSync, appendFileSync, readFileSync, mkdirSy
 import { join } from "node:path";
 import { pcmToWav } from ${JSON.stringify(pathToFileURL(join(ROOT, "scripts/lib/tts-api.mjs")).href)};
 const [cmd, ...a] = process.argv.slice(2), val = (f) => a[a.indexOf(f) + 1];
-appendFileSync(process.env.FAKE_HF_LOG, JSON.stringify({ cmd, a, text: cmd === "tts" ? readFileSync(a[0], "utf8") : null, t: Date.now() }) + "\\n");
+appendFileSync(process.env.FAKE_HF_LOG, JSON.stringify({ cmd, a, text: cmd === "tts" ? readFileSync(a[0], "utf8") : null, t: Date.now(), py: process.env.HYPERFRAMES_PYTHON || null }) + "\\n");
 await new Promise((r) => setTimeout(r, Number(process.env.FAKE_HF_MS || 0)));
 if (process.env.FAKE_HF_DONE) writeFileSync(process.env.FAKE_HF_DONE, cmd);
 if (cmd === "tts") writeFileSync(val("--output"), pcmToWav(Buffer.alloc(24000 * 2 * 2), { sampleRate: 24000 }));
@@ -159,7 +164,7 @@ try {
     "    OPENROUTER_API_KEY=…",
     "  (a key from https://openrouter.ai/settings/keys; about $0.03 a minute of narration)",
   ].join("\n");
-  const INSTALLING = "· local voice: installing it (Kokoro and whisper.cpp, free; about 840 MB of models, once; needs Python 3.10+). `reelplanner setup --hosted-voice` skips it and narrates with the hosted voice instead";
+  const INSTALLING = "· local voice: installing it (Kokoro and whisper.cpp, free; about 840 MB of models, once; needs Python 3.10 to 3.13). `reelplanner setup --hosted-voice` skips it and narrates with the hosted voice instead";
   config(null);
   const p1 = await plan(), p2 = await plan([], { HYPERFRAMES_PYTHON: NOPY });
   ok("plan, the default with the local voice all here: install it (nothing to do), nothing said", p1.out === "kokoro=1 whisper=1 pending=0\n", p1.out);
@@ -229,6 +234,42 @@ try {
   const cached = exe(join(cachedDir, "chrome-headless-shell"), "#!/bin/sh\nexit 0\n");
   const c2 = await runIt(["bash", join(ROOT, "scripts", "setup.sh"), "--dry-run"], { HOME: noChrome, PATH: sysPath, HYPERFRAMES_BROWSER_PATH: null, PRODUCER_HEADLESS_SHELL_PATH: null, HYPERFRAMES_PYTHON: NOPY });
   ok("setup --dry-run, Chrome in HyperFrames' cache: found there", c2.out.includes(`✓ Chrome headless (${cached})`), c2.out);
+
+  // ── Kokoro's Python: 3.10 to 3.13, in a venv of the voice's own (stand-in pythons that say a version; no network) ──
+  ok("a Python is supported from 3.10 to 3.13: not 3.9, not 3.14 or 3.15", [[3, 10, 0], [3, 13, 9]].every(supported) && ![[3, 9, 18], [3, 14, 0], [3, 15, 3], [2, 7, 18], null].some(supported));
+  const fakePy = (p, version, kokoro = false) => { mkdirSync(dirname(p), { recursive: true }); return exe(p, `#!/bin/sh\ncase "$*" in *sys.version_info*) echo ${version}; exit 0;; *kokoro_onnx*) exit ${kokoro ? 0 : 1};; esac\nexit 0\n`); };
+  // PATH: the system's commands but for any python, brew or apt-get, and node alone from its folder
+  const sysNoPy = join(tmp, "path-no-python"); mkdirSync(sysNoPy);
+  const seen = new Set(["node"]); symlinkSync(process.execPath, join(sysNoPy, "node"));
+  for (const d of ["/usr/bin", "/bin"]) for (const n of readdirSync(d)) if (!/^(python|brew$|apt)/.test(n) && !/chrom/i.test(n) && !seen.has(n)) { seen.add(n); symlinkSync(join(d, n), join(sysNoPy, n)); }
+  const new15 = join(tmp, "py-3.15"), both = join(tmp, "py-3.15-and-3.12"), old = join(tmp, "py-3.9-3.11-3.13");
+  fakePy(join(new15, "python3"), "3.15.3");
+  fakePy(join(both, "python3"), "3.15.3"); fakePy(join(both, "python3.12"), "3.12.4");
+  fakePy(join(old, "python3"), "3.9.6"); fakePy(join(old, "python3.11"), "3.11.9"); fakePy(join(old, "python3.13"), "3.13.1");
+  const pathOf = (d) => `${d}:${sysNoPy}`, noSys = { REELPLANNER_SYSTEM_ROOT: join(tmp, "no-system") };
+  const b1 = basePython({ ...noSys, PATH: pathOf(new15) }), b2 = basePython({ ...noSys, PATH: pathOf(both) }), b3 = basePython({ ...noSys, PATH: pathOf(old) });
+  ok("the venv's base: none when python3 is 3.15 alone; python3.12 beside a 3.15; the newest in range (3.13) beside a 3.9",
+    b1 === null && b2?.python === join(both, "python3.12") && b2.version === "3.12.4" && b3?.python === join(old, "python3.13"), JSON.stringify([b1, b2, b3]));
+  const brewed = join(tmp, "brew-root"); fakePy(join(brewed, "opt/homebrew/opt/python@3.13/bin/python3.13"), "3.13.2");
+  const b4 = basePython({ REELPLANNER_SYSTEM_ROOT: brewed, PATH: pathOf(new15) });
+  ok("…and a Homebrew python@3.13 that is not linked onto PATH is found where Homebrew keeps it", b4?.python === join(brewed, "opt/homebrew/opt/python@3.13/bin/python3.13"), JSON.stringify(b4));
+  const pyHome = home("home-py"), VENV = join(pyHome, ".reelplanner", "voice-python"), VPY = join(VENV, "bin", "python");
+  const own = { HYPERFRAMES_PYTHON: null, HOME: pyHome };
+  const k1 = await setup([], { ...own, PATH: pathOf(new15) });
+  ok("setup --dry-run, python3 is 3.15 and no other: Kokoro is missing, saying the versions it needs, python3's, and --hosted-voice (exit 1)",
+    k1.code === 1 && /^✗ Kokoro TTS: no Python 3\.10 to 3\.13 here \(python3 is 3\.15\.3\)\n {4}the local voice \(kokoro-onnx\) installs only on Python 3\.10 to 3\.13: .*\n {4}or skip the local voice and narrate with the hosted one: reelplanner setup --hosted-voice$/m.test(k1.out), k1.out);
+  const k2 = await setup([], { ...own, PATH: pathOf(both) });
+  ok("setup --dry-run, python3 is 3.15 beside a python3.12: a venv from python3.12 in ~/.reelplanner, and pip in the venv (no --user, no --break-system-packages)",
+    k2.out.includes(`\n· would run: ${join(both, "python3.12")} -m venv ${VENV}\n· would run: ${VPY} -m pip install kokoro-onnx soundfile\n`) && !/break-system-packages|--user/.test(k2.out) && !/^✗ Kokoro/m.test(k2.out) && !existsSync(VENV), k2.out);
+  ok("…with no venv yet, the voice's Python is python3", voicePython({ HOME: pyHome, REELPLANNER_HOME: join(pyHome, ".reelplanner") }) === "python3");
+  fakePy(VPY, "3.12.4", true);
+  const k3 = await setup([], { ...own, PATH: pathOf(new15) });
+  ok("setup --dry-run, the venv there with kokoro-onnx in it: Kokoro is found in it, whatever python3 is", k3.out.includes(`\n✓ Kokoro TTS (kokoro-onnx in ${VPY})\n`) && !/^✗ Kokoro/m.test(k3.out), k3.out);
+  const k4 = await step([], { ...own, PATH: pathOf(new15) }), k5 = await step([], { HOME: pyHome });
+  ok("the venv is the Python HyperFrames is handed ($HYPERFRAMES_PYTHON), unless one is named already",
+    k4.code === 0 && k4.calls.length === 2 && k4.calls.every((c) => c.py === VPY) && k5.calls.length === 2 && k5.calls.every((c) => c.py === PY), JSON.stringify([k4.out, k4.calls, k5.calls]));
+  const k6 = await check([], { ...own, PATH: pathOf(new15) });
+  ok("…through the `reelplanner` command too (narration-check --local)", k6.code === 0 && k6.calls.length === 2 && k6.calls.every((c) => c.py === VPY), k6.out + JSON.stringify(k6.calls));
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }

@@ -130,7 +130,7 @@ try {
   ok("transcribe-missing, hosted narration: the line's words from the hosted transcriber (groq), lined up with the line's own words, in both meta files",
     tm.code === 0 && transReqs(tm).length === 1 && speechReqs(tm).length === 0 && /transcribing serially with groq whisper-large-v3-turbo/.test(tm.out)
       && json("audio_meta.json").voices[1].words.map((w) => w.text).join(" ") === "A line voiced with no local voice installed." && json("audio_engine_meta.json").voices[1].words.length === 8 && noKeyIn(tm.out), tm.out);
-  const LOCAL_HINT = `Either install the local voice: \`reelplanner setup --local-voice\` (free; about 840 MB once; needs Python 3.10+), or narrate with the hosted voice: put REELPLANNER_TTS=openrouter and OPENROUTER_API_KEY=… in ${HINT_ENV} (a key from https://openrouter.ai/settings/keys), then run \`reelplanner narration-check\``;
+  const LOCAL_HINT = `Either install the local voice: \`reelplanner setup --local-voice\` (free; about 840 MB once; needs Python 3.10 to 3.13), or narrate with the hosted voice: put REELPLANNER_TTS=openrouter and OPENROUTER_API_KEY=… in ${HINT_ENV} (a key from https://openrouter.ai/settings/keys), then run \`reelplanner narration-check\``;
   config({ tts: "kokoro" });
   const w0s = wavs();
   setLines([LINES[0], "A line for a voice that is not installed.", ...LINES.slice(2)]);

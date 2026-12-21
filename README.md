@@ -16,7 +16,8 @@ harder to follow. We are working on that.
 ## Before you try
 
 - macOS (Homebrew) or Linux (apt), Node 22.20+ ([nodejs.org](https://nodejs.org/en/download); apt's own `nodejs`
-  is older), and Python 3.10+ for the local voice. Setup may ask for sudo. Windows: not yet (WSL untested).
+  is older), and Python 3.10 to 3.13 for the local voice (setup looks for one, and on a Mac
+  installs Homebrew's `python@3.13` when there is none). Setup may ask for sudo. Windows: not yet (WSL untested).
 - About 1 GB in all: the download from GitHub (about 64 MB, mostly reelplanner's own plans and the sample videos
   it ships with), then setup's headless Chrome and a one-time 840 MB of voice and caption models.
 - reelplanner sends none of your code anywhere; an optional [hosted voice](#the-voice) gets only the narration text.
@@ -26,7 +27,7 @@ harder to follow. We are working on that.
 The narration needs a voice, and setup installs it, so choose one first:
 
 - **Local (the default):** free, and nothing leaves your machine. Setup downloads about 840 MB of voice and caption
-  models once, and it needs Python 3.10+. On a slow machine it takes minutes per line.
+  models once, and it needs Python 3.10 to 3.13. On a slow machine it takes minutes per line.
 - **Hosted:** nothing to download, 1–3 seconds a line, about $0.03 a minute of narration with your own OpenRouter key.
   Run `reelplanner setup --hosted-voice` in place of `reelplanner setup` below: it skips the local voice and prints
   two lines to put in `~/.reelplanner/.env` ([the voice](#the-voice) says more).
@@ -239,7 +240,8 @@ More: [how it fits together](./docs/lifecycle.md) · [the `.reelplanner/` folder
 
 By default the narration is made on your machine, free and private: a local voice (Kokoro) reads the script and
 whisper.cpp times the captions. Nothing to sign up for, and nothing leaves your machine. It costs about 840 MB of
-models, downloaded once, and needs Python 3.10+.
+models, downloaded once, and needs Python 3.10 to 3.13 (a newer `python3` is fine beside it: setup makes the voice
+a venv of its own from a `python3.13`, `python3.12`, … it finds).
 
 On a slow machine that can take minutes per line, so `reelplanner setup` times one line and tells you if it is
 too slow here. If it is, or you would rather not install the local voice at all, use a hosted voice through OpenRouter:

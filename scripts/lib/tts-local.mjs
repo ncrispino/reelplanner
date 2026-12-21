@@ -11,10 +11,12 @@ import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 import { hyperframesBin } from "./env.mjs";
 import { cleanWav } from "./tts-api.mjs";
+import { useVoicePython } from "./voice-python.mjs";
 
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return null; } };
 const bin = () => process.env.REELPLANNER_HYPERFRAMES_BIN || hyperframesBin();
 const run = (args, { timeoutMs, ...opts } = {}) => new Promise((done) => {
+  useVoicePython();   // Kokoro runs on the venv `setup` made for it, unless $HYPERFRAMES_PYTHON names another
   // with a time limit, a process group of its own, so stopping it stops what it started
   const p = spawn(process.execPath, [bin(), ...args], { stdio: ["ignore", "ignore", "pipe"], detached: !!timeoutMs && process.platform !== "win32", ...opts });
   let err = "", timedOut = false;

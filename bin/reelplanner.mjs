@@ -87,6 +87,10 @@ try {
   const bin = hf && [join(hf, "..", ".bin"), join(hf, "..", "..", ".bin")].find((d) => existsSync(join(d, "hyperframes")));
   if (bin) env.PATH = `${bin}${delimiter}${process.env.PATH || ""}`;
 } catch { /* the scripts resolve HyperFrames themselves; PATH is a convenience */ }
+// The local voice's Python: the venv `setup` made for Kokoro, for HyperFrames' own `tts` too (a skill script, or
+// `reelplanner hyperframes tts`), unless $HYPERFRAMES_PYTHON names another (scripts/lib/voice-python.mjs). Not for
+// `setup`, which looks for the venv itself and tells it from a Python the person named.
+if (cmd !== "setup") try { (await import(pathToFileURL(join(SCRIPTS, "lib", "voice-python.mjs")).href)).useVoicePython(env); } catch { /* python3, as HyperFrames finds it */ }
 
 // Asynchronous, so a signal sent to this process (an agent stopping a background `review`, say)
 // reaches the script too instead of leaving it running as an orphan.

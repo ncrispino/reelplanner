@@ -21,7 +21,7 @@
 # yourself, and setup exits 1 so an agent calling it knows the machine is not ready.
 #
 # Steps: node ≥ 22.20 · ffmpeg · WebP · unzip (Linux) · Chrome headless (hyperframes browser ensure; on Linux, the
-#        libraries it needs, and that it starts) · Kokoro TTS (pip) ·
+#        libraries it needs, and that it starts) · Kokoro TTS (pip, in a venv of its own, from a Python 3.10–3.13) ·
 #        whisper.cpp (brew, or built into HyperFrames' own cache, no root) · HyperFrames' skills
 #        · and which narration engine `narrate` will use (local, or hosted: ~/.reelplanner/.env for this machine,
 #        or the repo's .reelplanner/), and, when it is local, whether it is fast enough here (one sentence, timed)
@@ -191,32 +191,81 @@ if [ "$DRY" = 0 ] && have curl && { [ "$NEED_KOKORO" = 1 ] || [ "$NEED_WHISPER" 
   step "downloading the voice's models (about 840 MB) while the rest installs"
 fi
 
-# ---- Kokoro: local text-to-speech. HyperFrames runs it with python3, or with $HYPERFRAMES_PYTHON.
-PY="${HYPERFRAMES_PYTHON:-python3}"
+# ---- Kokoro: local text-to-speech. HyperFrames runs it with python3, or with $HYPERFRAMES_PYTHON. kokoro-onnx
+# installs only on Python 3.10 to 3.13 (a current Homebrew's python3 is newer, a Mac's own is older), and a system
+# Python refuses pip (externally managed): so the voice gets a venv of its own, ~/.reelplanner/voice-python, made from
+# a supported Python, and every command that narrates hands HyperFrames its python (scripts/lib/voice-python.mjs).
+# $HYPERFRAMES_PYTHON set is the person's own Python: used as it is. A machine set up before the venv, with
+# kokoro-onnx in python3 itself, is left as it is.
 kokoro() { "$PY" -c "import kokoro_onnx, soundfile" >/dev/null 2>&1; }
 pip_ok() { "$PY" -m pip --version >/dev/null 2>&1; }
+PY_RANGE="3.10 to 3.13" BREW_PY="python@3.13"
 if [ "$NEED_KOKORO" != 1 ]; then :
-elif ! have "$PY"; then miss "Kokoro TTS: $PY not found" "install Python 3.10+, then: pip install kokoro-onnx soundfile"
-elif kokoro; then ok "Kokoro TTS (kokoro-onnx in $PY)"
-elif [ "$DRY" = 1 ]; then
-  pip_ok || { [ "$PY" = python3 ] && have apt-get && todo "run: sudo apt-get install -y python3-pip   ($PY has no pip)"; }
-  todo "run: $PY -m pip install --user kokoro-onnx soundfile"
-else
-  # a stock Ubuntu's python3 has no pip: apt's python3-pip, as ffmpeg above
-  if ! pip_ok && [ "$PY" = python3 ] && have apt-get && [ "$SUDO" != none ]; then
-    { as_root apt-get update && as_root apt-get install -y --no-install-recommends python3-pip; } || true   # (its recommends are a compiler)
-  fi
-  if ! pip_ok; then miss "Kokoro TTS: $PY has no pip" \
-    "run: sudo apt-get install -y python3-pip (or make a venv with kokoro-onnx and soundfile, and export HYPERFRAMES_PYTHON=<venv>/bin/python), then setup again"
+elif [ -n "${HYPERFRAMES_PYTHON:-}" ]; then
+  PY="$HYPERFRAMES_PYTHON"
+  if ! have "$PY"; then miss "Kokoro TTS: $PY not found" "HYPERFRAMES_PYTHON names it: point it at a Python $PY_RANGE (a venv's), or unset it and run setup again"
+  elif kokoro; then ok "Kokoro TTS (kokoro-onnx in $PY)"
+  elif [ "$DRY" = 1 ]; then todo "run: $PY -m pip install --user kokoro-onnx soundfile"
+  elif ! pip_ok; then miss "Kokoro TTS: $PY has no pip" \
+    "HYPERFRAMES_PYTHON names it: install kokoro-onnx and soundfile into it, or unset it and run setup again (setup then makes a venv for the voice)"
   else
     if "$PY" -c 'import sys; sys.exit(0 if sys.prefix != sys.base_prefix else 1)'; then pipargs=()   # a venv: no --user
     else pipargs=(--user); fi
     step "$PY -m pip install ${pipargs[*]} kokoro-onnx soundfile"
-    "$PY" -m pip install -q "${pipargs[@]}" kokoro-onnx soundfile \
-      || { echo "  (retrying with --break-system-packages: this Python is marked externally managed)";
-           "$PY" -m pip install -q "${pipargs[@]}" --break-system-packages kokoro-onnx soundfile; }
-    kokoro && ok "Kokoro TTS" || miss "Kokoro TTS: pip could not install kokoro-onnx" \
-      "run: pip install kokoro-onnx soundfile — or make a venv with them and export HYPERFRAMES_PYTHON=<venv>/bin/python"
+    "$PY" -m pip install -q "${pipargs[@]}" kokoro-onnx soundfile
+    kokoro && ok "Kokoro TTS (kokoro-onnx in $PY)" || miss "Kokoro TTS: pip could not install kokoro-onnx into $PY" \
+      "kokoro-onnx needs Python $PY_RANGE: point HYPERFRAMES_PYTHON at a venv of one, or unset it and run setup again (setup then makes that venv)"
+  fi
+else
+  VENV="$(node "$ROOT/scripts/lib/voice-python.mjs" --venv)"; VPY="$VENV/bin/python"
+  PY=python3; [ -x "$VPY" ] && PY="$VPY"
+  base_py() { BASE="$(node "$ROOT/scripts/lib/voice-python.mjs" --base)"; }   # a Python 3.10–3.13, or python3's version and exit 1
+  # the venv package of a Debian or Ubuntu Python (python3-venv, python3.12-venv): theirs comes without ensurepip
+  venv_pkg() { local n; n="$(basename "$BASE")"; echo "${n}-venv"; }
+  py_is() { if [ -n "$BASE" ]; then echo "python3 is $BASE"; else echo "there is no python3"; fi; }   # after base_py failed
+  no_python() {
+    local is; is="$(py_is)"
+    local how="install one, then run setup again"
+    if [ "$OS" = Darwin ]; then how="run: brew install $BREW_PY   (then setup again)"
+    elif have apt-get; then how="install one (python3.12 and python3.12-venv, say, from apt where it has them, or from https://www.python.org/downloads/), then run setup again"; fi
+    miss "Kokoro TTS: no Python $PY_RANGE here ($is)" "the local voice (kokoro-onnx) installs only on Python $PY_RANGE: $how" \
+      "or skip the local voice and narrate with the hosted one: $RP setup --hosted-voice"
+  }
+  if kokoro; then ok "Kokoro TTS (kokoro-onnx in $PY)"
+  elif [ "$DRY" = 1 ]; then
+    if base_py; then
+      "$BASE" -c 'import ensurepip' >/dev/null 2>&1 || { have apt-get && todo "run: sudo apt-get install -y $(venv_pkg)   ($BASE cannot make a venv without it)"; }
+      todo "run: $BASE -m venv $VENV"; todo "run: $VPY -m pip install kokoro-onnx soundfile"
+    elif [ "$OS" = Darwin ] && have brew; then
+      todo "run: brew install $BREW_PY   (Kokoro needs Python $PY_RANGE; $(py_is))"
+      todo "make a venv from it at $VENV, and there run: pip install kokoro-onnx soundfile"
+    else no_python; fi
+  else
+    if ! base_py && [ "$OS" = Darwin ] && have brew; then
+      echo "  (Kokoro needs Python $PY_RANGE; $(py_is))"
+      run brew install "$BREW_PY" || true
+    fi
+    if ! base_py; then no_python
+    else
+      step "$BASE -m venv $VENV"
+      rm -rf "$VENV"; mkdir -p "$(dirname "$VENV")"
+      if ! "$BASE" -m venv "$VENV" >/dev/null 2>&1 && have apt-get && [ "$SUDO" != none ]; then
+        # a stock Ubuntu's python3 has no ensurepip: apt's python3-venv, as ffmpeg above
+        { as_root apt-get update && as_root apt-get install -y --no-install-recommends "$(venv_pkg)"; } || true
+        rm -rf "$VENV"; "$BASE" -m venv "$VENV" >/dev/null 2>&1 || true
+      fi
+      if ! [ -x "$VPY" ] || ! "$VPY" -m pip --version >/dev/null 2>&1; then
+        rm -rf "$VENV"
+        if have apt-get; then miss "Kokoro TTS: $BASE could not make a venv" "run: sudo apt-get install -y $(venv_pkg)   (then setup again)"
+        else miss "Kokoro TTS: $BASE could not make a venv at $VENV" "run: $BASE -m venv $VENV   to see why; or make a venv with kokoro-onnx and soundfile yourself and export HYPERFRAMES_PYTHON=<venv>/bin/python"; fi
+      else
+        PY="$VPY"
+        step "$PY -m pip install kokoro-onnx soundfile"
+        "$PY" -m pip install -q --disable-pip-version-check kokoro-onnx soundfile
+        kokoro && ok "Kokoro TTS (kokoro-onnx in $PY)" || miss "Kokoro TTS: pip could not install kokoro-onnx" \
+          "run: $PY -m pip install kokoro-onnx soundfile   to see why" "or skip the local voice and narrate with the hosted one: $RP setup --hosted-voice"
+      fi
+    fi
   fi
 fi
 

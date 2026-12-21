@@ -28,6 +28,7 @@ import { fileURLToPath } from "node:url";
 import { kokoro, whisper } from "./tts-local.mjs";
 import { loadEnvFile, narrationSettings, heygenSet, envSource, setAs, envFileLabel, homeEnvPath, DEFAULT_WHISPER } from "./narrator.mjs";
 import { RP_COMMAND, machineDirShown } from "./env.mjs";
+import { voicePython, PY_RANGE } from "./voice-python.mjs";
 
 // A plan video has 40–100 lines; 60 is a typical one.
 export const LINES = 60;
@@ -50,10 +51,10 @@ export function whisperPath(env = process.env) {
   const w = join(homedir(), ".cache", "hyperframes", "whisper", "whisper.cpp");
   return [join(w, "build", "bin", "whisper-cli"), join(w, "build", "whisper-cli"), `${env.REELPLANNER_SYSTEM_ROOT || ""}/opt/homebrew/bin/whisper-cli`].find(isExec) || null;
 }
-/** What local narration needs that is not here: "Kokoro TTS" (kokoro-onnx in HyperFrames' python), "whisper.cpp". */
+/** What local narration needs that is not here: "Kokoro TTS" (kokoro-onnx in the voice's python), "whisper.cpp". */
 export function localToolsMissing(env = process.env, { kokoro = true, whisper = true } = {}) {
   const missing = [];
-  if (kokoro && spawnSync(env.HYPERFRAMES_PYTHON || "python3", ["-c", "import kokoro_onnx, soundfile"], { stdio: "ignore", env, timeout: 60000 }).status !== 0) missing.push("Kokoro TTS");
+  if (kokoro && spawnSync(voicePython(env), ["-c", "import kokoro_onnx, soundfile"], { stdio: "ignore", env, timeout: 60000 }).status !== 0) missing.push("Kokoro TTS");
   if (whisper && !whisperPath(env)) missing.push("whisper.cpp");
   return missing;
 }
@@ -102,7 +103,7 @@ export function localVoicePlan(dir, { hostedVoice = false, localVoice = false, e
   ] };
   // the default: the local voice, installed. Said first when some of it is not here yet, with how to skip it.
   const todo = localToolsMissing(env).length || modelsMissing().length;
-  return { ...need, pending: false, lines: todo ? [`· local voice: installing it (Kokoro and whisper.cpp, free; about 840 MB of models, once; needs Python 3.10+). \`${rp} setup --hosted-voice\` skips it and narrates with the hosted voice instead`] : [] };
+  return { ...need, pending: false, lines: todo ? [`· local voice: installing it (Kokoro and whisper.cpp, free; about 840 MB of models, once; needs Python ${PY_RANGE}). \`${rp} setup --hosted-voice\` skips it and narrates with the hosted voice instead`] : [] };
 }
 /** The model files HyperFrames fetches on first use (its cache, ~/.cache/hyperframes), that are not there yet. */
 export function modelsMissing() {
