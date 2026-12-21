@@ -76,8 +76,12 @@ The same steps are in the skill, which the agent shows in its UI so the voice pa
    with one line, `Page updated: <what changed>`, and the content goes on the page.
    The page can carry the answer too: at a pivot the agent puts each way as a button, and under every page is a
    box for a typed direction (the partner can type the person's words there). The page shows a reply as "sent"
-   when its server has it and "read by the agent" once the agent has read its inbox; until then the agent has
-   not seen it. If the page says "Not sent", use the agent's UI.
+   when its server has it and "read by the agent" once the agent's inbox command has printed it. That is
+   delivery, not attention: it does not show the agent has seen the reply. Answer on the page only while the
+   agent has said it is watching the page; when it has not said so, when nothing visible follows a reply within
+   about a minute (no line in chat, no change on the page), or when the page says "Not sent", say it in the
+   agent's UI instead. When that repeats a reply already given on the page, say so (`Said: … (same as my reply on
+   the page)`), so the agent takes the two as one direction.
 5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
    with the lines it stands on is checked once pinned. A change asked for and not built is an intention
    (`data-build="planned"`). Anything else drawn, by the agent or as the partner's overlay, is a sketch until the
@@ -185,6 +189,31 @@ text is saved in the session's folder (`inbox.jsonl`); the agent gets it by runn
 "read by the agent", and "Not sent" with the reason when the server is gone or the text is over 2,000 characters.
 Only the page itself can send a reply; a request from another site's page is refused.
 
+#### Whether the agent notices a reply
+
+"Read by the agent" on the page means the inbox command printed the reply. Delivery to the inbox and the agent's
+attention are two things: reelplanner does the first; the second comes from the agent's own app, and differs by
+app. What shows attention is something visible: the agent's line in chat, or the page changing.
+
+- **While a watch is known to be live, answer on the page.** An agent whose app can turn a background command's
+  output into a notice (Claude Code's Monitor) keeps one on `align inbox <dir> --wait <seconds>` and starts it
+  again each time it ends or prints a reply. It says in chat when the watch starts and when it has ended.
+- **A watch is bounded.** It lapses at the app's time limit, and a notice arrives between the agent's steps, so a
+  long step delays it.
+- **When no watch is known to be live, use the agent's message box.** That is: the agent has not said it is
+  watching, it has said the watch ended, it has finished its turn, or nothing visible has followed a reply
+  within about a minute, whatever status the page shows. The partner types the person's words there, as in
+  step 4 above.
+- **A reply repeated in chat is one direction, not two.** The partner says it is the same as the reply on the
+  page. When the page's copy reaches the agent later, the agent compares it with what it was told in chat since
+  the reply was sent, does not act on it again, and says so; when it cannot tell, it asks.
+
+What this rests on: one desktop session, in one agent app, on a Node below this repo's floor. With a watch live, a
+clicked choice and a typed reply were each noticed between steps with nothing said in chat, and the page was
+updated. After the watch lapsed, a typed reply sat unread for about a minute until someone wrote in chat. A reply
+sent as a turn was ending started a new turn once; whether a reply wakes an agent that has been idle for long was
+not tried. These are single observations, not a measure of how often it works.
+
 ### A change, not only a picture
 
 A session can start from "I want to go through this" or from "add a step to the pipeline", in a repo with code or an
@@ -206,5 +235,8 @@ from a session enters the decision log by itself: only an answer to a plan's que
 - Whether a pointer or a drawing the partner lays over the page stays in place when the page updates.
 - Whether the voice partner can draw for itself. Skydive can use the computer, so it may be able to save a file into
   `sketches/`; nobody has tried, and what it draws stands on a picture of the screen, not on the repo.
+- Whether an agent notices a page reply dependably. It was seen to in one session while a watch was live (above);
+  how often it fails, what other agent apps do, and whether an idle agent is woken are not known. A button
+  clicked after the watch had lapsed left nothing in the inbox and no status on the page, once; why is not known.
 - Whether talking goes on well while a change is being built, and what the page should show of a build in progress.
 - How long a useful session is, against Skydive's weekly hours and the playground's six minutes.

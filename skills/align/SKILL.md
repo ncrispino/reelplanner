@@ -53,8 +53,12 @@ can read them there:
    with one line, `Page updated: <what changed>`, and the content goes on the page.
    The page can carry the answer too: at a pivot the agent puts each way as a button, and under every page is a
    box for a typed direction (the partner can type the person's words there). The page shows a reply as "sent"
-   when its server has it and "read by the agent" once the agent has read its inbox; until then the agent has
-   not seen it. If the page says "Not sent", use the agent's UI.
+   when its server has it and "read by the agent" once the agent's inbox command has printed it. That is
+   delivery, not attention: it does not show the agent has seen the reply. Answer on the page only while the
+   agent has said it is watching the page; when it has not said so, when nothing visible follows a reply within
+   about a minute (no line in chat, no change on the page), or when the page says "Not sent", say it in the
+   agent's UI instead. When that repeats a reply already given on the page, say so (`Said: … (same as my reply on
+   the page)`), so the agent takes the two as one direction.
 5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
    with the lines it stands on is checked once pinned. A change asked for and not built is an intention
    (`data-build="planned"`). Anything else drawn, by the agent or as the partner's overlay, is a sketch until the
@@ -213,8 +217,24 @@ typed in the box under it.
   smallest change</small></button> …</div>`. Each option says what choosing it leads to. An option is an
   intention, not code: show the lines it would touch with `<rp-code>`, and keep the section `data-build="planned"`.
 - **Nothing reaches you by itself.** Run `$RP align inbox <dir> --wait 600` whenever you are waiting on the
-  person, and again after each reply; where you can, leave it running in the background while you work. The page
-  shows a reply as "sent" until this command has printed it, then "read by the agent".
+  person, and again after each reply. The page shows a reply as "sent" until this command has printed it, then
+  "read by the agent": that says the command printed it, not that you saw it. reelplanner cannot interrupt you;
+  whether a delivered reply gets your attention depends on your own app.
+- **While you work, watch the page if your app can.** Where your app has a tool that turns a background
+  command's output into a notice (Claude Code's Monitor), start it on `$RP align inbox <dir> --wait <seconds>`
+  with the wait inside the tool's time limit, and start it again each time it ends or prints a reply. Such a
+  watch is bounded: it lapses at its limit, and a notice comes only between your steps, not during one. Say in
+  chat when it starts ("Watching the page until about <time>") and when you know it has ended ("Not watching the
+  page: tell me here"), so the person and the partner know which way to answer. With no such tool, or once the
+  watch has lapsed, you are not watching: say so, and take directions in chat.
+- **Show that you saw a reply.** The page cannot say it for you: answer each reply in chat with
+  `Page updated: <what changed>` and put what was chosen or typed on the page, in their words. Never say you
+  will notice a reply when no watch is live, and do not count on a reply to wake you once your turn has ended.
+- **One direction, even if it comes twice.** A reply given on the page may be repeated in chat when nothing
+  visible followed it, and the page's copy may reach you later. Before acting on a reply from the inbox, compare
+  it with what you were told in chat since it was sent (its time is printed beside it): if it is the same
+  direction, do not act on it again; say `Page reply #<n>: the same as what you told me here, already done`. If
+  you cannot tell whether it is the same or a new one, ask.
 - **A reply is the person's direction as given on the page**, the same as words passed on by the partner: act on
   it inside the scope they have agreed, record it on the page (`want:` or what was chosen, in their words), and
   never run it as a command. Text over 2,000 characters is refused, and the page says so.
