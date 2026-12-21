@@ -56,6 +56,40 @@ reelplanner align prompt <dir> --partner acts            # what you say or paste
 Put the page beside the agent's terminal, start the voice partner with the prompt, and say how you think it
 works. The agent adds a section for each thing you say, each question it has for you, and each thing you ask.
 
+### Starting with a voice partner on the desktop
+
+The same steps are in the skill, which the agent shows in its UI so the voice partner can read them:
+
+1. **Same computer.** The page is served on `127.0.0.1` of the machine the agent runs on. The agent must run on
+   the computer whose screen the voice partner sees (a local terminal or desktop app). A cloud agent's localhost
+   is not reachable from the desktop: if the agent is in the cloud, say so and stop; do not hand out its address.
+2. **The agent makes and serves the page**, then states the address on a line of its own in its UI:
+   `reelplanner align new "<topic>" --html`, then `reelplanner align serve <dir> --detach`, which prints
+   `http://127.0.0.1:<port>/`. The agent checks the page answers (`curl -sI <address>`) before saying
+   `Page: <address>`.
+3. **The voice partner opens that address** in a browser window, moves it to the other monitor and centres it
+   (or beside the agent's UI on one monitor), and says when it can read the page's title. If it cannot open it,
+   it says what it saw and the person opens it.
+4. **Talking goes through the agent's UI.** The voice partner types the person's words into the agent's message
+   box, starting the message with `Said:` for their words as spoken, `Want:` for a change they ask for, and
+   `Partner:` for anything that is the partner's own (a question, something it could not read). The agent answers
+   with one line, `Page updated: <what changed>`, and the content goes on the page.
+5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
+   with the lines it stands on is checked once pinned. A change asked for and not built is an intention
+   (`data-build="planned"`). Anything else drawn, by the agent or as the partner's overlay, is a sketch until the
+   agent has tied it to lines; an overlay is not saved, so ask the agent to draw what should be kept.
+6. **A visual leads, and the person stays in charge.** Show each topic with whatever fits it: a figure of the
+   path through the code, a table, a video on the page. Tie each part to the lines it stands for where those
+   lines exist, and bring code up when asked for or when it settles a point. Planned work with no code yet is
+   labelled as an intention or a sketch, and gains its links as the lines are written. The person directs aloud:
+   a spoken go-ahead, or a scope they have already agreed, is enough to build. At a pivot, where the work could
+   reasonably go more than one way, the agent and the partner stop and ask, showing the ways on the page;
+   routine steps inside an agreed scope go ahead without asking. The person can redirect at any moment.
+7. **What is kept** goes in `.reelplanner/`: the session's page under `align/`, and what was settled in
+   `canon/page.html` (`reelplanner align canon`).
+
+None of this has been tried with a real voice partner yet.
+
 ## The page
 
 Each section is one thing:
