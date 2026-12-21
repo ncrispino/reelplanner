@@ -85,10 +85,14 @@ Write any HTML: drawings (inline <svg>), tables, scripts, your own <style>. Two 
       A <section data-status> shows its state beside its <h2>.
   id="summary" on what you write when nothing is open.  data-new on the one element to bring into view.
 
-The page's own classes are there to use: .ask .pair (two <div>s, each an <h3> and a <p>) .note .flow (an <ol>;
-li.mark) .settled. A file saved in this folder is at files/<name> (.svg, images, .html).
+The page's own look is there to use, so write plain elements and let it style them: each <section> is a card,
+its <h2> numbered; .eye (a small line over a title) .ask (a question) .pair (two <div>s, each an <h3> and a <p>:
+what they said, what the code does) .note .flow (an <ol>; li.mark) .settled; .stms holding .stm lines (statements,
+each ending in a <code>file:line</code>). A drawing is an inline <svg class="dg" viewBox="0 0 900 150"> of
+<rect rx="12">, <text>, <line>, <path> (class hd: an arrow head, bar: a filled bar, thick: a heavy line, hot: the
+one part to look at; text sm: small, st: from its left): it takes the page's colours in light and dark. A file saved in this folder is at files/<name> (.svg, images, .html).
 Check with: reelplanner align check ${rel(dir)} -->
-<header><h1>${topic.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</h1><p class="meta">${[date, head ? `at commit ${head}` : ""].filter(Boolean).join(" · ")}</p></header>
+<header><p class="eye">A session · scratch</p><h1>${topic.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])}</h1><p class="meta">${[date, head ? `at commit ${head}` : ""].filter(Boolean).join(" · ")}</p></header>
 <p class="empty">Nothing here yet. Say how you think this part works, or what you want changed.</p>
 `);
     console.log(`✓ ${rel(dir)}/page.html
@@ -142,8 +146,10 @@ a video included).
   data-step="1" (2, 3 …)   on the elements to walk through in order: the page gets Play and arrow keys, one step
       lit at a time. data-seconds="6" holds a step longer.
 
-Keep it short: purpose, the parts, each path through them, what must always hold. One statement a line. -->
-<header><h1>How this code works</h1><p class="meta">The canon: each statement is checked against the lines it names.</p></header>
+Keep it short: purpose, the parts, each path through them, what must always hold. One statement a line:
+<div class="stms"><p class="stm" data-step="1" data-at="src/a.js:3-5">A failed part is tried again.<code>a.js:3</code></p></div>,
+under a drawing of the path (<svg class="dg">; the classes are listed at the top of a session's page.html). -->
+<header><p class="eye">The canon · kept between sessions</p><h1>How this code works</h1><p class="meta">Each statement is checked against the lines it names.</p></header>
 <p class="empty">Nothing here yet.</p>
 `);
   console.log(`✓ ${rel(dir)}/page.html

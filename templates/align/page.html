@@ -78,6 +78,54 @@ section[data-state="building"] .chip{background:var(--accent);border-color:var(-
 section[data-state="built"] .chip{background:var(--tile)}
 section.k-summary{border:1.5px solid var(--ink);border-radius:10px;padding:22px 24px}
 section.k-summary .note{color:var(--ink);font-size:19px}
+/* The look: serif titles, each section a card with a numbered badge, code in a dark block, and drawing styles an
+   inline <svg class="dg"> picks up, so a page an agent writes quickly still reads as a designed one. */
+:root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"EB Garamond",Georgia,serif;--slab:#1B1A18;--slab-ink:#F2EFE8;--slab-dim:#B4AFA4;--slab-hit:rgba(242,239,232,.1);--shadow:0 1px 2px rgba(20,20,19,.06),0 8px 24px rgba(20,20,19,.07)}
+@media (prefers-color-scheme:dark){:root{--slab:#0C0B0A;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
+main{counter-reset:sec}
+.eye{font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
+header h1{font:500 44px/1.1 var(--serif);letter-spacing:-.012em}
+section{border:1px solid var(--line);border-radius:14px;margin-top:20px;padding:22px 26px 24px;box-shadow:var(--shadow)}
+section>:last-child{margin-bottom:0}
+h2{font-size:23px;align-items:center}
+.num,main[data-free] section:not(#summary)>h2::before{font:600 15px/28px var(--sans);min-width:28px;height:28px;border-radius:50%;text-align:center;background:var(--ink);color:var(--paper);flex:none}
+main[data-free] section:not(#summary)>h2::before{counter-increment:sec;content:counter(sec)}
+.ask{display:flex;align-items:center;gap:14px;font:500 27px/1.2 var(--serif);background:var(--tile);border-left:0;border-radius:12px;padding:14px 18px}
+.ask::before{content:"?";flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--paper);font:600 18px/32px var(--sans);text-align:center}
+.pair{gap:14px}
+.pair>div{padding:13px 16px;border-radius:10px;background:var(--tile)}
+.pair>div+div{background:transparent;border:1.5px solid var(--ink)}
+.flow li{background:var(--tile);border-radius:12px;border-width:1px}
+.ex{border:0;border-radius:10px;background:var(--slab);color:var(--slab-ink)}
+.ex figcaption{background:transparent;color:var(--slab-ink);padding:13px 16px 4px}
+.ex figcaption span,.ex td.n{color:var(--slab-dim)}
+.ex table{padding:4px 0 10px}
+.ex td{padding:0 16px}
+.ex tr.hit td{background:var(--slab-hit)}.ex tr.hit td.n{color:#E3A184;box-shadow:inset 3px 0 0 #D2693F}
+.ex.bad{background:var(--paper);color:var(--ink);border:1px solid var(--accent)}.ex.bad figcaption{color:var(--ink)}
+section.k-summary,section#summary{border:1.5px solid var(--ink)}
+section#summary>h2{font:500 28px/1.2 var(--serif)}
+/* a drawing: <svg class="dg" viewBox="0 0 900 150"> with <rect rx="12">, <text>, <line>, <path>; class="hd" an arrow
+   head, "bar" a filled bar, "thick" a heavy line, "hot" the one part to look at, text "sm" small and "st" from its left */
+svg.dg{display:block;max-width:100%;height:auto;margin:0 0 16px;overflow:visible}
+svg.dg rect{fill:var(--tile);stroke:var(--line);stroke-width:1.5}
+svg.dg text{font:500 18px var(--sans);fill:var(--ink);text-anchor:middle}
+svg.dg text.sm{font-size:15px;fill:var(--ink-3)}svg.dg text.st{text-anchor:start}
+svg.dg path,svg.dg line{fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round}
+svg.dg .hd{fill:var(--ink-3);stroke:none}svg.dg .bar,svg.dg circle{fill:var(--ink);stroke:none}
+svg.dg .thick{stroke:var(--ink);stroke-width:6}
+svg.dg rect.hot{stroke:var(--accent);stroke-width:2.5}svg.dg path.hot,svg.dg line.hot{stroke:var(--accent)}
+/* statements, as on the canon: <div class="stms"><p class="stm" data-step="1" data-at="…">…<code>file:line</code></p></div> */
+.stms{position:relative;margin:0 0 16px;padding:6px 22px;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.stms::before{content:"";position:absolute;left:31px;top:30px;bottom:30px;width:2px;background:var(--line)}
+.stm{position:relative;display:flex;align-items:center;gap:12px;margin:0;padding:11px 0 11px 34px;font-size:19px}
+.stm::before{content:"";position:absolute;left:4px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--ink-3);box-shadow:0 0 0 4px var(--paper)}
+.stm code{margin-left:auto;padding:4px 9px;border-radius:7px;white-space:nowrap}
+.stm[data-claim]::after{white-space:nowrap}
+main.walking .stm[data-step].now{box-shadow:none}
+main.walking .stm.now::before{background:var(--accent);width:18px;height:18px;left:1px;margin-top:-9px}
+.stm[data-claim="stale"],.stm[data-claim="bad"]{outline:0}
+#walk{background:var(--ink);border-color:var(--ink)}#walk button{background:transparent;border-color:transparent;color:var(--paper)}#w-at{color:var(--paper)}
 section.fresh{animation:fresh 2.6s ease-out}
 @keyframes fresh{from{background:var(--wash)}to{background:transparent}}
 #gone{position:fixed;left:0;right:0;bottom:0;padding:10px 16px;background:var(--ink);color:var(--paper);font-size:15px;text-align:center}

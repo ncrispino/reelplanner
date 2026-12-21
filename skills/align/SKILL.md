@@ -63,9 +63,14 @@ comment at its top; the ones that keep a free page accurate:
   `plan-changes`, `code-wrong`, and `waiting` for a question not yet answered) on the `<section>` for one thing
   said; `data-build` on a change; `id="summary"` at the end; `data-new` on the one element to bring into view
   (move it each time you save).
-- Keep it readable through a picture of the screen: large type, one thing a section, the page's own classes
-  (`.pair`, `.ask`, `.flow`, `.note`, `.settled`) before styles of your own, colours from its variables
-  (`currentColor`, `var(--accent)`) so light and dark both work.
+- **Let the page's look do the work.** Write plain elements and it styles them: a `<section>` is a card with a
+  numbered `<h2>`, `.ask` a question, `.pair` what they said beside what the code does, `<rp-code>` a dark code
+  block, `.stms` and `.stm` a list of statements. A drawing is an inline `<svg class="dg">` of `<rect rx="12">`,
+  `<text>`, `<line>` and `<path>`: the page gives it its colours in light and dark (`hd` an arrow head, `bar`,
+  `thick`, `hot` for the one part to look at). Add styles of your own only for what these cannot show, with
+  colours from the page's variables (`var(--ink)`, `var(--tile)`, `var(--accent)`).
+- Keep it readable through a picture of the screen: large type, one thing a section, and a drawing chosen for
+  the point: a fan-out for a split, a loop for a retry, bars for sizes, a line with dots for time.
 - What the loop below says of `said:`, `code:`, `ask:` and `status:` holds for a free page as what its sections
   must say, in the person's words and with the lines beside them.
 
