@@ -202,6 +202,27 @@ It stops at the first that takes it.
   const f2 = rp("check", fdir);
   ok(f2.status === 1 && /no file src\/nope\.js/.test(f2.stdout) && /lines of code typed into the page/.test(f2.stdout), "it refuses an <rp-code> the repo does not hold, and code typed into the page", f2.stdout);
 
+  // ── a reply from the page reaches the agent's inbox, and the page can see that it was read ──
+  const b2 = `http://127.0.0.1:${port2}`, postReply = (body, headers = {}) => fetch(`${b2}/reply`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  ok(rp("inbox", fdir).stdout.includes("nothing new from the page") && (await (await fetch(`${b2}/inbox`)).json()).replies.length === 0, "the inbox starts empty");
+  const p1 = await postReply({ kind: "choice", about: "Queue or direct?", value: "Use a queue" }), p2 = await postReply({ kind: "text", value: "Start with the\nretry path." }, { origin: b2 });
+  ok(p1.status === 200 && (await p1.json()).n === 1 && (await p2.json()).n === 2, "a clicked option and a typed direction are each accepted and numbered");
+  const box1 = await (await fetch(`${b2}/inbox`)).json();
+  ok(box1.replies.length === 2 && box1.read === 0 && box1.replies[0].about === "Queue or direct?" && box1.max === 2000, "the page can see them as sent and not yet read");
+  ok((await postReply({ kind: "text", value: "x" }, { origin: "http://evil.example" })).status === 403 && (await postReply({ kind: "text", value: "x".repeat(2001) })).status === 413
+    && (await postReply({ kind: "text", value: "  " })).status === 400 && (await postReply({ kind: "run", value: "x" })).status === 400 && (await postReply("{", {})).status === 400
+    && (await fetch(`${b2}/reply`, { method: "POST", body: "value=x" })).status === 415, "another site's page, a reply too long, an empty one, an unknown kind and a body that is not JSON are refused");
+  ok((await (await fetch(`${b2}/inbox`)).json()).replies.length === 2, "and a refused reply is not kept");
+  const kept = rp("inbox", fdir, "--keep"), got1 = rp("inbox", fdir);
+  ok(/left unread/.test(kept.stdout) && /#1 chose · about "Queue or direct\?" · "Use a queue"/.test(got1.stdout) && /#2 typed · "Start with the\\nretry path\."/.test(got1.stdout) && /2 new from the page/.test(got1.stdout), "align inbox prints what is new, each on one line", got1.stdout);
+  ok((await (await fetch(`${b2}/inbox`)).json()).read === 2 && rp("inbox", fdir).stdout.includes("nothing new"), "and then they are read: the page can show it, and they are not printed twice");
+  const waiter = spawn(process.execPath, [BIN, "align", "inbox", fdir, "--wait", "20"], { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
+  let heard = ""; waiter.stdout.on("data", (c) => (heard += c));
+  await new Promise((r) => setTimeout(r, 700)); await postReply({ kind: "text", value: "And now the canon." });
+  const code = await new Promise((r) => waiter.on("exit", r));
+  ok(code === 0 && /#3 typed · "And now the canon\."/.test(heard), "align inbox --wait returns as soon as the next reply comes", heard);
+  ok(readFileSync(join(ROOT, "templates/align/page.html"), "utf8").includes('id="say"') && fp.includes('id="say"'), "the page carries the box for a typed direction");
+
   // ── the canon: one page of what is true of the code, each statement pinned to its lines ──
   server.kill();
   const cn = rp("canon"), cdir = join(repo, ".reelplanner/canon"), cpage = join(cdir, "page.html");

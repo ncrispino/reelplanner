@@ -74,6 +74,10 @@ The same steps are in the skill, which the agent shows in its UI so the voice pa
    box, starting the message with `Said:` for their words as spoken, `Want:` for a change they ask for, and
    `Partner:` for anything that is the partner's own (a question, something it could not read). The agent answers
    with one line, `Page updated: <what changed>`, and the content goes on the page.
+   The page can carry the answer too: at a pivot the agent puts each way as a button, and under every page is a
+   box for a typed direction (the partner can type the person's words there). The page shows a reply as "sent"
+   when its server has it and "read by the agent" once the agent has read its inbox; until then the agent has
+   not seen it. If the page says "Not sent", use the agent's UI.
 5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
    with the lines it stands on is checked once pinned. A change asked for and not built is an intention
    (`data-build="planned"`). Anything else drawn, by the agent or as the partner's overlay, is a sketch until the
@@ -171,6 +175,15 @@ and write what they settle back into it, and a session's page and the canon link
   saved in the folder plays on the page.
 - `.reelplanner/spec.md`, where a repo has one, says what the system is meant to be and the rules in force; the
   canon says what the code does. Whether the two should become one is open.
+
+### Answering on the page
+
+At a pivot the agent can put each way forward on the page as a button (`<button data-reply="…">` inside an element
+with `data-pivot="<the question>"`), and every page has a box under it for a typed direction. A click or typed
+text is saved in the session's folder (`inbox.jsonl`); the agent gets it by running `reelplanner align inbox <dir>`
+(`--wait <seconds>` waits for the next one). The page shows each reply as "sent" until the agent has read it, then
+"read by the agent", and "Not sent" with the reason when the server is gone or the text is over 2,000 characters.
+Only the page itself can send a reply; a request from another site's page is refused.
 
 ### A change, not only a picture
 

@@ -68,6 +68,22 @@ main.walking [data-step].now{box-shadow:-14px 0 0 0 var(--paper),-18px 0 0 0 var
 #walk[hidden]{display:none}
 #walk button{font:500 15px/1 var(--sans);padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--tile);color:var(--ink);cursor:pointer}
 #w-at{font-size:14px;color:var(--ink-3);padding:0 8px;white-space:nowrap}
+[data-pivot]{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+button[data-reply]{font:500 18px/1.2 var(--sans);padding:11px 16px;border-radius:12px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;text-align:left}
+button[data-reply]:hover{background:var(--tile)}
+button[data-reply][data-sent]{background:var(--ink);color:var(--paper)}
+button[data-reply][data-sent]::after{content:" · sent, not read yet";font-weight:400;font-size:14px}
+button[data-reply][data-sent="read"]::after{content:" · read by the agent"}
+button[data-reply][data-sent="failed"]{background:var(--paper);color:var(--accent-text);border-color:var(--accent)}
+button[data-reply][data-sent="failed"]::after{content:" · not sent"}
+#say{max-width:980px;margin:-34vh auto 0;padding:0 28px 30vh;box-sizing:border-box}
+#say[hidden]{display:none}
+#say label{display:block;font:600 13px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin-bottom:8px}
+#say div{display:flex;gap:10px;align-items:flex-end}
+#say textarea{flex:1;font:18px/1.4 var(--sans);padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);resize:vertical}
+#say button{font:500 17px/1 var(--sans);padding:13px 18px;border-radius:12px;border:0;background:var(--ink);color:var(--paper);cursor:pointer}
+#say-state{margin:8px 0 0;font-size:15px;color:var(--ink-3);min-height:1.4em}
+#say-state.bad{color:var(--accent-text)}
 .ex.bad{border-color:var(--accent)}.ex.bad p{margin:0;padding:12px 14px;font-size:16px}
 .draw{margin:0 0 18px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
 .draw img,.draw iframe{display:block;width:100%;border:0}
@@ -140,6 +156,7 @@ section.fresh{animation:fresh 2.6s ease-out}
 <!--MAIN-->
 </main>
 <div id="walk" hidden><button id="w-prev" aria-label="The step before">◀</button><button id="w-play">Play</button><button id="w-next" aria-label="The next step">▶</button><span id="w-at"></span></div>
+<form id="say" hidden><label for="say-text">Say where to go next</label><div><textarea id="say-text" rows="2" placeholder="Type a direction for the agent"></textarea><button>Send</button></div><p id="say-state" role="status"></p></form>
 <p id="gone" hidden>This page's server has stopped: what is here is as it was then. `reelplanner align serve` starts it again.</p>
 <script>
 // A page with data-step elements can be walked: one step at a time, the others dimmed, by the buttons or the arrow
@@ -193,7 +210,47 @@ section.fresh{animation:fresh 2.6s ease-out}
       to.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "start" });
     }).catch(function () {});
   }
+  // A reply from the page: a click on a button with data-reply, or a direction typed in the box under the page. It is
+  // sent to this page's server, which keeps it for the agent; the page says so, and says when the agent has read it.
+  // Nothing here reaches the agent until it reads its inbox, and the page says that too.
+  var say = document.getElementById("say"), sayText = document.getElementById("say-text"), sayState = document.getElementById("say-state"), mine = {};
+  var isCanon = /\/canon\/$/.test(location.pathname), inboxUrl = isCanon ? "../inbox" : "inbox", replyUrl = isCanon ? "../reply" : "reply";
+  function tell(text, bad) { sayState.textContent = text; sayState.className = bad ? "bad" : ""; }
+  function post(kind, about, value, done) {
+    fetch(replyUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: kind, about: about, value: value }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (r) { if (!r.ok) throw new Error(r.j.error || "the server refused it"); done(null, r.j.n); })
+      .catch(function (e) { done(e.message === "Failed to fetch" ? "the page's server is not answering" : e.message); });
+  }
+  function inbox() {
+    fetch(inboxUrl, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (b) {
+      sayText.maxLength = b.max;
+      var last = b.replies[b.replies.length - 1], waiting = b.replies.length - b.read;
+      if (last) tell("#" + last.n + " " + (last.kind === "choice" ? "chosen" : "typed") + ": \u201c" + (last.value.length > 80 ? last.value.slice(0, 80) + "\u2026" : last.value) + "\u201d \u00b7 " +
+        (waiting ? "sent, and waiting for the agent to read it (" + waiting + " unread)" : "read by the agent"));
+      else tell("Nothing sent yet. The agent sees a reply when it next reads its inbox.");
+      main.querySelectorAll("button[data-reply]").forEach(function (btn) {
+        var n = mine[key(btn)]; if (n) btn.dataset.sent = n <= b.read ? "read" : "sent";
+      });
+    }).catch(function () {});
+  }
+  function key(btn) { var p = btn.closest("[data-pivot]"); return (p ? p.dataset.pivot : "") + "\n" + btn.dataset.reply; }
+  try { mine = JSON.parse(sessionStorage.getItem("align-mine") || "{}"); } catch (e) {}
+  main.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("button[data-reply]"); if (!btn) return;
+    var p = btn.closest("[data-pivot]");
+    post("choice", p ? p.dataset.pivot : "", btn.dataset.reply, function (err, n) {
+      if (err) { btn.dataset.sent = "failed"; return tell("Not sent: " + err + ".", true); }
+      mine[key(btn)] = n; sessionStorage.setItem("align-mine", JSON.stringify(mine)); btn.dataset.sent = "sent"; inbox();
+    });
+  });
+  say.addEventListener("submit", function (e) {
+    e.preventDefault(); var text = sayText.value.trim(); if (!text) return tell("Nothing to send.", true);
+    post("text", "", text, function (err) { if (err) return tell("Not sent: " + err + ". Your text is still in the box.", true); sayText.value = ""; inbox(); });
+  });
+  say.hidden = false; inbox();
   var es = new EventSource("events");
+  es.addEventListener("inbox", inbox);
   es.addEventListener("change", function () { if (!free) return update(); sessionStorage.setItem("align-y", scrollY); location.reload(); });
   es.onopen = function () { gone.hidden = true; if (!free) update(); else if (!first) location.reload(); first = false; };
   es.onerror = function () { gone.hidden = false; };

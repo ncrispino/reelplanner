@@ -33,7 +33,7 @@
 // `<rp-code at="src/upload.js:41-44" mark="42"></rp-code>` is replaced by those lines read from the repo. And where
 // things stand is still marked, on any element: data-status (a gap's status, or "waiting" for a question not yet
 // answered), data-build, and id="summary". When page.html is there it is the page, and align.md is not read.
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, appendFileSync } from "node:fs";
 import { join, resolve, sep, normalize, isAbsolute, extname } from "node:path";
 import { createHash } from "node:crypto";
 import { privateIn, maskOf } from "./explainer.mjs";
@@ -275,6 +275,41 @@ export function checkAlign(model, { done = false } = {}) {
     if (!model.sections.some((s) => s.kind === "gap" || s.kind === "change")) out.push({ level: "△", where: "align.md", msg: "nothing the person said is recorded" });
   }
   return out;
+}
+
+// ── replies from the page ──
+// A click on an option or a typed direction on the page is appended to inbox.jsonl in the session's folder; the agent
+// reads it with `align inbox`, which records how far it has read in inbox.read, so the page can show each reply as
+// delivered and then as read. A reply is the person's direction as given on the page; it is never run as a command.
+export const MAX_REPLY = 2000, MAX_ABOUT = 200;
+const inboxOf = (dir) => join(dir, "inbox.jsonl"), readMarkOf = (dir) => join(dir, "inbox.read");
+
+/** The replies given on the page, oldest first, and how many of them the agent has read: { replies: [{ n, at, kind, about, value }], read }. */
+export function readInbox(dir) {
+  const replies = !existsSync(inboxOf(dir)) ? [] : readFileSync(inboxOf(dir), "utf8").split("\n").filter(Boolean)
+    .map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  let read = 0; try { read = Number(readFileSync(readMarkOf(dir), "utf8")) || 0; } catch { /* nothing read yet */ }
+  return { replies, read: Math.min(read, replies.length) };
+}
+
+/** Add one reply: { kind: "choice" | "text", about, value }. Returns { reply } or { error, status }. */
+export function addReply(dir, body) {
+  const clean = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").trim();
+  const kind = body?.kind === "choice" ? "choice" : body?.kind === "text" ? "text" : null, value = clean(body?.value), about = clean(body?.about);
+  if (!kind) return { status: 400, error: "a reply is a choice or text" };
+  if (!value) return { status: 400, error: "nothing to send" };
+  if (value.length > MAX_REPLY) return { status: 413, error: `too long: ${value.length} characters, at most ${MAX_REPLY}` };
+  if (about.length > MAX_ABOUT) return { status: 413, error: `what it is about is too long: at most ${MAX_ABOUT} characters` };
+  const reply = { n: readInbox(dir).replies.length + 1, at: new Date().toISOString(), kind, about, value };
+  appendFileSync(inboxOf(dir), JSON.stringify(reply) + "\n");
+  return { reply };
+}
+
+/** The replies the agent has not read, marked read from now: what `align inbox` prints. */
+export function takeInbox(dir, { keep = false } = {}) {
+  const { replies, read } = readInbox(dir), fresh = replies.slice(read);
+  if (fresh.length && !keep) writeFileSync(readMarkOf(dir), String(replies.length));
+  return fresh;
 }
 
 // ── the page ────────────────────────────────────────────────────────────────────────────────────────────────

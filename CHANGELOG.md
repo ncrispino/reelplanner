@@ -15,6 +15,9 @@
     statement naming its lines (`data-at`) and pinned to them, so a statement whose lines change is marked and fails
     `check`; `data-step` makes a page something to play through; a video in the folder plays on the page.
   - An `at` with no line numbers shows the whole file.
+  - Replies from the page: a button with `data-reply`, or the box under the page, sends a choice or a typed direction
+    to the session's `inbox.jsonl`; `align inbox <dir> [--wait <s>]` gives them to the agent, and the page shows each
+    as sent, then read.
   - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is
     built and said back after.
 

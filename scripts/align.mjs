@@ -11,6 +11,7 @@
 //        reelplanner align check <dir> [--done]
 //        reelplanner align canon [--repo <dir>]
 //        reelplanner align pin <dir>
+//        reelplanner align inbox <dir> [--wait <seconds>] [--keep]
 //   new     make .reelplanner/align/<date>-<slug>/align.md (its format is at the top of the file) and print the folder.
 //           The repo needs no `reel init`.
 //   serve   the page, on this machine only (127.0.0.1): it follows align.md and the files it points at, and brings the
@@ -31,6 +32,10 @@
 //         lines what it says stands on, and data-step marks the elements to walk through (Play, arrow keys).
 // pin     after the agent has checked a page's statements against their lines: writes each one's data-seen, the
 //         lines' hash. When the lines change, the page marks the statement and check fails until it is pinned again.
+// inbox   what the person clicked or typed on the page since the agent last read (a button with data-reply, or the
+//         box under the page): printed once and then shown on the page as read. --wait <seconds> waits for the
+//         next one; --keep leaves them unread. The page says "sent" when the server has it and "read" when this
+//         command has printed it; nothing reaches the agent until it runs this.
 // An at with no line numbers (at="src/upload.js") shows the whole file, up to 1500 lines, in a box that scrolls.
 // The code is never copied into align.md: `- at: <path>:<from>-<to>` names lines and the page reads them from the
 // repo. A key, a password or an email address in those lines is masked on the page.
@@ -41,10 +46,10 @@ import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ROOT, rpDirOf, repoRoot, serverUp } from "./lib/env.mjs";
 import { slugOf, repoTop } from "./lib/explainer.mjs";
-import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinFree } from "./lib/align.mjs";
+import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinFree, readInbox, addReply, takeInbox, MAX_REPLY } from "./lib/align.mjs";
 
 const args = process.argv.slice(2);
-const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page"]);
+const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait"]);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const has = (n) => args.includes(`--${n}`);
 const die = (m) => { console.error(`✗ align: ${m}`); process.exit(1); };
@@ -84,6 +89,11 @@ Write any HTML: drawings (inline <svg>), tables, scripts, your own <style>. Two 
       they have not answered. data-build="${Object.keys(BUILDS).join(" | ")}" marks a change they asked for.
       A <section data-status> shows its state beside its <h2>.
   id="summary" on what you write when nothing is open.  data-new on the one element to bring into view.
+  data-reply="Use a queue"   on a <button>: a click sends that choice to you. Put the buttons of one question in an
+      element with data-pivot="<the question, short>", so the choice says what it answers. The person can also type
+      a direction in the box under the page. Neither reaches you by itself: run
+      \`reelplanner align inbox ${rel(dir)} --wait 600\` to get the next one (the page then shows it as read).
+      An option is an intention, not code: say on the page what choosing it would lead to.
 
 The page's own look is there to use, so write plain elements and let it style them: each <section> is a card,
 its <h2> numbered; .eye (a small line over a title) .ask (a question) .pair (two <div>s, each an <h3> and a <p>:
@@ -158,6 +168,18 @@ under a drawing of the path (<svg class="dg">; the classes are listed at the top
   process.exit(0);
 }
 
+if (cmd === "inbox") {
+  // what was clicked or typed on the page since the agent last read: printed once, then counted as read
+  const { dir } = session(), wait = has("wait") ? Number(flag("wait")) || 0 : 0, until = Date.now() + wait * 1000;
+  if (has("wait") && !(wait > 0 && wait <= 3600)) die("--wait <seconds>: from 1 to 3600");
+  let fresh = takeInbox(dir, { keep: has("keep") });
+  while (!fresh.length && Date.now() < until) { await new Promise((r) => setTimeout(r, 500)); fresh = takeInbox(dir, { keep: has("keep") }); }
+  for (const r of fresh) console.log(`#${r.n} ${r.kind === "choice" ? "chose" : "typed"}${r.about ? ` · about "${r.about}"` : ""} · ${JSON.stringify(r.value)}   (${r.at})`);
+  const total = readInbox(dir).replies.length;
+  console.log(fresh.length ? `✓ ${rel(dir)}: ${fresh.length} new from the page${has("keep") ? " (left unread)" : ", now shown there as read"} · ${total} in all` : `· ${rel(dir)}: nothing new from the page${wait ? ` in ${wait} s` : ""} · ${total} in all`);
+  process.exit(0);
+}
+
 if (cmd === "pin") {
   const { dir, repo } = session();
   if (!existsSync(join(dir, "page.html"))) die(`${target}: pin is for a free page (page.html)`);
@@ -208,7 +230,26 @@ if (cmd === "serve") {
   const clients = new Set();
   const server = createServer((req, res) => {
     let path = new URL(req.url, "http://x").pathname, dir = here, nav = null;
+    const json = (status, body) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
+    if (req.method === "POST" && path === "/reply") {
+      // a click or typed direction on the session's page. Only this page may send one: a request another site's page
+      // makes carries that site's Origin, and is refused.
+      const origin = req.headers.origin, host = req.headers.host || "";
+      if (!/^(127\.0\.0\.1|localhost):\d+$/.test(host) || (origin && origin !== `http://${host}`)) return json(403, { error: "only this page can send a reply" });
+      if (!/^application\/json\b/.test(req.headers["content-type"] || "")) return json(415, { error: "a reply is sent as JSON" });
+      let raw = "", over = false;
+      req.on("data", (c) => { raw += c; if (raw.length > 16000) { over = true; req.destroy(); } });
+      req.on("end", () => {
+        if (over) return;
+        let body = null; try { body = JSON.parse(raw); } catch { return json(400, { error: "not JSON" }); }
+        const r = addReply(here, body);
+        if (r.error) return json(r.status, { error: r.error });
+        json(200, { ok: true, n: r.reply.n });
+      });
+      return;
+    }
     if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405).end(); return; }
+    if (path === "/inbox") return json(200, { ...readInbox(here), max: MAX_REPLY });
     // the canon, where the repo has one, is served beside the session's page, each linking to the other
     if (hasCanon()) {
       if (path === "/canon") { res.writeHead(302, { location: "/canon/" }).end(); return; }
@@ -238,9 +279,12 @@ if (cmd === "serve") {
   });
   // what the page is made from: align.md and each file an at: names. Looked at twice a second; a change tells the page.
   const stamp = () => { const m = modelIn(here); return [...m.files, join(here, "page.html"), ...(hasCanon() ? modelIn(canonDir).files : [join(canonDir, "page.html")])].map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}`; };
-  let seen = stamp(), changedAt = Date.now();
+  const inboxStamp = () => { const b = readInbox(here); return `${b.replies.length}:${b.read}`; };
+  let seen = stamp(), boxSeen = inboxStamp(), changedAt = Date.now();
   const tick = setInterval(() => {
     const now = stamp();
+    const box = inboxStamp();
+    if (box !== boxSeen) { boxSeen = box; changedAt = Date.now(); for (const c of clients) c.write("event: inbox\ndata: 1\n\n"); }
     if (now !== seen) { seen = now; changedAt = Date.now(); for (const c of clients) c.write("event: change\ndata: 1\n\n"); }
     else if (Date.now() - changedAt > IDLE_MS) { console.error("· align: three hours with no change; the page's server stops"); process.exit(0); }
   }, 500);
@@ -249,8 +293,8 @@ if (cmd === "serve") {
   const port = want || await freePort(DEFAULT_PORT);
   server.on("error", (e) => die(`port ${port}: ${e.message}`));
   server.listen(port, "127.0.0.1", () => console.log(`✓ http://127.0.0.1:${port}/   the page for ${rel(here)} (Ctrl-C stops it)`));
-} else if (!["new", "check", "prompt", "canon", "pin"].includes(cmd)) {
-  die(`usage: reelplanner align new "<topic>" [--html] | canon | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done] | pin <dir>   (--help says more)`);
+} else if (!["new", "check", "prompt", "canon", "pin", "inbox"].includes(cmd)) {
+  die(`usage: reelplanner align new "<topic>" [--html] | canon | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done] | pin <dir> | inbox <dir> [--wait <s>]   (--help says more)`);
 }
 
 /** The first port from `from` that nothing on this machine is listening on (ten tried). */

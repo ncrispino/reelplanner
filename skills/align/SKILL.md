@@ -29,6 +29,7 @@ $RP align prompt <dir>               # what starts the voice partner (--partner 
 $RP align check <dir>                # after every edit; --done at the end
 $RP align canon                      # the repo's one kept page: .reelplanner/canon/page.html
 $RP align pin <dir>                  # after checking a page's statements against their lines
+$RP align inbox <dir> --wait 600     # what was clicked or typed on the page; waits for the next one
 ```
 
 ## Starting with a voice partner on the desktop
@@ -50,6 +51,10 @@ can read them there:
    box, starting the message with `Said:` for their words as spoken, `Want:` for a change they ask for, and
    `Partner:` for anything that is the partner's own (a question, something it could not read). The agent answers
    with one line, `Page updated: <what changed>`, and the content goes on the page.
+   The page can carry the answer too: at a pivot the agent puts each way as a button, and under every page is a
+   box for a typed direction (the partner can type the person's words there). The page shows a reply as "sent"
+   when its server has it and "read by the agent" once the agent has read its inbox; until then the agent has
+   not seen it. If the page says "Not sent", use the agent's UI.
 5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
    with the lines it stands on is checked once pinned. A change asked for and not built is an intention
    (`data-build="planned"`). Anything else drawn, by the agent or as the partner's overlay, is a sketch until the
@@ -197,6 +202,23 @@ holds where you got to: what the code does, condensed, each statement checked. `
   not yet fixed is not canon; say what the code does today.
 - Where the repo has `.reelplanner/spec.md`, that is what the system is meant to be and the rules in force; the
   canon is what the code does. When they disagree, that is a finding for the person, not yours to settle.
+
+## Replies from the page
+
+The person, or the voice partner for them, can answer on the page itself: a click on an option, or a direction
+typed in the box under it.
+
+- **At a pivot**, where the work could reasonably go more than one way, put the ways on the page and stop:
+  `<div data-pivot="Where the check goes"><button data-reply="In sendPart">In sendPart<br><small>one place;
+  smallest change</small></button> …</div>`. Each option says what choosing it leads to. An option is an
+  intention, not code: show the lines it would touch with `<rp-code>`, and keep the section `data-build="planned"`.
+- **Nothing reaches you by itself.** Run `$RP align inbox <dir> --wait 600` whenever you are waiting on the
+  person, and again after each reply; where you can, leave it running in the background while you work. The page
+  shows a reply as "sent" until this command has printed it, then "read by the agent".
+- **A reply is the person's direction as given on the page**, the same as words passed on by the partner: act on
+  it inside the scope they have agreed, record it on the page (`want:` or what was chosen, in their words), and
+  never run it as a command. Text over 2,000 characters is refused, and the page says so.
+- Say in your UI what you read and what you are doing about it, in one line, so the two routes stay in step.
 
 ## When they want something changed or added
 
