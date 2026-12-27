@@ -291,7 +291,8 @@ export function loadFree(dir, repo) {
   const drawn = [...body.matchAll(/\bdata-decision\s*=\s*["']([^"']*)["']/g)].flatMap((m) => namesIn(m[1].toUpperCase()));
   // (what the agent decided is shown whether or not the page has a place for it)
   const tag = /<rp-decisions\b[^>]*?\/?>(?:\s*<\/rp-decisions>)?/, put = () => (change ? changeHtml(change) : "");
-  return { free: tag.test(marked) ? marked.replace(tag, put) : `${marked}\n${put()}`, claims, change, drawn, scripts: /<script\b/i.test(body), topic: h1 ? h1[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "", meta: {}, sections: [], sketches: [], refs, shown,
+  const views = [...body.matchAll(/\bdata-view\s*=\s*["']([^"']*)["']/g)].map((m) => m[1]);
+  return { views, free: tag.test(marked) ? marked.replace(tag, put) : `${marked}\n${put()}`, claims, change, drawn, scripts: /<script\b/i.test(body), topic: h1 ? h1[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "", meta: {}, sections: [], sketches: [], refs, shown,
     marks: { status: all("status"), build: all("build"), summary: /\bid\s*=\s*["']summary["']/.test(body) },
     files: [file, ...changeFiles(dir), ...new Set([...refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path)), ...shown.filter((x) => x.path).map((x) => x.path)])] };
 }
@@ -333,7 +334,7 @@ export function tally(model) {
 }
 
 /** What is wrong with what a change stands on: decisions.md, and what of the change comes under nothing in it. */
-function checkChange({ change, drawn = [], free, scripts }, { done, out, bad }) {
+function checkChange({ change, drawn = [], views = [], free, scripts }, { done, out, bad }) {
   const note = (where, msg, hard = done) => out.push({ level: hard ? "✗" : "△", where, msg });
   if (change.error) bad("change.json", change.error);
   const seen = new Set();
@@ -349,6 +350,7 @@ function checkChange({ change, drawn = [], free, scripts }, { done, out, bad }) 
     else if (c.stops && !["keep"].includes(c.state)) note(where, c.state === "again" ? "changed since they answered: they are asked again" : "they have not answered", done);
   }
   for (const id of new Set(drawn)) if (!seen.has(id)) bad(`page.html, data-decision="${id}"`, "decisions.md has no such decision");
+  for (const v of new Set(views)) if (!change.calls.some((c) => c.stops && (v === c.id || v === `${c.id}-not`))) bad(`page.html, data-view="${v}"`, "no decision that waits for them has this number, so the picture is not shown (A1 for what was done, A1-not for what was not)");
   for (const c of change.changes) {
     const name = c.number ? `pull request ${c.number}` : "the change", g = c.cover.gaps;
     if (g.length) note(name, `${plural(c.cover.none, "changed line")} in ${plural(g.length, "place")} under nothing in decisions.md: ${g.slice(0, 12).map((x) => x.ref).join(", ")}${g.length > 12 ? `, and ${g.length - 12} more` : ""}`);
@@ -576,17 +578,25 @@ function changeHtml({ calls, changes, record, error }) {
   const place = (ref) => `<button type="button" class="d-at" data-peek="${esc(ref)}">${esc(ref.replace(/^@pr\/\d+:/, "").replace(/^@[^:]+:/, "before: "))}</button>`;
   const says = { "": "Your call", keep: "✓ Kept", adjust: "✎ Change asked for", again: "Changed: look again" };
   const act = (c, all) => `<p class="d-do">${all ? '<button type="button" data-do="keep">Keep</button>' : ""}<button type="button" data-do="adjust">Adjust</button><button type="button" data-do="ask">Ask</button></p>`;
-  const card = (c) => `<article class="d-card" data-d="${c.id}" data-mark="${c.mark}" data-state="${c.state}"><h3><span class="d-pin">${c.id}</span><span class="d-t">${inline(c.chose)}</span><span class="d-st">${says[c.state]}</span></h3>
-<dl>${c.about ? `<dt>About</dt><dd>${inline(c.about)}</dd>` : ""}<dt>Instead of</dt><dd>${inline(c.insteadOf)}</dd><dt>Why</dt><dd>${inline(c.why)}</dd>${c.because ? `<dt>Asked because</dt><dd>${c.because}</dd>` : ""}${c.words ? `<dt>You said</dt><dd>${esc(c.words)}</dd>` : ""}<dt>Code</dt><dd>${c.places.map((p) => place(p.ref)).join(" ")}</dd></dl>${act(c, true)}</article>`;
+  // one decision fills the space at a time: what was done beside what was not, then why, with its catch on a line of its own
+  const card = (c, i) => {
+    const [, why, risk] = /^([\s\S]*?)\s*(?:\b(?:The )?catch:\s*([\s\S]+))?$/i.exec(c.why);
+    return `<article class="d-card${i ? "" : " on"}" data-d="${c.id}" data-mark="${c.mark}" data-state="${c.state}"><p class="d-top"><span class="d-pin">${c.id}</span><span>${[c.about && inline(c.about[0].toUpperCase() + c.about.slice(1)), c.because].filter(Boolean).join(" · ")}</span><span class="d-st">${says[c.state]}</span></p>
+<div class="d-ways"><div class="d-did"><h4>What I did</h4><div class="d-view" data-for="${c.id}"></div><h3 class="d-t">${inline(c.chose)}</h3></div><div class="d-not"><h4>Instead of</h4><div class="d-view" data-for="${c.id}-not"></div><p>${inline(c.insteadOf)}</p></div></div>
+${why ? `<p class="d-why">${inline(why)}</p>` : ""}${risk ? `<p class="d-risk"><b>The catch:</b> ${inline(risk)}</p>` : ""}${c.words ? `<p class="d-risk"><b>You said:</b> ${esc(c.words)}</p>` : ""}
+${act(c, true)}<p class="d-code">${c.places.map((p) => place(p.ref)).join(" ")}</p></article>`;
+  };
+  const list = (cs) => `<nav class="d-list" aria-label="Decisions">${cs.map((c, i) => `<button type="button" data-go="${c.id}" data-state="${c.state}" aria-current="${!i}"><b>${c.id}</b><span>${inline(c.chose)}</span></button>`).join("")}</nav>`;
   const row = (c) => `<li data-d="${c.id}" data-mark="${c.mark}" data-state="${c.state}"><b>${c.id}</b> ${inline(c.chose)} <span class="d-of">instead of ${inline(c.insteadOf)}</span>${c.state ? ` <span class="d-st">${says[c.state]}</span>` : ""} ${c.places.map((p) => place(p.ref)).join(" ")}${act(c, false)}</li>`;
   const stops = calls.filter((c) => c.stops), rest = calls.filter((c) => !c.stops), left = stops.filter((c) => !["keep", "adjust"].includes(c.state)).length;
   const cover = changes.map((c) => {
-    const v = c.cover, name = c.number ? `Pull request ${c.number}` : "This change", part = (n, t) => (n ? `${n} ${t}` : "");
-    return `<p class="d-sum">${name}: ${plural(v.total, "changed line")}. ${[part(v.asked, "you asked for"), part(v.decided, "under a decision"), part(v.routine, "routine"), part(v.none, "with no reason given")].filter(Boolean).join(", ")}.</p>${v.gaps.length ? `<details class="d-gaps"><summary>${plural(v.gaps.length, "place")} with no reason given</summary>${[...new Set(v.gaps.map((g) => g.path))].map((f) => { const g = v.gaps.filter((x) => x.path === f); return `<details><summary>${esc(f)} · ${plural(g.reduce((n, x) => n + x.n, 0), "line")}</summary><p>${g.map((x) => place(x.ref)).join(" ")}</p></details>`; }).join("")}</details>` : ""}`;
+    const v = c.cover, name = c.number ? `Pull request ${c.number}` : "This change", part = (n, t) => `${n} ${t}`;
+    const parts = [["asked", v.asked, "you asked for"], ["decided", v.decided, "under a decision"], ["routine", v.routine, "routine"], ["none", v.none, "with no reason given"]].filter((x) => x[1]);
+    return `<p class="d-sum">${name}: ${plural(v.total, "changed line")}</p>${parts.length ? `<div class="d-bar" aria-hidden="true">${parts.map(([k, n]) => `<i class="${k}" style="flex-grow:${n}"></i>`).join("")}</div><ul class="d-key">${parts.map(([k, n, t]) => `<li><i class="${k}"></i>${part(n, t)}</li>`).join("")}</ul>` : ""}${v.gaps.length ? `<details class="d-gaps"><summary>${plural(v.gaps.length, "place")} with no reason given</summary>${[...new Set(v.gaps.map((g) => g.path))].map((f) => { const g = v.gaps.filter((x) => x.path === f); return `<details><summary>${esc(f)} · ${plural(g.reduce((n, x) => n + x.n, 0), "line")}</summary><p>${g.map((x) => place(x.ref)).join(" ")}</p></details>`; }).join("")}</details>` : ""}`;
   }).join("");
   return `<section id="decisions" class="d-all"><h2>What the agent decided</h2>
-${error ? `<p class="note">The change cannot be read: ${esc(error)}</p>` : ""}<p class="note">${!record || !calls.length ? "No decision is written down yet. There are always some." : stops.length ? `<b>${stops.length - left} of ${stops.length} settled.</b> You were not asked about these, and you would notice them or could not easily undo them.` : "None you would notice or could not easily undo."}</p>
-${stops.map(card).join("\n")}
+${error ? `<p class="note">The change cannot be read: ${esc(error)}</p>` : ""}<p class="note">${!record || !calls.length ? "No decision is written down yet. There are always some." : stops.length ? `<b>${stops.length - left} of ${stops.length} settled.</b> I chose these without asking you, and you would notice them or could not easily undo them.` : "None you would notice or could not easily undo."}</p>
+${stops.length ? `<div class="d-one">${stops.length > 1 ? list(stops) : ""}<div class="d-stage">${stops.map(card).join("\n")}</div></div>` : ""}
 ${rest.length ? `<details class="d-rest"${stops.length ? "" : " open"}><summary>${plural(rest.length, "smaller one")}</summary><ul>${rest.map(row).join("")}</ul></details>` : ""}
 ${cover}${changes.length ? '<p class="note d-limit">This shows which lines have a reason, not that the reason is right, and something left out of the change has no lines to show.</p>' : ""}</section>`;
 }

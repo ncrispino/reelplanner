@@ -353,7 +353,9 @@ a pull request from work that is on the page, `--pr` puts it in that work's plac
 **What the agent decided.** You ask for a thing in general, and the agent settles the rest. It writes each such choice in
 the session's `decisions.md` as it makes it: what it chose, instead of what, why, and the lines. The rows and tags are
 those of `walkthrough.md`. A choice you would notice, could not easily undo, or that is not what was agreed is marked on
-the drawing with its number and waits for you; the rest are a list. On each:
+the drawing with its number and waits for you; the rest are a list. The page shows one at a time: what was done beside
+what was not, with a small picture of each where the agent drew one, then why, and the catch. A number on the drawing
+opens its decision, and an answer brings up the next one still open. On each:
 
 - **Keep**: settled. It lapses if the choice, its reason or its code changes, and you are asked again.
 - **Adjust**: say what it should do instead. The agent changes it, and it comes back.

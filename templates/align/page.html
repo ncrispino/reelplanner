@@ -199,24 +199,33 @@ svg.dg .ink path,svg.dg .ink rect{fill:none!important;stroke:var(--pen)!importan
 .tools button:hover,.d-do button:hover,.d-say button:hover,.d-at:hover,#keep:hover{border-color:var(--ink)}.tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 /* what the agent decided: one colour of its own, on the drawing and on the card, with its number, so it is not told by
    colour alone; a tick or a pen once answered */
-.d-card,.d-all li,svg.dg [data-decision]{--c:var(--dec);--w:var(--dec-wash)}
+.d-card,.d-list button,.d-all li,svg.dg [data-decision]{--c:var(--dec);--w:var(--dec-wash)}
 [data-state=keep]{--c:var(--new)!important;--w:var(--add)!important}[data-state=adjust]{--c:var(--gone)!important;--w:var(--del)!important}
 svg.dg rect[data-decision],svg.dg [data-decision]>rect{fill:var(--w);stroke:var(--c);stroke-width:3;stroke-dasharray:none}svg.dg path[data-decision]:not(.hd),svg.dg [data-decision]>path:not(.hd),svg.dg [data-decision]>line{stroke:var(--c);stroke-width:3}svg.dg .hd[data-decision],svg.dg [data-decision]>.hd{fill:var(--c);stroke:none}
 svg.dg .pin{cursor:pointer}svg.dg .pin rect{fill:var(--c)!important;stroke:var(--paper)!important;stroke-width:3!important}svg.dg .pin text{fill:var(--paper)!important;font:700 15px var(--sans)!important;text-anchor:middle}
-.d-card{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:10px;padding:14px 18px;margin:0 0 12px;scroll-margin-top:16px}
-.d-card h3{display:flex;gap:12px;align-items:baseline;font:600 18px/1.35 var(--sans);letter-spacing:0;text-transform:none;color:var(--ink);margin:0 0 10px}.d-t{flex:1}
+.d-one{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;margin:26px 0 34px}.d-one:has(.d-list){grid-template-columns:230px minmax(0,1fr)}
+.d-list{display:flex;flex-direction:column;gap:2px}.d-list button{display:flex;gap:10px;align-items:baseline;text-align:left;font:15px/1.35 var(--sans);padding:9px 10px;border:0;border-radius:9px;background:none;color:var(--ink-3);cursor:pointer}
+.d-list button b{color:var(--c);flex:none;min-width:2.7em;white-space:nowrap}.d-list button:hover{color:var(--ink)}.d-list button[aria-current=true]{background:var(--w);color:var(--ink);font-weight:600}
+.d-list [data-state=keep] b::after{content:" ✓"}.d-list [data-state=adjust] b::after{content:" ✎"}
+.d-card{display:none;scroll-margin-top:16px}.d-card.on{display:block}
+.d-top{display:flex;gap:12px;align-items:center;margin:0 0 18px;font-size:15px;color:var(--ink-3)}
+.d-ways{display:grid;grid-template-columns:3fr 2fr;gap:32px;margin:0 0 22px}.d-card:has(.d-view>*) .d-ways{grid-template-columns:1fr 1fr}
+.d-ways h4{font:600 14px/1 var(--sans);margin:0 0 12px;color:var(--c)}.d-ways h3{font:600 26px/1.25 var(--sans);letter-spacing:-.01em;text-transform:none;color:var(--ink);margin:0;text-wrap:balance}
+.d-not{border-left:2px dashed var(--line);padding-left:28px}.d-not h4,.d-not p{color:var(--ink-3)}.d-not p::first-letter{text-transform:uppercase}.d-not p{font-size:20px;line-height:1.35;margin:0}
+.d-view:not(:empty){margin:0 0 14px}.d-view svg{display:block;width:100%;height:auto;margin:0}.d-did .d-view rect:not([data-decision] *){fill:var(--w);stroke:var(--c)}.d-not .d-view{opacity:.6}[data-view]:not(.d-view>*){display:none}
+.d-why{font-size:19px;margin:0;max-width:58ch}.d-risk{margin:8px 0 0;font-size:19px;max-width:58ch}.d-risk b{color:var(--accent-text)}.d-code{margin:16px 0 0}
 .d-pin{flex:none;font:700 14px/1 var(--sans);padding:6px 8px;border-radius:7px;background:var(--c);color:var(--paper)}
-.d-st{flex:none;font:500 14px/1 var(--sans);padding:6px 9px;border-radius:7px;background:var(--w);color:var(--c);white-space:nowrap}
-.d-card dl{display:grid;grid-template-columns:120px 1fr;gap:5px 14px;margin:0;font-size:16px}.d-card dt{color:var(--ink-3)}.d-card dd{margin:0;overflow-wrap:anywhere}
+.d-st{flex:none;font:500 14px/1 var(--sans);padding:6px 9px;border-radius:7px;background:var(--w);color:var(--c);white-space:nowrap}.d-top .d-st{margin-left:auto}.d-card[data-state=""] .d-st{display:none}
 .d-at{font:13px/1.3 var(--mono);padding:4px 8px;margin:0 2px 4px 0;overflow-wrap:anywhere;text-align:left}
-.d-do{display:flex;gap:8px;margin:12px 0 0}.d-do button[aria-pressed=true]{background:var(--ink);color:var(--paper)}.d-all li .d-do{margin:6px 0 0}
+.d-do{display:flex;gap:8px;margin:12px 0 0}.d-do button[aria-pressed=true]{background:var(--ink);color:var(--paper)}.d-all li .d-do{margin:6px 0 0}.d-card .d-do{margin:24px 0 0}.d-card .d-do button{font-size:16px;padding:11px 20px}.d-card .d-do [data-do=keep]{background:var(--dec);border-color:var(--dec);color:var(--paper)}
 .d-say{display:flex;gap:8px;margin:10px 0 0;align-items:flex-end}.d-say textarea{flex:1;font:16px/1.4 var(--sans);min-height:52px;padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
 .d-note{margin:8px 0 0;font-size:15px;color:var(--ink-2)}
-.d-all details{margin:14px 0}.d-all summary{cursor:pointer}.d-gaps details{margin:6px 0 6px 20px;font-size:15px}.d-gaps p{margin:8px 0}.d-all ul{list-style:none;margin:0;padding:0}.d-all li{padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}.d-of{color:var(--ink-3)}
-.d-card.picked{box-shadow:0 0 0 3px var(--c)}.d-sum{margin:18px 0 0}.d-limit{margin-top:10px;font-size:15px}
+.d-all details{margin:14px 0}.d-all summary{cursor:pointer}.d-gaps details{margin:6px 0 6px 20px;font-size:15px}.d-gaps p{margin:8px 0}.d-bar{display:flex;gap:3px;height:14px;margin:10px 0}.d-bar i{min-width:4px;border-radius:4px}.d-all .d-key{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;color:var(--ink-2)}.d-all .d-key li{padding:0;border:0;font-size:15px}.d-key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}i.asked{background:var(--ink-3)}i.decided{background:var(--dec)}i.routine{background:var(--line)}i.none{background:var(--accent)}
+.d-all ul{list-style:none;margin:0;padding:0}.d-all li{padding:11px 0;border-bottom:1px solid var(--line);font-size:16px}.d-of{color:var(--ink-3)}
+.d-sum{margin:18px 0 0}.d-limit{margin-top:10px;font-size:15px}
 #peek{position:relative;margin:0 0 8px}#peek>div{max-height:34vh;overflow:auto}#peek .ex{margin:0 0 6px}#peek .ex table{font-size:13px;max-height:none}#peek>button{position:absolute;top:5px;right:8px;z-index:1}
 #peek[hidden],#keep[hidden],.d-say[hidden]{display:none}#keep{height:44px;font-size:15px;white-space:nowrap}
-@media (max-width:640px){.d-card dl{grid-template-columns:1fr;gap:0}.d-card dd{margin-bottom:6px}.d-card h3{flex-wrap:wrap}}
+@media (max-width:760px){.d-one:has(.d-list){grid-template-columns:minmax(0,1fr);gap:18px}.d-list{flex-direction:row;flex-wrap:wrap}.d-list span{display:none}.d-ways,.d-card:has(.d-view>*) .d-ways{grid-template-columns:1fr;gap:20px}.d-not{border-left:0;border-top:2px dashed var(--line);padding:18px 0 0}.d-ways h3{font-size:23px}}
 </style>
 </head>
 <body>
@@ -562,7 +571,16 @@ svg.dg .pin{cursor:pointer}svg.dg .pin rect{fill:var(--c)!important;stroke:var(-
       });
     }
   }
-  function goTo(id) { const b = boxOf(id); if (!b) return; const d = b.closest("details"); if (d) d.open = true; main.querySelectorAll(".d-card.picked").forEach((x) => x.classList.remove("picked")); b.classList.add("picked"); b.scrollIntoView({ behavior: still() ? "auto" : "smooth", block: "center" }); }
+  // one decision at a time; `cur` holds through a redraw of the page
+  const curKey = `align-decision:${document.body.dataset.served}`;
+  let cur = "";
+  const calls = () => [...main.querySelectorAll(".d-card")], open = (c) => !["keep", "adjust"].includes(c.dataset.state);
+  function turn(id) {
+    const cs = calls(), c = cs.find((x) => x.dataset.d === id) || cs.find(open) || cs[0]; if (!c) return; cur = c.dataset.d; sessionStorage.setItem(curKey, cur);
+    cs.forEach((x) => x.classList.toggle("on", x === c));
+    main.querySelectorAll("[data-go]").forEach((x) => { x.dataset.state = stateOf(x.dataset.go); x.setAttribute("aria-current", String(x.dataset.go === cur)); });
+  }
+  function goTo(id) { const b = boxOf(id); if (!b) return; const d = b.closest("details"); if (d) d.open = true; if (b.matches(".d-card")) turn(id); b.scrollIntoView({ behavior: still() ? "auto" : "smooth", block: "center" }); }
   function answer(b, what, words) {
     const id = b.dataset.d, chose = (b.querySelector(".d-t") || b).textContent.trim().slice(0, 150), note = b.querySelector(".d-note") || b.appendChild(el("p", { className: "d-note", role: "status" }));
     note.textContent = "Sending…"; b.querySelectorAll(".d-do button,.d-say button").forEach((x) => (x.disabled = true));
@@ -570,8 +588,10 @@ svg.dg .pin{cursor:pointer}svg.dg .pin rect{fill:var(--c)!important;stroke:var(-
       b.querySelectorAll(".d-do button,.d-say button").forEach((x) => (x.disabled = false));
       if (err) { note.textContent = `Not sent: ${err}`; return; }
       const f = b.querySelector(".d-say"); if (f) f.remove();
-      if (what !== "ask") { b.dataset.state = what; let s = b.querySelector(".d-st"); if (!s) b.querySelector(".d-do").before(s = el("span", { className: "d-st" })); s.textContent = says[what]; count(); pins(); }
+      if (what !== "ask") { b.dataset.state = what; let s = b.querySelector(".d-st"); if (!s) b.querySelector(".d-do").before(s = el("span", { className: "d-st" })); s.textContent = says[what]; count(); pins(); turn(cur); }
       note.textContent = what === "keep" ? "Kept. If the choice changes later, you are asked again." : what === "adjust" ? `You said: ${words}. The agent makes the change, and it comes back here for another look.` : `You asked: ${words}. The decision stays open.`;
+      // answered: on to the next one still open, unless they have moved on themselves
+      if (what !== "ask" && cur === id) { const cs = calls(), i = cs.indexOf(b), next = [...cs.slice(i + 1), ...cs.slice(0, i)].find(open); if (next) setTimeout(() => { if (cur === id) turn(next.dataset.d); }, 900); }
     });
   }
   function count() { const c = [...main.querySelectorAll(".d-card")], n = c.filter((x) => ["keep", "adjust"].includes(x.dataset.state)).length, b = main.querySelector("#decisions>.note>b"); if (b && c.length) b.textContent = `${n} of ${c.length} settled.`; }
@@ -582,6 +602,7 @@ svg.dg .pin{cursor:pointer}svg.dg .pin rect{fill:var(--c)!important;stroke:var(-
     if (tl) return setTool(tl.dataset.tool);
     if (tool) return;
     if (go) return goTo(go.dataset.pin);
+    const to = t.closest("[data-go]"); if (to) return turn(to.dataset.go);
     if (act) {
       const b = act.closest("[data-d]"); if (act.dataset.do === "keep") return answer(b, "keep", "");
       const had = b.querySelector(".d-say"); if (had) had.remove();
@@ -597,6 +618,10 @@ svg.dg .pin{cursor:pointer}svg.dg .pin rect{fill:var(--c)!important;stroke:var(-
   });
 
   window.alignChange = () => {
+    // a small picture the agent drew for a decision goes beside its words
+    for (const v of main.querySelectorAll("[data-view]")) { const at = [...main.querySelectorAll(".d-view")].find((x) => x.dataset.for === v.dataset.view); if (at) at.append(v); }
+    if (!cur) { const was = sessionStorage.getItem(curKey), c = was && calls().find((x) => x.dataset.d === was); if (c && open(c)) cur = was; }
+    turn(cur);
     for (const p of main.querySelectorAll("svg.dg [data-at],svg.dg [data-part],[data-part]")) {
       p.classList.add("part"); p.setAttribute("tabindex", "0"); p.setAttribute("role", "button"); if (!p.hasAttribute("aria-label")) p.setAttribute("aria-label", nameOf(p));
       // a thin line gets a wide one over it to be clicked

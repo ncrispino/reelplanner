@@ -341,6 +341,10 @@ They are the same thing to the person: a change to understand, and to agree on. 
    - `data-decision="A1"` on the part a decision is about: the page colours it and puts the number on it. Every one that
      waits for them goes on a drawing.
    - `class="new"` what the change adds, `gone` what it takes away; `data-when="before"` and `"after"` switch between them.
+   - A small picture of the choice itself, where seeing it is quicker than reading it: `<svg class="dg" data-view="A1"
+     viewBox="0 0 320 60">` for what was done and `data-view="A1-not"` for what was not, two or three parts each, the same
+     but for what differs. Anywhere in the page: it is moved beside the decision's words. No `id`, and none for a choice that
+     has nothing to see. Write the catch in the row's why as "The catch: …": the page sets it apart.
    - `<rp-decisions></rp-decisions>` is where the decisions are listed (at the end, if you leave it out).
    - On a page about a pull request a `<script>` does not run. What must move goes in an `.html` file in the folder.
 4. **`$RP align check <dir>`** names the changed lines under nothing in `decisions.md`. For each, find the request or the

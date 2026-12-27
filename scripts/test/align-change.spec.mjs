@@ -126,6 +126,17 @@ try {
   await page.click("[data-do=adjust]"); await page.fill(".d-say textarea", "Make it 10"); await page.click(".d-say button"); await page.waitForFunction(() => document.querySelector(".pin").dataset.state === "adjust");
   const adj = rp("check", dir, "--done").out; ok(adj.includes('to change, as the person asked: "Make it 10"') && /"Adjust: Make it 10"/.test(rp("inbox", dir).out), "Adjust gives the agent their words, and --done waits for the change", adj);
 
+  const adjusted = readFileSync(D, "utf8"), said = readFileSync(join(dir, "inbox.jsonl"));
+  // ── several decisions: one at a time, with its picture ──
+  writeFileSync(D, was.replace(/^(\| A1 \|.*)$/m, (l) => `${l}\n${l.replace("A1", "A8").replace("The bank asks for it.", "The bank asks. The catch: it is slow.")}`));
+  const pg = join(dir, "page.html"), html = readFileSync(pg, "utf8"); writeFileSync(pg, html.replace("<rp-code", '<svg class="dg" data-view="A8" viewBox="0 0 320 60"><rect width="90" height="44"/></svg><svg class="dg" data-view="A9" viewBox="0 0 9 9"></svg><rp-code'));
+  ok(rp("check", dir).out.includes('data-view="A9"') && !rp("check", dir).out.includes('data-view="A8"'), "check names a picture that belongs to no decision");
+  await page.waitForSelector(".d-card .d-did [data-view=A8]", { state: "attached" }); await page.click("[data-go=A8]");
+  ok((await page.locator(".d-card:visible").count()) === 1 && /The catch: it is slow/.test(await page.textContent(".d-card.on .d-risk")) && await page.locator(".d-card.on .d-did [data-view=A8]").isVisible() && !(await page.locator("[data-view=A9]").isVisible()), "one decision shows at a time, its picture beside its words and its catch apart");
+  await page.click("[data-go=A1]"); await page.click(".d-card.on [data-do=keep]"); await page.waitForSelector(".d-card.on[data-d=A8]");
+  ok(await page.locator("[data-go=A1]").getAttribute("data-state") === "keep", "an answer ticks it in the list and brings up the next one still open");
+  writeFileSync(pg, html); writeFileSync(D, adjusted); writeFileSync(join(dir, "inbox.jsonl"), said); await page.waitForFunction(() => document.querySelector(".pin") && !document.querySelector("[data-go=A8],[data-view]"));
+
   // ── the review ──
   await page.goto(`${url}review/7/`); await page.waitForSelector(".file");
   ok(await page.textContent("h1") === "Retry <b>payments</b>" && (await page.locator("#kept .comment").count()) === 2, "the files page shows the pull request's text as text, and what was kept");
