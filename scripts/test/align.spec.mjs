@@ -18,7 +18,8 @@ const repo = mkdtempSync(join(tmpdir(), "rp-align-"));
 const BIN = join(ROOT, "bin", "reelplanner.mjs");
 const rp = (...a) => spawnSync(process.execPath, [BIN, "align", ...a], { cwd: repo, encoding: "utf8", env: { ...process.env, RP_NO_BROWSER: "1" } });
 /** Send a reply as a page of session `id` does; `id` undefined: as a tab from before replies named their session. */
-const replyTo = (base, body, id, headers = {}) => fetch(`${base}/reply`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(id === undefined ? body : { ...body, session: id }) });
+  // one connection each: a server stopped and another started on its port would leave fetch a dead one to use again
+const replyTo = (base, body, id, headers = {}) => fetch(`${base}/reply`, { method: "POST", headers: { connection: "close", "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(id === undefined ? body : { ...body, session: id }) });
 const detached = [];   // the servers `start` and `open` leave running: stopped at the end
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Wait until `f` is true (looked at every 100 ms), or give up after `ms`. */
