@@ -13,20 +13,26 @@
     repo (`<rp-code at="…">`) and the state still marked (`data-status`, `data-build`, `id="summary"`).
   - `align canon` and `align pin`: one kept page a repo (`.reelplanner/canon/page.html`) of what the code does, each
     statement naming its lines (`data-at`) and pinned to them, so a statement whose lines change is marked and fails
-    `check`; `data-step` makes a page something to play through; a video in the folder plays on the page.
+    `check`. A pin (on a statement, an `<rp-code>` or an `at:`) follows the same code when it moves in its file, and
+    fails when it changed or cannot be told from a copy; `check --done` needs every name pinned, and `pin --accept
+    <path:lines>=<code>` accepts one place that changed, as it was shown, once it has been read again; `data-step`
+    makes a page something to play through; a video in the folder plays on the page.
   - An `at` with no line numbers shows the whole file.
   - Replies from the page: a button with `data-reply`, or the box under the page, sends a choice or a typed direction
     to the session's `inbox.jsonl`; `align inbox <dir> [--wait <s>]` gives them to the agent, and the page shows each
     as sent, then read.
   - `align start ["<topic>"]`: a blank surface in one command. It makes a free page holding an empty board (a grid
     numbered every 100, so a sketch can be said aloud and rebuilt as shapes), serves it, opens it in the browser and
-    prints the line that hands it to the coding agent (`Align: take <dir>`). `align open [<dir>]` shows a session's
+    prints the line that hands it to the coding agent (`Align: take <dir>`), which the page shows above the board, in
+    sight when it opens. `align open [<dir>]` shows a session's
     page again, on the server it already has or a new one.
   - Replies are answered from a bar at the bottom of the window, which stays put when the agent writes to the page:
     the last question's buttons, a box for a direction (with text selected, a comment on that text), every reply
     sent and whether the inbox command has printed it. `align inbox --wait` marks the inbox as watched while it
     waits, so the bar says "Inbox watched" or "Inbox not watched: tell the agent in its chat", and after a minute
-    unread tells the person to say it in chat. It never says the agent saw a reply.
+    unread tells the person to say it in chat. It never says the agent saw a reply. A tab whose address has since
+    been given to another session says so, keeps its own page and sends nothing to the other: every
+    reply names its session (`session.id` in its folder), and one that does not is refused.
   - `align inbox --wait` ends, taking nothing, when the command that started it has gone, and marks a reply read only
     once it has been written out: a watch an app has stopped can no longer show a reply as read that reached no one.
   - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is

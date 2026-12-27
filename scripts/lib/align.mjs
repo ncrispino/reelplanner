@@ -10,7 +10,8 @@
 //   - ask: Where does a review go when you press Send?     a question for the person, asked before the answer is shown
 //   - said: It starts a headless run every time.           what they said, in their words
 //   - code: A waiting session gets it first.               what the code does
-//   - at: scripts/review.mjs:120-128                        the lines that show it (any number of these)
+//   - at: scripts/review.mjs:120-128                        the lines that show it (any number of these); `align pin`
+//                                                           adds {pin …}, which finds them again when they move
 //   - flow: Send -> review server -> *inbox* -> session     a row of boxes; *…* marks where the gap is
 //   - show: retry.svg                                       a drawing in the session's folder (any number): .svg, an
 //                                                           image, or .html (shown in a frame; a height may follow)
@@ -35,8 +36,9 @@
 // answered), data-build, and id="summary". When page.html is there it is the page, and align.md is not read.
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
 import { join, resolve, sep, normalize, isAbsolute, extname } from "node:path";
-import { createHash } from "node:crypto";
-import { privateIn, maskOf } from "./explainer.mjs";
+import { createHash, randomBytes } from "node:crypto";
+import { masked, pinOf, renumbered, hides, codeOf, matchPins, locate } from "./align-pins.mjs";
+import { realPath } from "./env.mjs";
 
 export const STATUSES = { open: "Open", matched: "Matched", "got-it": "Got it", "plan-changes": "The plan changes", "code-wrong": "The code is wrong" };
 /** The statuses that say the person and the code differed, and how that ended: each needs a `settled:`. */
@@ -51,6 +53,7 @@ export const BUILDS = { planned: "Planned", building: "Being built", built: "Bui
 export const SHOWN = { ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".html": "text/html; charset=utf-8", ".mp4": "video/mp4", ".webm": "video/webm" };
 export const MAX_SHOWN = 2 * 1024 * 1024, MAX_VIDEO = 300 * 1024 * 1024;
 const KEYS = ["ask", "said", "code", "at", "flow", "show", "want", "build", "status", "settled"];
+const PINNED = /\s*\{pin ([^\s{}]*)\}$/;
 const FIELD = new RegExp(`^- (${KEYS.join("|")}):\\s*(.*)$`);
 
 /** align.md as { topic, meta: { commit, started }, sections: [{ title, line, ask, said, code, at: [], flow, status, settled, notes: [] }] }. */
@@ -67,7 +70,7 @@ export function parseAlign(md) {
     const f = FIELD.exec(line);
     if (f) {
       const [, key, value] = f; para = null;
-      if (key === "at") { sec.at.push({ ref: value.trim(), line: i + 1 }); last = null; }
+      if (key === "at") { sec.at.push({ ref: value.replace(PINNED, "").trim(), pin: PINNED.exec(value)?.[1], line: i + 1 }); last = null; }
       else if (key === "show") { sec.show.push({ ref: value.trim(), line: i + 1 }); last = null; }
       else { sec[key] = sec[key] ? `${sec[key]} ${value.trim()}` : value.trim(); last = key; }
       return;
@@ -81,19 +84,13 @@ export function parseAlign(md) {
   return model;
 }
 
-/** Text with what must not be put on a screen someone else's model watches masked: keys, passwords, email addresses. */
-function masked(text) {
-  let out = text;
-  for (let i = 0; i < 20; i++) {
-    const hit = privateIn(out).find((p) => !p.what.startsWith("a path") && out.includes(p.found));
-    if (!hit) break;
-    out = out.split(hit.found).join(maskOf(hit.found));
-  }
-  return out;
-}
-
-/** One `at:` read from the repo: { ref, path, from, to, lines } or { ref, error }. */
-export function readRef(repo, ref) {
+/**
+ * One `at:` read from the repo: { ref, path, from, to, lines } or { ref, error }. With what it was pinned to
+ * (align-pins.mjs), `pin` says whether that code is still there, and `from`-`to` and the lines are where it is now;
+ * `moved` is how far that is from the numbers in `ref`. Lines that changed, or cannot be told apart, are not
+ * followed: what is at the numbers in `ref` is given, with `pin.state` saying so. `pin` is matchPins' answer for it.
+ */
+export function readRef(repo, ref, pin) {
   const m = /^(.+?)(?::(\d+)(?:-(\d+))?)?$/.exec(String(ref).trim());
   if (!m || !m[1]) return { ref, error: "an at: is <path>, <path>:<line> or <path>:<from>-<to>" };
   const [, path, a, b] = m, whole = a === undefined;
@@ -101,14 +98,24 @@ export function readRef(repo, ref) {
   const base = resolve(repo), file = join(base, normalize(path));
   if (isAbsolute(path) || !file.startsWith(base + sep)) return { ref, error: "a path inside the repo, written from its top folder" };
   if (!existsSync(file) || !statSync(file).isFile()) return { ref, error: `no file ${path} in the repo` };
+  const written = from;
   if (from < 1 || to < from) return { ref, error: "lines count from 1, and the range runs forward" };
   if (!whole && to - from + 1 > MAX_LINES) return { ref, error: `${to - from + 1} lines: at most ${MAX_LINES} in one at: (show the lines that matter, or use two)` };
   const text = readFileSync(file, "utf8");
   if (text.includes("\u0000")) return { ref, error: `${path} is not a text file` };
   const all = text.split("\n"); if (all.at(-1) === "") all.pop();
-  if (whole) { to = Math.max(all.length, 1); if (to > MAX_WHOLE) return { ref, error: `${path} has ${to} lines: a whole file is at most ${MAX_WHOLE} (name the lines that matter)` }; }
-  if (to > all.length) return { ref, error: `${path} has ${all.length} lines` };
-  return { ref, path, from, to, whole, lines: masked(all.slice(from - 1, to).join("\n")).split("\n") };
+  const was = locate(path, text, { from, to, whole }, pin);
+  if (was.state === "moved") ({ from, to } = was);
+  if (whole) { to = Math.max(all.length, 1); if (to > MAX_WHOLE) return { ref, pin: was, error: `${path} has ${to} lines: a whole file is at most ${MAX_WHOLE} (name the lines that matter)` }; }
+  if (to > all.length) return { ref, pin: was, path, error: `${path} has ${all.length} lines` };
+  const raw = all.slice(from - 1, to), shown = masked(raw.join("\n"));
+  return { ref, path, from, to, whole, pin: was, moved: from - written, lines: shown.split("\n"), covered: shown !== raw.join("\n"), ...(hides(path, text, { from, to, whole }) ? { hides: true, code: "" } : { hides: false, code: codeOf(raw) }) };
+}
+/** The places one statement names, each read with the pin that is for it: `seen` is what is written as its pins. */
+function readRefs(repo, refs, seen) {
+  const parts = refs.map((x) => { const m = /^(.+?)(?::(\d+)(?:-(\d+))?)?$/.exec(x.trim()); return m ? { path: m[1], from: Number(m[2] || 1), to: Number(m[3] || m[2] || 1), whole: m[2] === undefined } : {}; });
+  const pins = matchPins(parts, seen);
+  return refs.map((x, i) => ({ ...readRef(repo, x, pins[i]), was: pins[i] }));
 }
 
 /** One `show:` found in the session's folder: { ref, file, path, type, height, v } or { ref, error }. */
@@ -130,44 +137,111 @@ export function flowSteps(flow) {
     .map((t) => { const m = /^\*(.+)\*$/.exec(t); return { text: m ? m[1] : t, mark: !!m }; });
 }
 
-/** What a claim's lines hashed to: the same lines give the same twelve characters. */
-export const hashOf = (read) => createHash("sha1").update(read.map((r) => `${r.path}:${r.from}-${r.to}\n${r.lines.join("\n")}`).join("\n\n")).digest("hex").slice(0, 12);
-
-/**
- * Pin a free page's claims: write each data-at element's data-seen as its lines' hash now. The agent runs this after
- * reading those lines and finding what the element says true. Returns { pinned, bad } and writes page.html.
- */
-export function pinFree(dir, repo) {
-  const file = join(dir, "page.html"); let pinned = 0, bad = 0;
-  const out = readFileSync(file, "utf8").replace(/<!--[\s\S]*?-->|<(?!rp-code\b)[a-zA-Z][\w-]*\b[^>]*\bdata-at\s*=[^>]*>/g, (tag) => {
-    if (tag.startsWith("<!--")) return tag;
-    const read = (attr(tag, "data-at") || "").split(/[\s,]+/).filter(Boolean).map((r) => readRef(repo, r));
-    if (!read.length || read.some((r) => r.error)) { bad++; return tag; }
-    pinned++;
-    return tag.replace(/\s*\bdata-seen\s*=\s*(?:"[^"]*"|'[^']*')/, "").replace(/\/?>$/, (end) => ` data-seen="${hashOf(read)}"${end}`);
-  });
-  writeFileSync(file, out);
-  return { pinned, bad };
+/** A place as an `at:` names it: path:4, path:4-9, or the path alone for a whole file. */
+const placeOf = (r) => r.whole ? r.path : `${r.path}:${r.from}${r.to > r.from ? `-${r.to}` : ""}`;
+/** Whether what a name was pinned to is lost: changed, not to be told apart, or pinned by a pin that is not for it. */
+const lost = (r) => ["changed", "ambiguous", "unmatched"].includes(r.pin?.state);
+const HIDES = "these lines hold a password or a key, and no hash of one is kept: name lines without it";
+/** What is wrong with a name whose code is lost, and what to do. */
+function lostSays(r) {
+  const path = r.path || String(r.ref).replace(/:[\d-]+$/, "");
+  return `${r.pin.state === "changed" ? "these lines changed since it was pinned to them" : r.pin.state === "unmatched" ? r.pin.why
+    : `cannot tell where these lines are now (${path}:${r.pin.at.join(` and ${path}:`)}: ${r.pin.why})`}: read the code, correct what the record says and its line numbers, then \`align pin\` shows how to accept each`;
 }
 
-const attr = (tag, name) => { const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag); return m ? (m[1] ?? m[2]) : null; };
+/**
+ * Pin what a session's record says of the code to the lines it names: the data-at statements and <rp-code>s of a free
+ * page, the at: lines of align.md. The agent runs this after reading those lines and finding what is said of them
+ * true. A name never pinned is pinned to its lines as they are; one whose lines moved gets its new numbers and keeps
+ * the rest of its pin; one whose lines are lost is left as it is. `accept` ([{ ref, code }]) is the way to pin those,
+ * each by its name and by the code of what is there now, which this gives: it was read again, as it is.
+ * Returns { pinned, moved: ["a is now b"], held: [{ r, owner }], accepted: [{ r, owner }], bad: ["why"] }. With a
+ * wrong `accept` nothing is written.
+ */
+export function pinSession(dir, repo, { accept = [] } = {}) {
+  const free = existsSync(join(dir, "page.html")), file = join(dir, free ? "page.html" : "align.md"), src = readFileSync(file, "utf8");
+  const out = { pinned: 0, moved: [], held: [], accepted: [], bad: [] }, asked = (r) => accept.find((a) => a.ref === r.ref);
+  const pin = (r) => pinOf(r.path, readFileSync(join(resolve(repo), normalize(r.path)), "utf8"), r), used = new Set();
+  // the names in one statement, which its pins are for together: { refs, seen } as they are to be written
+  const pinAll = (refs, seen, owner) => {
+    const read = readRefs(repo, refs, seen);
+    const to = read.map((r) => {
+      const keep = { ref: r.ref, pin: typeof r.was === "string" ? r.was : null }, a = asked(r), open = lost(r) || r.pin?.note;
+      if (a && open) {
+        used.add(a);
+        if (r.error || r.hides) { out.bad.push(`${r.ref}: ${r.error || HIDES}`); return keep; }
+        if (a.code !== r.code) { out.bad.push(`--accept ${a.ref}=${a.code}: what is there now is ${r.code}, not what was accepted: look at it again (\`align pin\` shows it)`); return keep; }
+        out.accepted.push({ r, owner });
+        return { ref: placeOf(r), pin: pin(r), moved: r.moved };
+      }
+      if (open) out.held.push({ r, owner });
+      if (lost(r)) return { ...keep, lost: true };
+      if (r.error || (r.pin.state === "none" && r.hides)) { out.bad.push(`${r.ref}: ${r.error || HIDES}`); return keep; }
+      if (r.pin.state === "none") { out.pinned++; return { ref: r.ref, pin: pin(r) }; }
+      if (!r.moved) return keep;
+      out.moved.push(`${r.ref} is now ${placeOf(r)}`);
+      return { ref: placeOf(r), pin: renumbered(r.was, r.path, r), moved: r.moved };
+    });
+    // a pin for no place named now stays for as long as something in the statement has still to be accepted
+    const mine = new Set(read.map((r) => r.was)), stray = to.some((x) => x.lost) ? String(seen ?? "").split(/\s+/).filter((x) => x && !mine.has(x)) : [];
+    const pins = [...to.map((x) => x.pin).filter(Boolean), ...stray];
+    return { refs: to.map((x) => x.ref), seen: pins.length ? [...new Set(pins)].join(" ") : seen, moved: to[0]?.moved || 0 };
+  };
+  let made;
+  if (free) made = src.replace(/<!--[\s\S]*?-->|<rp-code\b[^>]*>|<[a-zA-Z][\w-]*\b[^>]*\bdata-at\s*=[^>]*>/g, (tag, i) => {
+    if (tag.startsWith("<!--")) return tag;
+    const code = /^<rp-code\b/.test(tag), name = code ? "at" : "data-at", seen = attr(tag, "data-seen"), refs = code ? [attr(tag, name) || ""] : namesIn(attr(tag, name));
+    if (!refs.length) { out.bad.push("a data-at with no lines"); return tag; }
+    const words = src.slice(i + tag.length, i + tag.length + 400).split(/<\//)[0].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    const to = pinAll(refs, seen, code ? "code shown on the page" : `"${words.slice(0, 80)}${words.length > 80 ? "…" : ""}"`);
+    let next = tag;
+    if (to.refs.join(" ") !== refs.join(" ")) next = setAttr(next, name, to.refs.join(" "));
+    if (to.seen !== null && to.seen !== seen) next = setAttr(next, "data-seen", to.seen);
+    if (code && to.moved && attr(tag, "mark")) next = setAttr(next, "mark", attr(tag, "mark").replace(/\d+/g, (n) => Number(n) + to.moved));
+    return next;
+  });
+  else {
+    const lines = src.split("\n");
+    for (const s of parseAlign(src).sections) for (const a of s.at) {
+      const to = pinAll([a.ref], a.pin, `"${s.title}"`);
+      if (to.refs[0] !== a.ref || (to.seen ?? undefined) !== a.pin) lines[a.line - 1] = lines[a.line - 1].replace(/^- at:.*?(\r?)$/, (_, end) => `- at: ${to.refs[0]} {pin ${to.seen}}${end}`);
+    }
+    made = lines.join("\n");
+  }
+  for (const a of accept) if (!used.has(a)) out.bad.push(`--accept ${a.ref}: nothing named so has a change to accept`);
+  if (accept.length && out.bad.length) return { ...out, pinned: 0, moved: [], accepted: [], refused: true };
+  if (made !== src) writeFileSync(file, made);
+  return out;
+}
+
+const attr = (tag, name) => { const m = new RegExp(`(?<![\\w-])${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag); return m ? (m[1] ?? m[2]) : null; };
+/** The tag with that attribute set, in the quotes it has, or added at its end. */
+function setAttr(tag, name, value) {
+  const re = new RegExp(`(?<![\\w-])(${name}\\s*=\\s*)(?:"[^"]*"|'[^']*')`);
+  return re.test(tag) ? tag.replace(re, (_, eq) => `${eq}"${value}"`) : tag.replace(/\s*\/?>$/, (end) => ` ${name}="${value}"${end}`);
+}
+/** The places in a data-at, or the pins in a data-seen, in order. */
+const namesIn = (v) => String(v || "").split(/[\s,]+/).filter(Boolean);
+/** How a statement stands, from the places it names: bad, stale, unpinned or true (its lines may have moved). */
+const claimState = (read) => read.some((r) => r.error && !lost(r)) ? "bad" : read.some(lost) ? "stale" : !read.length || read.some((r) => r.pin.state === "none") ? "unpinned" : "true";
 
 /** A free page's model: { free: its HTML with each <rp-code> filled in, topic, refs, marks: { status: [], build: [], summary }, files }. */
 export function loadFree(dir, repo) {
   const file = join(dir, "page.html"), src = readFileSync(file, "utf8"), refs = [];
   const body = src.replace(/<!--[\s\S]*?-->/g, "");
   const free = body.replace(/<rp-code\b([^>]*?)\/?>(?:\s*<\/rp-code>)?/g, (_, tag) => {
-    const r = readRef(repo, attr(tag, "at") || ""); refs.push(r);
+    const [r] = readRefs(repo, [attr(tag, "at") || ""], attr(tag, "data-seen")); refs.push({ ...r, excerpt: true });
     return excerpt(r, new Set(String(attr(tag, "mark") || "").split(/[\s,]+/).filter(Boolean).map(Number)));
   });
-  // a claim: any element with data-at="<lines it stands on>"; data-seen is those lines' hash when it was last checked
+  // a claim: any element with data-at="<lines it stands on>"; data-seen is what those lines were when last checked
   const claims = [];
   const marked = free.replace(/<(?!rp-code\b)[a-zA-Z][\w-]*\b[^>]*\bdata-at\s*=[^>]*>/g, (tag) => {
-    const at = attr(tag, "data-at") || "", read = at.split(/[\s,]+/).filter(Boolean).map((r) => readRef(repo, r));
-    const error = read.find((r) => r.error), hash = error ? "" : hashOf(read), seen = attr(tag, "data-seen");
-    const c = { at, read, error: error ? `${error.ref}: ${error.error}` : "", hash, seen, state: error ? "bad" : !seen ? "unpinned" : seen === hash ? "true" : "stale" };
+    const at = attr(tag, "data-at") || "", seen = attr(tag, "data-seen"), read = readRefs(repo, namesIn(at), seen);
+    const state = claimState(read), wrong = read.find((r) => r.error), now = read.filter((r) => !r.error).map(placeOf).join(" ");
+    const c = { at, read, state, seen, error: state === "bad" ? `${wrong.ref}: ${wrong.error}` : "" };
     claims.push(c); refs.push(...read.filter((r) => !r.error));
-    return tag.replace(/\/?>$/, (end) => ` data-claim="${c.state}" title="${esc(c.state === "stale" ? `These lines changed since this was checked: ${at}` : c.state === "true" ? `Checked against ${at}` : c.state === "unpinned" ? `Not yet checked against ${at}` : c.error)}"${end}`);
+    // (the title names where the code is now; the numbers in the page's file are the agent's to write, with pin)
+    return tag.replace(/\/?>$/, (end) => ` data-claim="${c.state}" title="${esc(c.state === "stale" ? (read.find(lost).pin.why ? `Not known to be what this was checked against: ${read.find(lost).pin.why}` : `These lines changed since this was checked: ${at}`) : c.state === "true" ? `Checked against ${now}` : c.state === "unpinned" ? `Not yet checked against ${at}` : c.error)}"${end}`);
   });
   const all = (name) => [...body.matchAll(new RegExp(`<[a-zA-Z][^>]*\\bdata-${name}\\s*=\\s*["']([^"']*)["']`, "g"))].map((m) => m[1]);
   const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(body);
@@ -183,7 +257,7 @@ export function loadAlign(dir, repo) {
   const file = join(dir, "align.md");
   const model = parseAlign(readFileSync(file, "utf8"));
   for (const s of model.sections) {
-    s.refs = s.at.map((a) => ({ ...readRef(repo, a.ref), line: a.line }));
+    s.refs = s.at.map((a) => ({ ...readRefs(repo, [a.ref], a.pin)[0], line: a.line }));
     s.shown = s.show.map((a) => ({ ...readShown(dir, a.ref), line: a.line }));
   }
   // what was put in sketches/ and is in no section yet: shown last, as it is
@@ -218,17 +292,34 @@ export function tally(model) {
  */
 export function checkAlign(model, { done = false } = {}) {
   const out = [], bad = (where, msg) => out.push({ level: "✗", where, msg });
+  // code shown on the page: lost, or moved, or with no pin to tell by. A record with no pin can be worked on; it is
+  // not finished, since the next edit above those lines would leave it showing other code and nothing would say so.
+  const notes = (r, where) => {
+    if (r.moved) out.push({ level: "△", where, msg: `the same lines are now at ${placeOf(r)}: \`align pin\` writes the new numbers (correct any typed in the page's own words)` });
+    if (r.pin?.note) out.push({ level: "△", where, msg: `${r.pin.note}: see that what is said of it still holds, then \`align pin\` shows how to accept it` });
+  };
+  const checkCode = (refs, where, file) => {
+    for (const r of refs) {
+      if (lost(r)) bad(where(r), lostSays(r));
+      else if (r.error) bad(where(r), r.error);
+      else notes(r, where(r));
+      if (done && !r.error && r.pin.state === "none" && r.hides) bad(where(r), HIDES);
+    }
+    const loose = refs.filter((r) => !r.error && r.pin.state === "none" && !r.hides);
+    if (done && loose.length) bad(file, `${loose.map((r) => r.ref).join(", ")}: not pinned, so nothing would tell when ${loose.length === 1 ? "that code moves or changes" : "those move or change"}: see that each is the code meant, then \`align pin\``);
+  };
   if (model.free !== undefined) {
     if (!model.topic) bad("page.html", "no topic: an <h1> says what this session is about");
-    for (const r of model.refs) if (r.error) bad(`page.html, <rp-code at="${r.ref}">`, r.error);
+    checkCode(model.refs.filter((r) => r.excerpt), (r) => `page.html, <rp-code at="${r.ref}">`, "page.html");
     for (const x of model.shown) if (x.error) bad(`page.html, files/${x.ref}`, x.error);
     for (const s of model.marks.status) if (!(s in STATUSES) && s !== "waiting") bad("page.html", `data-status="${s}": one of ${Object.keys(STATUSES).join(", ")}, or waiting for a question not yet answered`);
     for (const b of model.marks.build) if (!(b in BUILDS)) bad("page.html", `data-build="${b}": one of ${Object.keys(BUILDS).join(", ")}`);
     if (/<(?:pre|code)\b[^>]*>[^<]*\n[^<]*\n[^<]*\n/.test(model.free.replace(/<figure class="ex[\s\S]*?<\/figure>/g, ""))) bad("page.html", "lines of code typed into the page: show them with <rp-code at=\"path:from-to\">, which reads them from the repo");
     for (const c of model.claims) {
       if (c.state === "bad") bad(`page.html, data-at="${c.at}"`, c.error);
-      else if (c.state === "stale") bad(`page.html, data-at="${c.at}"`, "these lines changed since what stands on them was checked: read them again, correct what the page says, then `align pin`");
+      else if (c.state === "stale") bad(`page.html, data-at="${c.at}"`, c.read.filter(lost).map(lostSays).join("; "));
       else if (c.state === "unpinned") out.push({ level: done ? "✗" : "△", where: `page.html, data-at="${c.at}"`, msg: "not pinned: read the lines, see that what the page says of them is true, then `align pin`" });
+      for (const r of c.read) { notes(r, `page.html, data-at="${r.ref}"`); if (done && r.pin?.state === "none" && r.hides) bad(`page.html, data-at="${r.ref}"`, HIDES); }
     }
     if (done) {
       const t = tally(model);
@@ -254,7 +345,6 @@ export function checkAlign(model, { done = false } = {}) {
     } else if (s.status) bad(where, "a status with no said: line: only what the person said can be settled");
     if (s.code && !s.at.length) bad(where, "a code: claim with no at: line: every claim about the code points at the lines that show it");
     if (s.flow !== undefined && flowSteps(s.flow).length < 2) bad(where, "a flow: is two or more steps with -> between them");
-    for (const r of s.refs || []) if (r.error) bad(`${where}, at: ${r.ref}`, r.error);
     for (const x of s.shown || []) if (x.error) bad(`${where}, show: ${x.ref}`, x.error);
     if (s.kind === "change") {
       if (!s.want) bad(where, "a build: with no want: line saying what the person asked for, in their words");
@@ -264,6 +354,8 @@ export function checkAlign(model, { done = false } = {}) {
     } else if (s.want || s.build) bad(where, "want: and build: are for a change of its own: put what they said about it in another section");
     if (s.kind === "summary" && !s.notes.length) bad(where, "an empty Summary");
   }
+  const titles = new Map(model.sections.flatMap((s) => (s.refs || []).map((r) => [r, s])));
+  checkCode([...titles.keys()], (r) => `"${titles.get(r).title}" (line ${r.line}), at: ${r.ref}`, "align.md");
   if (done) {
     const t = tally(model);
     if (t.open) bad("align.md", `${t.open} gap${t.open === 1 ? " is" : "s are"} still open`);
@@ -352,20 +444,35 @@ export function servingPort(dir) {
   try { const s = JSON.parse(readFileSync(servingOf(dir), "utf8")); return alive(Number(s.pid)) ? Number(s.port) || 0 : 0; } catch { return 0; }
 }
 
+/**
+ * Which session a page is of. A port is used again by whichever session is served next; a tab left open there compares
+ * this before it follows the page or sends a reply, and the server takes no reply without it. It is made from what is
+ * written in session.id when the folder is first served, so a folder deleted and made again is another session, and
+ * from where the folder is, so a copy or another clone of it is another too (and so is a renamed one: its tab has to
+ * be loaded again). "" when there is no session.id.
+ */
+export function sessionId(dir, { make = false } = {}) {
+  const file = join(dir, "session.id"), read = () => { try { return readFileSync(file, "utf8").trim(); } catch { return ""; } };
+  if (make && !read()) { rmSync(file, { force: true }); try { writeFileSync(file, `${randomBytes(12).toString("hex")}\n`, { flag: "wx" }); } catch (e) { if (e.code !== "EEXIST") throw e; /* another server starting on it wrote one */ } }
+  const own = read();
+  return own ? createHash("sha1").update(`${own}\n${realPath(dir)}`).digest("hex").slice(0, 16) : "";
+}
+
 // ── a blank surface ──
 /** The board's size, in its own units: what the page's grid numbers count, and what a relayed sketch is given in. */
 export const BOARD = { w: 1200, h: 600 };
 /**
  * What a new surface's page.html shows: a title, and one empty board to draw over and rebuild on. `hand` is the
- * line that gives the session to a coding agent.
+ * line that gives the session to a coding agent: it is the next thing to do, so it sits above the board, where the
+ * bar at the bottom of a small window does not cover it.
  */
 export function surfaceHtml({ topic, meta, hand }) {
-  return `<header><p class="eye">A surface · scratch</p><h1>${esc(topic)}</h1><p class="meta">${esc(meta)}</p></header>
+  return `<header><p class="eye">A surface · scratch</p><h1>${esc(topic)}</h1><p class="meta">${esc(meta)}</p>
+<p class="hand" id="hand">To start, give your coding agent this line in its message box: <code>${esc(hand)}</code></p></header>
 <section id="surface">
 <h2>Board</h2>
 <svg class="dg board" data-board viewBox="0 0 ${BOARD.w} ${BOARD.h}" role="img" aria-label="The board"></svg>
 <p class="note">Blank. Draw over the board or say what belongs on it; the agent rebuilds it here as shapes it can edit. The numbers along the edges say where a thing is.</p>
-<p class="note" id="hand">To start, give your coding agent this line in its message box: <code>${esc(hand)}</code></p>
 </section>
 `;
 }
@@ -376,10 +483,14 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** What the page says over lines that are not known to be the ones meant. */
+const driftHtml = (r) => !lost(r) ? "" : `<p class="drift">${r.pin.state === "changed" ? "This code changed since this was written." : `Not known to be the code this was written about: ${esc(r.pin.why)}.`}${r.error ? "" : " Below is what is at those line numbers today."}</p>`;
+
+/** Lines read from the repo, as the page shows them. `marks`: the lines to colour, by the numbers in the record. */
 function excerpt(r, marks = new Set()) {
-  if (r.error) return `<figure class="ex bad"><figcaption>${esc(r.ref)}</figcaption><p>This cannot be shown: ${esc(r.error)}.</p></figure>`;
-  const rows = r.lines.map((l, i) => `<tr${marks.has(r.from + i) ? ' class="hit"' : ""}><td class="n">${r.from + i}</td><td class="l">${esc(l) || " "}</td></tr>`).join("");
-  return `<figure class="ex${r.whole ? " whole" : ""}"><figcaption>${esc(r.path)}<span> · ${r.whole ? `the whole file, ${plural(r.lines.length, "line")}` : r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`}</span></figcaption><table>${rows}</table></figure>`;
+  if (r.error) return `<figure class="ex bad"><figcaption>${esc(r.ref)}</figcaption>${driftHtml(r)}<p>This cannot be shown: ${esc(r.error)}.</p></figure>`;
+  const rows = r.lines.map((l, i) => `<tr${marks.has(r.from + i - r.moved) ? ' class="hit"' : ""}><td class="n">${r.from + i}</td><td class="l">${esc(l) || " "}</td></tr>`).join("");
+  return `<figure class="ex${r.whole ? " whole" : ""}"><figcaption>${esc(r.path)}<span> · ${r.whole ? `the whole file, ${plural(r.lines.length, "line")}` : r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`}</span></figcaption>${driftHtml(r)}<table>${rows}</table></figure>`;
 }
 
 function flowHtml(flow) {
@@ -392,7 +503,7 @@ function flowHtml(flow) {
 function shownHtml(x, refs) {
   if (x.error) return `<figure class="ex bad"><figcaption>${esc(x.ref)}</figcaption><p>This cannot be shown: ${esc(x.error)}.</p></figure>`;
   const src = `files/${x.file.split("/").map(encodeURIComponent).join("/")}?v=${x.v}`;
-  const from = (refs || []).filter((r) => !r.error).map((r) => `${esc(r.path)}:${r.from}${r.to > r.from ? `–${r.to}` : ""}`);
+  const from = (refs || []).filter((r) => !r.error).map((r) => `${esc(r.path)}:${r.from}${r.to > r.from ? `–${r.to}` : ""}${lost(r) ? " (changed since)" : ""}`);
   const basis = from.length ? `Drawn from ${from.join(", ")}` : "A sketch: not checked against the code";
   const body = x.type.startsWith("text/html") ? `<iframe src="${src}" sandbox="allow-scripts" loading="lazy" style="height:${x.height}px" title="${esc(x.file)}"></iframe>` : `<img src="${src}" alt="${esc(x.file)}">`;
   return `<figure class="draw${from.length ? "" : " loose"}">${body}<figcaption>${basis}</figcaption></figure>`;
@@ -443,6 +554,6 @@ export function pageHtml(template, model) {
   template = template.replace("<!--NAV-->", () => model.nav ? `<a class="nav" href="${esc(model.nav.href)}">${esc(model.nav.text)}</a>` : "");
   // which session this is, for what the page keeps in the browser between loads (a draft, where it was scrolled to):
   // one address can show one session today and another tomorrow
-  template = template.replace("<body>", () => `<body data-session="${esc(model.name || "")}">`);
+  template = template.replace("<body>", () => `<body data-session="${esc(model.name || "")}" data-served="${esc(model.served || "")}">`);
   return template.replace("<!--TITLE-->", () => esc(model.topic || "align")).replace("<!--MAIN-->", () => mainHtml(model));
 }

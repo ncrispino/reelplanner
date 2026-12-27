@@ -289,7 +289,7 @@ export function resolveRefs(value, sources) {
 }
 
 // ── what must never be committed: a secret, an email address, a path in your home (step 5, D-249) ──────
-const SECRETS = [
+export const SECRETS = [
   ["an OpenAI or Anthropic key", /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{16,}/],
   ["a GitHub token", /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}/],
   ["an AWS access key", /\bAKIA[0-9A-Z]{16}\b/],
