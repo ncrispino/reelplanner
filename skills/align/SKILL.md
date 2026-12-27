@@ -30,7 +30,7 @@ $RP align serve <dir> --detach       # the page, on this machine only; prints it
 $RP align prompt <dir>               # what starts the voice partner (--partner acts | talks)
 $RP align check <dir>                # after every edit; --done at the end
 $RP align canon                      # the repo's one kept page: .reelplanner/canon/page.html
-$RP align pin <dir>                  # after checking a page's statements against their lines
+$RP align pin <dir>                  # after checking what is said of the lines it names; shows what changed and how to accept it
 $RP align inbox <dir> --wait 600     # what was clicked or typed on the page; waits for the next one
 ```
 
@@ -177,6 +177,9 @@ Its format is in the comment `align new` leaves at its top. One `##` section per
 - **`said:` is their words.** Not tidied, not corrected, not what they probably meant. A wrong guess is the
   finding. If the words reached you through the voice partner and you doubt them, write them as they came and
   add a note: `Heard through the partner; ask them to confirm.`
+- **Pin each section once its lines are right**: `$RP align pin <dir>` adds `{pin …}` to its `at:` (on a free page,
+  `data-seen` to its `<rp-code>`), so the page keeps showing that code when lines are added above it. Leave it there;
+  when you name other lines, change the numbers, run `pin`, and accept the new lines as it shows.
 - **`code:` is what the lines show**, in a sentence or two a newcomer could follow. Every `code:` has an `at:`.
 - **`flow:`** is for an order or a path: a row of boxes, `*…*` on the step the difference is at.
 - A section with no `said:` and no `ask:` is a **picture**: how something works, for when they ask you to show it.
@@ -227,8 +230,12 @@ holds where you got to: what the code does, condensed, each statement checked. `
 - **Every statement about the code carries the lines it stands on**: `<p data-at="src/upload.js:3-5">A failed
   part waits 30 seconds and is tried again.</p>` (several refs, separated by spaces, when it stands on more).
 - **Pin after you have checked, never before.** `$RP align pin <dir>` records those lines as they are now. When
-  they change, the page marks the statement "changed since checked" and `check` fails. Then: read the lines,
-  correct the statement or keep it, pin again. Pinning without reading makes the canon say a thing nobody checked.
+  the same code moves, the page follows it and `check` says △: run `pin` for the new numbers. When it changed, or
+  cannot be told apart from a copy, `check` fails and `pin` leaves it, showing the lines at its numbers now. Then:
+  read the code, correct the statement or keep it, put its line numbers right, run `pin` again, and give the
+  `--accept` it prints for that one place. Do it for each place you read, never for one you did not, and tell the
+  person which you accepted: accepting without reading makes the canon say a thing nobody checked. A pin is about
+  the named lines only; it does not show that the function around them is as it was.
 - **Make it something to watch.** `data-step="1"`, `2`, … on the elements, in the order a newcomer should meet
   them: the page gets Play and the arrow keys, one step lit at a time. A video in the folder plays with
   `<video controls src="files/<name>.mp4">`.
@@ -314,7 +321,8 @@ The page is where the content goes; the voice partner may be reading your termin
 
 When nothing is open and no question waits, add `## Summary` (the page shows it first): a few lines, each a
 sentence. What they now know that they did not; what changes in a plan; what is wrong in the code. Then
-`$RP align check <dir> --done`. The voice partner reads the Summary to them; change it if they say it is off.
+`$RP align pin <dir>` and `$RP align check <dir> --done`: an unpinned record does not pass, since the next edit above
+its lines would leave it showing other code. The voice partner reads the Summary to them; change it if they say it is off.
 
 After the session, with the person's go-ahead for each:
 

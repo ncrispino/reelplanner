@@ -12,7 +12,7 @@
 //        reelplanner align prompt <dir> [--partner acts|talks] [--page <url>]
 //        reelplanner align check <dir> [--done]
 //        reelplanner align canon [--repo <dir>]
-//        reelplanner align pin <dir>
+//        reelplanner align pin <dir> [--accept <path:from-to>=<code>]…
 //        reelplanner align inbox <dir> [--wait <seconds>] [--keep]
 //   start   a blank surface, from "let's make a new one" to a page to hand over: makes
 //           .reelplanner/align/<date>-surface/page.html (a free page holding one empty board), serves it as
@@ -29,7 +29,8 @@
 //           the computer, so it types to the agent itself; talks: it only sees and speaks, so it tells the person what
 //           to type. With neither, the prompt covers both.
 //   check   ✗ a claim about the code with no lines, an at: the repo does not hold, a gap with no status, a settled
-//           gap that does not say how. --done also fails while a gap is open, a question waits, or there is no Summary.
+//           gap that does not say how. --done also fails while a gap is open, a question waits, or there is no Summary,
+//           and while lines the record names are not pinned.
 // A section can also show a drawing (`- show: <file in the session's folder>`: .svg, an image, or .html), marked with
 // the at: lines it is drawn from or as an unchecked sketch; and hold a change the person asked for (`- want:`,
 // `- build: planned|building|built`). A file saved in the folder's sketches/ is shown with no line in align.md.
@@ -38,8 +39,13 @@
 // canon makes .reelplanner/canon/page.html: the one page of what is true of this repo's code, kept across sessions
 //         (a session's page is scratch). On it, and on any free page, data-at="path:from-to" on an element names the
 //         lines what it says stands on, and data-step marks the elements to walk through (Play, arrow keys).
-// pin     after the agent has checked a page's statements against their lines: writes each one's data-seen, the
-//         lines' hash. When the lines change, the page marks the statement and check fails until it is pinned again.
+// pin     after the agent has checked what the record says against the lines it names: writes beside each name (data-at,
+//         <rp-code>, an at: in align.md) hashes of those lines and of three lines on each side. When the same lines
+//         move, the page and check follow them and pin writes the new numbers. When they changed, are in more than one
+//         place or among other code, or the pin is damaged or for other numbers, nothing is guessed: the page says so
+//         and check fails. pin leaves those as they are and shows each: what is said of it, what is there now, and the
+//         --accept that pins it. --accept takes one name and the code of what was shown, and is refused when the lines
+//         are not those any more; give it again for each one that was read. It says nothing of code further off.
 // inbox   what the person clicked or typed on the page since the agent last read (a button with data-reply, or the
 //         box under the page): printed once and then shown on the page as read. --wait <seconds> waits for the
 //         next one; --keep leaves them unread. The page says "sent" when the server has it and "read" when this
@@ -58,11 +64,11 @@ import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { ROOT, rpDirOf, repoRoot, serverUp, realPath } from "./lib/env.mjs";
 import { slugOf, repoTop } from "./lib/explainer.mjs";
-import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinFree, readInbox, addReply, takeInbox, markRead, MAX_REPLY,
-  startWatch, endWatch, readWatch, markServing, endServing, servingPort, surfaceHtml, BOARD } from "./lib/align.mjs";
+import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinSession, readInbox, addReply, takeInbox, markRead, MAX_REPLY,
+  startWatch, endWatch, readWatch, markServing, endServing, servingPort, surfaceHtml, BOARD, sessionId } from "./lib/align.mjs";
 
 const args = process.argv.slice(2);
-const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait"]);
+const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept"]);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const has = (n) => args.includes(`--${n}`);
 const die = (m) => { console.error(`✗ align: ${m}`); process.exit(1); };
@@ -194,8 +200,9 @@ a video included).
 
   data-at="src/a.js:10-24 src/b.js:3"   on any element: the lines what it says stands on. Every statement about
       the code has one. After you have read those lines and found the statement true, run
-      \`reelplanner align pin ${rel(dir)}\`: it writes data-seen, the lines' hash. When the lines change, the page
-      marks the statement and \`align check\` fails until you read them again, correct it, and pin.
+      \`reelplanner align pin ${rel(dir)}\`: it writes data-seen, which finds those lines again when they
+      move. When they change, the page marks the statement and \`align check\` fails until you read them again,
+      correct it, and accept it as pin shows.
   data-step="1" (2, 3 …)   on the elements to walk through in order: the page gets Play and arrow keys, one step
       lit at a time. data-seconds="6" holds a step longer.
 
@@ -258,10 +265,16 @@ if (cmd === "open") {
 
 if (cmd === "pin") {
   const { dir, repo } = session();
-  if (!existsSync(join(dir, "page.html"))) die(`${target}: pin is for a free page (page.html)`);
-  const { pinned, bad } = pinFree(dir, repo);
-  console.log(`${bad ? "✗" : "✓"} ${rel(dir)}: ${pinned} pinned to its lines as they are now${bad ? `, ${bad} whose lines cannot be read (align check says which)` : ""}`);
-  process.exit(bad ? 1 : 0);
+  const accept = args.flatMap((a, i) => a === "--accept" ? [args[i + 1] || ""] : a.startsWith("--accept=") ? [a.slice(9)] : []).map((a) => { const m = /^(.+)=([0-9a-f]{6})$/.exec(a); return m ? { ref: m[1], code: m[2] } : die(`--accept ${a}: <path>:<from>-<to>=<code>, as \`align pin ${rel(dir)}\` shows it`); });
+  if (has("changed")) die("there is no --changed: `align pin <dir>` shows each place that changed and how to accept it");
+  const p = pinSession(dir, repo, { accept }), show = (r) => r.error ? `      (${r.error})` : r.lines.map((l, i) => `      ${String(r.from + i).padStart(5)}  ${l}`).slice(0, 40).join("\n") + (r.covered ? "\n      (part of this is masked here: read the file itself)" : "");
+  for (const m of p.moved) console.log(`· ${m}`);
+  for (const { r, owner } of p.accepted) console.log(`! accepted: ${r.ref}, for ${owner}, is now pinned to\n${show(r)}`);
+  for (const { r, owner } of p.held) console.log(`${r.pin.note ? "△" : "✗"} ${r.ref}, for ${owner}: ${r.pin.note || (r.pin.state === "changed" ? "changed since it was pinned" : r.pin.why)}${r.pin.at?.length ? ` (those lines are at ${r.pin.at.join(", ")})` : ""}. There now:\n${show(r)}\n${r.error || r.hides ? "      name other lines for it" : `      if what is said of it holds for exactly this: reelplanner align pin ${rel(dir)} --accept '${r.ref}=${r.code}'`}`);
+  for (const m of p.bad) console.log(`✗ ${m}`);
+  const left = p.held.filter((h) => !h.r.pin.note).length, wrong = left + p.bad.length;
+  console.log(p.refused ? `✗ ${rel(dir)}: nothing was written` : `${wrong ? "✗" : "✓"} ${rel(dir)}: ${p.pinned} pinned for the first time, ${p.moved.length} with new numbers, ${p.accepted.length} accepted${left ? `, ${left} left as they were: read each, and correct or accept it` : ""}`);
+  process.exit(wrong ? 1 : 0);
 }
 
 if (cmd === "check") {
@@ -303,9 +316,14 @@ if (cmd === "serve") {
   const template = readFileSync(join(ROOT, "templates", "align", "page.html"), "utf8");
   const canonDir = join(rpDirOf(repo), "canon"), hasCanon = () => resolve(here) !== resolve(canonDir) && existsSync(join(canonDir, "page.html"));
   const modelIn = (dir) => { try { return loadAlign(dir, repo); } catch (e) { return { topic: "align.md cannot be read", meta: {}, sections: [], sketches: [], files: [join(dir, "align.md"), join(dir, "page.html")], error: e.message }; } };
-  const clients = new Set();
+  const clients = new Set(), served = sessionId(here, { make: true });
+  // the folder can be deleted, and another made in its place, while this runs: it is then not this session any more
+  const mine = () => sessionId(here) === served;
   const server = createServer((req, res) => {
     let path = new URL(req.url, "http://x").pathname, dir = here, nav = null;
+    // which session is at this address, on every answer: a tab left from another one that had this port can tell
+    if (!mine()) return res.writeHead(410, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify({ error: "this session's folder is gone, or another was made in its place" }));
+    res.setHeader("x-align-session", served);
     const json = (status, body) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
     if (req.method === "POST" && path === "/reply") {
       // a click or typed direction on the session's page. Only this page may send one: a request another site's page
@@ -318,6 +336,9 @@ if (cmd === "serve") {
       req.on("end", () => {
         if (over) return;
         let body = null; try { body = JSON.parse(raw); } catch { return json(400, { error: "not JSON" }); }
+        // every reply says which session it is for. A tab from before that was so sends none, and it cannot be told whose it is
+        if (typeof body?.session !== "string" || !body.session) return json(409, { error: "this tab does not say which session it is for: copy what you typed, load the page again, and send it from there" });
+        if (body.session !== served || !mine()) return json(409, { error: "another session is at this address now" });
         const r = addReply(here, body);
         if (r.error) return json(r.status, { error: r.error });
         json(200, { ok: true, n: r.reply.n });
@@ -332,7 +353,7 @@ if (cmd === "serve") {
       if (path.startsWith("/canon/")) { dir = canonDir; path = path.slice(6); nav = { href: "../", text: "← The session" }; }
       else nav = { href: "canon/", text: "The canon →" };
     }
-    const model = () => ({ ...modelIn(dir), nav, name: basename(dir) });
+    const model = () => ({ ...modelIn(dir), nav, name: basename(dir), served });
     const send = (type, body) => res.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(req.method === "HEAD" ? undefined : body);
     if (path === "/") send("text/html; charset=utf-8", pageHtml(template, model()));
     else if (path === "/main") send("text/html; charset=utf-8", mainHtml(model()));
@@ -349,6 +370,9 @@ if (cmd === "serve") {
         else { res.writeHead(206, { "content-type": x.type, "accept-ranges": "bytes", "content-range": `bytes ${from}-${to}/${x.size}`, "content-length": to - from + 1 }); if (req.method === "HEAD") res.end(); else createReadStream(x.path, { start: from, end: to }).pipe(res); }
       } else res.writeHead(200, { "content-type": x.type, "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "sandbox allow-scripts", ...(x.type.startsWith("video/") ? { "accept-ranges": "bytes" } : {}) }).end(req.method === "HEAD" ? undefined : readFileSync(x.path));
     } else if (path === "/events") {
+      // a tab from before pages named their session loads itself again when this opens, and would turn into this session
+      // under someone typing in it: it is refused, and does not ask again, so it stays as it is until it is loaded by hand
+      if (!new URL(req.url, "http://x").searchParams.get("session")) return json(409, { error: "load the page again" });
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
       res.write("retry: 2000\n\n"); clients.add(res); req.on("close", () => clients.delete(res));
     } else res.writeHead(404, { "content-type": "text/plain" }).end("not found");
@@ -358,6 +382,7 @@ if (cmd === "serve") {
   const inboxStamp = () => { const b = readInbox(here); return `${b.replies.length}:${b.read}:${readWatch(here).live}`; };
   let seen = stamp(), boxSeen = inboxStamp(), changedAt = Date.now();
   const tick = setInterval(() => {
+    if (!mine()) { console.error("· align: this session's folder is gone, or another was made in its place; the page's server stops"); process.exit(0); }
     const now = stamp();
     const box = inboxStamp();
     if (box !== boxSeen) { boxSeen = box; changedAt = Date.now(); for (const c of clients) c.write("event: inbox\ndata: 1\n\n"); }
@@ -371,17 +396,18 @@ if (cmd === "serve") {
   server.on("error", (e) => die(`port ${port}: ${e.message}`));
   server.listen(port, "127.0.0.1", () => { markServing(here, port); console.log(`✓ http://127.0.0.1:${port}/   the page for ${rel(here)} (Ctrl-C stops it)`); });
 } else if (!["new", "start", "open", "check", "prompt", "canon", "pin", "inbox"].includes(cmd)) {
-  die(`usage: reelplanner align start ["<topic>"] | open [<dir>] | new "<topic>" [--html] | canon | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done] | pin <dir> | inbox <dir> [--wait <s>]   (--help says more)`);
+  die(`usage: reelplanner align start ["<topic>"] | open [<dir>] | new "<topic>" [--html] | canon | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done] | pin <dir> [--accept <place>=<code>] | inbox <dir> [--wait <s>]   (--help says more)`);
 }
 
 /**
  * The address of this session's page, served: the server already running for it, or one started now and left
- * running (as `serve --detach`). A record of a server that has gone, or that serves another folder, is not used.
+ * running (as `serve --detach`). A record of a server that has gone, that serves another folder, or that is from
+ * before a page said which session it is of, is not used (such a server is left running; it is not ours to stop).
  */
 async function served(dir) {
   const known = servingPort(dir);
   if (known) {
-    try { const m = await (await fetch(`http://127.0.0.1:${known}/model.json`, { signal: AbortSignal.timeout(2000) })).json(); if (m.dir === realPath(dir)) return `http://127.0.0.1:${known}/`; } catch { /* not answering: start one */ }
+    try { const r = await fetch(`http://127.0.0.1:${known}/model.json`, { signal: AbortSignal.timeout(2000) }); if (r.headers.get("x-align-session") && r.headers.get("x-align-session") === sessionId(dir) && (await r.json()).dir === realPath(dir)) return `http://127.0.0.1:${known}/`; } catch { /* not answering: start one */ }
   }
   const want = flag("port") ? Number(flag("port")) : null;
   if (flag("port") && !(want > 0 && want < 65536)) die(`--port ${flag("port")}: a port number`);

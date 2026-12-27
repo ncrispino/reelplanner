@@ -68,11 +68,11 @@ reelplanner align open                     # later: the newest session's page ag
 ```
 
 `start` prints the page's address and one line that gives the session to the coding agent, which the page shows
-too: `Align: take .reelplanner/align/<date>-surface`. Say or type that line in the agent's message box. The
-agent reads the page's file, starts watching the page, says so in chat, and takes the line off the page.
+above the board too: `Align: take .reelplanner/align/<date>-surface`. Say or type that line in the agent's message
+box. The agent reads the page's file, starts watching the page, says so in chat, and takes the line off the page.
 `--no-browser` leaves the browser alone. `open` uses the server already running for that session, or starts one;
-what was on the page and everything sent from it are in the session's folder, so they are there after a reload,
-a restart of the server or of the computer.
+what was on the page and everything sent from it are in the session's folder, so they are there after a reload, a
+restart of the server or of the computer.
 
 The surface is one free page (`page.html`) holding a **board**: an empty drawing, 1200 by 600, with a faint grid
 numbered every 100 along the top and the left. Three things happen on it:
@@ -166,7 +166,10 @@ your machine only, and stops by itself three hours after the last change.
   excerpt cannot differ from its source, and the file can be committed: it says where the code is, not what it is.
 - `status` is `open`, `matched` (you had it right), `got-it`, `plan-changes` or `code-wrong`.
 - `reelplanner align check <dir>` fails a claim about the code with no `at:`, an `at:` the repo does not hold, and a
-  settled difference that does not say how. `--done` also fails while anything is open or there is no `## Summary`.
+  settled difference that does not say how. `--done` also fails while anything is open, there is no `## Summary`, or
+  an `at:` is not pinned.
+- `reelplanner align pin <dir>` adds `{pin …}` to each `at:`: hashes, no code, that find those lines again after the
+  file is edited ([below](#when-the-code-moves-or-changes)).
 
 ### Drawings, and anything else that shows it better
 
@@ -206,13 +209,51 @@ and write what they settle back into it, and a session's page and the canon link
 - Each statement names the lines it stands on: `<p data-at="src/upload.js:3-5">A failed part waits 30 seconds and
   is tried again.</p>`.
 - `reelplanner align pin <dir>` records those lines as they are, once the agent has read them and found the
-  statement true. When the lines change, the page marks the statement "changed since checked" and `align check`
-  fails until it is read again and pinned. So the canon cannot quietly fall behind the code; whether a statement
-  was right when it was pinned still rests on the agent having read the lines.
+  statement true. When they move the statement follows them; when they change the page marks it "changed since
+  checked" and `align check` fails until it is read again and accepted. Whether a statement was right
+  when it was pinned still rests on the agent having read the lines.
 - `data-step="1"`, `2`, … make it something to watch: Play and the arrow keys light one step at a time. A video
   saved in the folder plays on the page.
 - `.reelplanner/spec.md`, where a repo has one, says what the system is meant to be and the rules in force; the
   canon says what the code does. Whether the two should become one is open.
+
+### When the code moves or changes
+
+A record names code by file and line, and the next edit above those lines makes the numbers other code. So `align
+pin` keeps, beside each name (a statement's `data-at`, an `<rp-code>`, an `at:` in `align.md`), hashes of the lines
+and of the nearest three lines with words in them on each side. `check`, `check --done` and the page then say one of:
+
+| What happened | The page | `check`, with `--done` or not | `align pin` |
+|---|---|---|---|
+| The same lines, in the same place | shows them | passes | nothing to do |
+| The same lines, moved in their file | shows them where they are now | passes, with a △ naming the new lines | writes the new numbers |
+| Either, and the code on one side changed | shows them | passes, with a △ | shows it; `--accept` ends the △ |
+| Edited, split by a new line, or taken out | says they changed | fails | shows it, leaves it |
+| In more than one place, or among other code | says it is not known | fails | shows it, leaves it |
+| Its numbers edited by hand, or its pin damaged | says it is not known | fails | shows it, leaves it |
+| Never pinned | shows the lines at those numbers | `--done` fails | pins it |
+
+**Accepting a change.** `align pin` shows each place it left: what is said of it, the lines at its numbers now, and a
+command such as `align pin <dir> --accept 'src/upload.js:9-10=3fa9c1'`. The six characters stand for the lines that were
+shown, so it is refused when they have been edited since. There is no way to accept everything at once: give one
+`--accept` for each place that was read again. What was accepted is printed, and is in the record's diff.
+
+What this does not do:
+
+- **It is about the named lines, not the function they are in.** The three lines on each side are there to tell which
+  lines are meant. A change further off (an `if` around them, a caller, a constant) is not seen, and nothing here says
+  that what is said of the lines is still true.
+- Lines that hold a password or a key cannot be pinned, since no hash of one is kept: name lines without it. In a
+  source file an unquoted value (`token = readCookie(req)`) is code, and is pinned, though the page masks it.
+- A copy can be taken for the original in one case: the original and the code around it were all rewritten or taken
+  out, and a copy with the same three lines beside it is the only one left.
+- A pin taken out of the record by hand leaves a name that was never pinned.
+- Any edit to the lines is a change, a new indent included. A whole file named has no place to lose: any edit is one.
+- Code moved to another file is not looked for, and a renamed file is a missing one.
+- It errs towards asking: lines near the start or end of a short file, or whose neighbours changed too, have to be
+  read again more often.
+- Until something is pinned there is nothing to tell a move by: pin soon after writing.
+- A line number typed in the page's own words is not changed by `pin`.
 
 ### Answering on the page
 
@@ -240,6 +281,18 @@ nothing. So the bar repeats the last question's buttons, and holds, from the top
 - **What became of the last reply**: "Sending…", "sent, not read yet", "read by the agent's inbox command", after
   a minute unread "not read after 1 min: say it in the agent's chat, and that it repeats this reply", or "Not
   sent" with the reason (the server is gone, or the text is over 2,000 characters).
+
+A port is used again: when a session's server has stopped, the next session served can get its address. Every reply
+says which session it is for, and the server refuses one that says nothing or names another. A tab left open at an
+address that now holds another session keeps showing its own, says "Another session is at this address now" with the
+command that shows its own again, and sends nothing. When its own session is served there again the tab takes up where
+it was. Loading the tab again by hand shows whichever session is at the address.
+
+Which session a folder is comes from `session.id`, written in it when it is first served, and from where the folder
+is. So a server started again is the same session; a folder deleted and made again, a copy, and another clone are
+others; and after a folder is renamed its open tab has to be loaded again. A tab from before replies named their
+session is refused, and stays as it is until it is loaded again: copy what is typed in it first. A tab that old, at a server that old, is as it
+was: stop servers and close tabs from before this.
 
 #### Whether the agent notices a reply
 

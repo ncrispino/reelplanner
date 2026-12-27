@@ -15,6 +15,7 @@ body{font:18px/1.5 var(--sans)}
 main{max-width:980px;margin:0 auto;padding:32px 28px calc(var(--dock-h,0px) + 30vh)}
 header h1{font-size:34px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
 .meta{margin:0;color:var(--ink-3);font-size:15px}
+.hand{margin:8px 0 0;font-size:16px;color:var(--ink-2)}.hand code{overflow-wrap:anywhere}
 .tally{margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap;min-height:30px}
 .c,.chip{font-size:14px;line-height:1;padding:7px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
 .c.open,.c.waiting{border-color:var(--accent);color:var(--accent-text)}
@@ -118,6 +119,7 @@ svg.dg.board{border:1px solid var(--line);border-radius:12px;background:var(--pa
 svg.dg .grid{pointer-events:none;user-select:none;-webkit-user-select:none}
 svg.dg .grid line{stroke:var(--line);stroke-width:1}
 svg.dg .grid text{font:12px var(--mono);fill:var(--ink-3);text-anchor:start}
+.ex .drift{margin:0;padding:8px 16px;background:#9C4524;color:#fff;font:600 15px/1.4 var(--sans)}
 .ex.bad{border-color:var(--accent)}.ex.bad p{margin:0;padding:12px 14px;font-size:16px}
 .draw{margin:0 0 18px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper)}
 .draw img,.draw iframe{display:block;width:100%;border:0}
@@ -228,15 +230,22 @@ section.fresh{animation:fresh 2.6s ease-out}
   if (location.protocol === "file:" || !window.EventSource) return;
   // a free page may hold scripts and drawings of its own, so it is loaded again whole, at the place it was read;
   // an element marked data-new is brought into view instead
-  var free = main.hasAttribute("data-free"), first = true, sid = document.body.dataset.session || location.pathname;
-  function kept(k) { return "align-" + k + ":" + sid; }
+  var free = main.hasAttribute("data-free"), first = true, sid = document.body.dataset.session || location.pathname, served = document.body.dataset.served;
+  // the port can be given to another session once this one's server has stopped. Every answer says which session it
+  // is from; a tab whose address now holds another keeps what it shows, follows nothing and sends nothing.
+  var other = false;
+  // (an earlier failure still said in the bar gives way to how to get this session back)
+  function elsewhere(v) { if (v !== other) unhold(); other = v; }
+  function ours(r) { return !!served && r.headers.get("x-align-session") === served; }
+  function kept(k) { return "align-" + k + ":" + served + ":" + sid; }
   if (free) {
     var fresh = main.querySelector("[data-new]"), y = sessionStorage.getItem(kept("y"));
     if (fresh) { fresh.scrollIntoView({ block: "start" }); fresh.classList.add("fresh"); } else if (y) scrollTo(0, Number(y));
   }
   function hashes() { var m = {}; main.querySelectorAll("section").forEach(function (s) { m[s.id] = s.dataset.hash; }); return m; }
   function update() {
-    fetch("main", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
+    fetch("main", { cache: "no-store" }).then(function (r) { return ours(r) ? r.text() : null; }).then(function (html) {
+      if (html === null) { elsewhere(true); render(); return; }
       var before = hashes();
       main.innerHTML = html;
       boards(); render();
@@ -280,23 +289,31 @@ section.fresh{animation:fresh 2.6s ease-out}
   function keyOf(pivot, value) { return pivot + "\n" + value; }
   function pivotOf(btn) { var p = btn.closest("[data-pivot]"); return p ? p.dataset.pivot : (btn.dataset.pivot || ""); }
   function post(kind, aboutText, value, done) {
-    fetch(replyUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: kind, about: aboutText, value: value }) })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    // asked first, each time: a server from before replies named their session takes one meant for another
+    inbox().then(function (same) {
+      if (same === null) throw new Error("the page's server is not answering");
+      if (!same) throw new Error("another session is at this address now");
+      return fetch(replyUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: kind, about: aboutText, value: value, session: served }) });
+    })
+      .then(function (r) { if (r.status === 409) elsewhere(true); return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (r) { if (!r.ok) throw new Error(r.j.error || "the server refused it"); done(null, r.j.n); })
       .catch(function (e) { done(e.message === "Failed to fetch" || /NetworkError|Load failed/.test(e.message) ? "the page's server is not answering" : e.message); });
   }
+  // resolves to whether this tab's own session answered; null when nothing did
   function inbox() {
-    return fetch(inboxUrl, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (b) {
+    return fetch(inboxUrl, { cache: "no-store" }).then(function (r) { elsewhere(!ours(r)); return other ? null : r.json(); }).then(function (b) {
+      if (!b) { render(); return false; }
       box = { replies: b.replies || [], read: b.read || 0, watch: b.watch || { live: false, until: 0 }, skew: b.now ? b.now - Date.now() : 0, known: true };
-      sayText.maxLength = b.max; render();
-    }).catch(function () {});
+      sayText.maxLength = b.max; render(); return true;
+    }).catch(function () { return null; });
   }
   // what the bar and the buttons show, from what the server last said; called again as time passes, since a reader's
   // time runs out and an unread reply grows old without any event
   function render() {
-    var live = !down && box.watch.live && (!box.watch.until || box.watch.until > now());
-    watchLine.className = down ? "gone" : live ? "live" : "off";
+    var live = !down && !other && box.watch.live && (!box.watch.until || box.watch.until > now());
+    watchLine.className = down || other ? "gone" : live ? "live" : "off";
     watchLine.textContent = down ? "This page's server has stopped: nothing can be sent from here. Tell the agent in its chat."
+      : other ? "Another session is at this address now: nothing can be sent from this tab."
       : !box.known ? ""
       : live ? "Inbox watched" + (box.watch.until ? " until about " + clock(box.watch.until - box.skew) : "") + ": a reply here is delivered at once. The agent shows it saw one in its chat or on this page."
       : "Inbox not watched: tell the agent in its chat. A reply sent here waits unread.";
@@ -327,6 +344,7 @@ section.fresh{animation:fresh 2.6s ease-out}
     var lastReply = box.replies[box.replies.length - 1], unread = box.replies.length - box.read, busy = Object.keys(sending).length;
     if (!sayState.dataset.hold) {
       if (busy) tell("Sending\u2026");
+      else if (other && !down) tell("To show this one again: reelplanner align open .reelplanner/" + (isCanon ? "" : "align/") + sid, true);
       else if (!lastReply) tell(box.known ? "Nothing sent yet." : "");
       else {
         var what = "#" + lastReply.n + " " + (lastReply.kind === "choice" ? "chosen" : "typed") + ": \u201c" + short(lastReply.value, 60) + "\u201d \u00b7 ";
@@ -389,10 +407,17 @@ section.fresh{animation:fresh 2.6s ease-out}
   dock.hidden = false; boards(); render(); inbox();
   setInterval(render, 5000); setInterval(inbox, 15000);
   if (window.ResizeObserver) new ResizeObserver(function () { document.documentElement.style.setProperty("--dock-h", dock.offsetHeight + "px"); }).observe(dock);
-  var es = new EventSource("events");
+  function again() { keep(); sessionStorage.setItem(kept("y"), scrollY); location.reload(); }
+  var es = new EventSource("events?session=" + served);
   es.addEventListener("inbox", inbox);
-  es.addEventListener("change", function () { if (!free) return update(); keep(); sessionStorage.setItem(kept("y"), scrollY); location.reload(); });
-  es.onopen = function () { down = false; render(); inbox(); if (!free) update(); else if (!first) { keep(); location.reload(); } first = false; };
+  es.addEventListener("change", function () { if (!free) return update(); inbox().then(function (same) { if (same) again(); }); });
+  es.onopen = function () {
+    inbox().then(function (same) {
+      down = false; render(); if (!same) return;
+      if (!free) update(); else if (!first) again();
+      first = false;
+    });
+  };
   es.onerror = function () { down = true; render(); };
 })();
 </script>
