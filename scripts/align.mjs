@@ -11,6 +11,7 @@
 //        reelplanner align serve <dir> [--port <n>] [--detach]
 //        reelplanner align prompt <dir> [--partner acts|talks] [--page <url>]
 //        reelplanner align check <dir> [--done]
+//        reelplanner align change [<dir>] [--base <ref> | --pr <number | URL>] [--repo <dir>]
 //        reelplanner align canon [--repo <dir>]
 //        reelplanner align pin <dir> [--accept <path:from-to>=<code>]…
 //        reelplanner align inbox <dir> [--wait <seconds>] [--keep]
@@ -28,6 +29,10 @@
 //   prompt  what to say or paste to the voice partner to start: the rules of the session. --partner acts: it can use
 //           the computer, so it types to the agent itself; talks: it only sees and speaks, so it tells the person what
 //           to type. With neither, the prompt covers both.
+//   change  put a change on a session's page: this checkout's work since it left the default branch, or --base, with what
+//           is not committed; or a pull request, with --pr, fetched and not checked out. With no <dir>, on a new page.
+//           Again, it brings the change up to date. It prints the files, riskiest first, and the choices a pull request
+//           tells of itself, and makes decisions.md, where the agent writes what it decided (docs/align.md).
 //   check   ✗ a claim about the code with no lines, an at: the repo does not hold, a gap with no status, a settled
 //           gap that does not say how. --done also fails while a gap is open, a question waits, or there is no Summary,
 //           and while lines the record names are not pinned.
@@ -61,14 +66,18 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync, readdirSy
 import { join, resolve, relative, basename } from "node:path";
 import { createServer } from "node:http";
 import { spawn, execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { ROOT, rpDirOf, repoRoot, serverUp, realPath } from "./lib/env.mjs";
 import { slugOf, repoTop } from "./lib/explainer.mjs";
 import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinSession, readInbox, addReply, takeInbox, markRead, MAX_REPLY,
   startWatch, endWatch, readWatch, markServing, endServing, servingPort, surfaceHtml, BOARD, sessionId } from "./lib/align.mjs";
+import { DECISIONS, decisionsFile, filesIn, isHere, localChange, pullChange, putChange, readChanges, toldBy } from "./lib/align-change.mjs";
+import { TIERS } from "./lib/align-review.mjs";
+import { changeRoutes, cspOf, sentReview } from "./lib/align-routes.mjs";
 
 const args = process.argv.slice(2);
-const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept"]);
+const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept", "--base", "--pr"]);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const has = (n) => args.includes(`--${n}`);
 const die = (m) => { console.error(`✗ align: ${m}`); process.exit(1); };
@@ -187,6 +196,39 @@ Never paste code here: an at: line shows it, read from the repo. Check with: ree
   process.exit(0);
 }
 
+if (cmd === "change") {
+  // a change on a page: the work in this checkout, or a pull request
+  const repo = target ? session().repo : repoTop(resolve(flag("repo") || process.cwd())) || die("not inside a git repo");
+  let dir = target ? resolve(target) : null, change;
+  if (flag("pr") && flag("base")) die("--pr or --base: a pull request is measured from its own base");
+  if ((has("pr") && !flag("pr")) || (has("base") && !flag("base"))) die("--pr <number | URL>, --base <ref>");
+  try { change = flag("pr") ? await pullChange(repo, flag("pr")) : localChange(repo, flag("base") || (dir && readChanges(dir).find((c) => c.id === "here")?.base) || null); } catch (e) { die(e.message); }
+  if (!dir) {
+    const date = new Date().toISOString().slice(0, 10), base = join(rpDirOf(repo), "align"), slug = change.number ? `pr-${change.number}` : slugOf(change.branch || "change") || "change";
+    let name = `${date}-${slug}`; for (let i = 2; existsSync(join(base, name)); i++) name = `${date}-${slug}-${i}`;
+    dir = join(base, name); mkdirSync(dir, { recursive: true });
+    const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+    writeFileSync(join(dir, "page.html"), freeHead(dir) + `<header><p class="eye">${change.number ? `Pull request ${change.number} · by ${esc(change.author)}` : "A change"}</p><h1>${esc(change.title || change.branch || "What changed here")}</h1></header>
+<rp-decisions></rp-decisions>
+`);
+  }
+  // what was built here and then opened as a pull request is one change, not two
+  putChange(dir, change, { replaces: change.number && isHere(repo, change) ? "here" : null });
+  if (!existsSync(decisionsFile(dir))) writeFileSync(decisionsFile(dir), DECISIONS);
+  const files = filesIn(repo, change), told = toldBy(repo, change), n = (k) => files.reduce((t, f) => t + f[k], 0);
+  console.log(`✓ ${rel(dir)}: ${change.number ? `pull request ${change.number}, ${JSON.stringify(change.title)}, at ${change.head.slice(0, 12)}` : `the work here since ${change.base.slice(0, 12)}`} · ${files.length} files, +${n("add")} -${n("del")}`);
+  for (const t of [1, 2, 3]) {
+    const fs = files.filter((f) => f.tier === t);
+    if (fs.length) console.log(`\n${TIERS[t]}\n${fs.map((f) => `  +${f.add} -${f.del}\t${f.path}${f.why.length ? `   (${f.why.map((w) => `${w.half}: ${w.says}`).join("; ")})` : ""}`).join("\n")}`);
+  }
+  if (told.length) console.log(`\nChoices it tells of itself (there are always more):\n${told.map((t) => `  - ${t}`).join("\n")}`);
+  console.log(`
+  its code on the page: ${change.number ? `<rp-code at="@pr/${change.number}:path:3-9">, and @pr/${change.number}/base:path:3-9 for how it was` : `<rp-code at="path:3-9">, and @${change.base.slice(0, 12)}:path:3-9 for how it was`}
+  next: write ${rel(decisionsFile(dir))}, draw the change in page.html, then reelplanner align check ${rel(dir)}
+        reelplanner align open ${rel(dir)}     the page`);
+  process.exit(0);
+}
+
 if (cmd === "canon") {
   // the one page of what is true of this repo's code, kept across sessions: a free page whose claims are pinned
   const repo = repoTop(resolve(flag("repo") || process.cwd())) || die("not inside a git repo");
@@ -238,7 +280,7 @@ if (cmd === "inbox") {
   while (!fresh.length && Date.now() < until && !orphaned()) { await new Promise((r) => setTimeout(r, 500)); fresh = takeInbox(dir, { keep: true }); }
   if (wait && orphaned()) { again = false; process.exit(0); }
   const total = readInbox(dir).replies.length;
-  const out = fresh.map((r) => `#${r.n} ${r.kind === "choice" ? "chose" : "typed"}${r.about ? ` · about "${r.about}"` : ""} · ${JSON.stringify(r.value)}   (${r.at})\n`).join("")
+  const out = fresh.map((r) => `#${r.n} ${r.kind === "choice" ? "chose" : "typed"}${r.about ? ` · about "${r.about}"` : ""} · ${JSON.stringify(r.value)}   (${r.at})\n${r.decision ? `   ${r.decision.answer ? "their answer to" : "a question about"} decision ${r.decision.id} in decisions.md${r.decision.answer === "adjust" ? ": make the change, then correct its row, and they are asked again" : ""}\n` : ""}${r.mark?.at ? `   its code: ${r.mark.at}\n` : ""}${r.mark?.picture ? `   the drawing with the mark on it: ${join(dir, "marks", r.mark.picture)}\n` : ""}${sentReview(dir, r)}`).join("")
     + (fresh.length ? `✓ ${rel(dir)}: ${fresh.length} new from the page${has("keep") ? " (left unread)" : ", now shown there as read"} · ${total} in all` : `· ${rel(dir)}: nothing new from the page${wait ? ` in ${wait} s` : ""} · ${total} in all`) + "\n";
   process.stdout.on("error", () => { again = false; process.exit(1); });   // nobody at the other end: nothing is marked read
   await new Promise((done) => process.stdout.write(out, (err) => { if (!err && fresh.length && !has("keep")) markRead(dir, fresh[fresh.length - 1].n); done(); }));
@@ -316,6 +358,7 @@ if (cmd === "serve") {
   const template = readFileSync(join(ROOT, "templates", "align", "page.html"), "utf8");
   const canonDir = join(rpDirOf(repo), "canon"), hasCanon = () => resolve(here) !== resolve(canonDir) && existsSync(join(canonDir, "page.html"));
   const modelIn = (dir) => { try { return loadAlign(dir, repo); } catch (e) { return { topic: "align.md cannot be read", meta: {}, sections: [], sketches: [], files: [join(dir, "align.md"), join(dir, "page.html")], error: e.message }; } };
+  const routes = changeRoutes(here, repo);
   const clients = new Set(), served = sessionId(here, { make: true });
   // the folder can be deleted, and another made in its place, while this runs: it is then not this session any more
   const mine = () => sessionId(here) === served;
@@ -325,20 +368,24 @@ if (cmd === "serve") {
     if (!mine()) return res.writeHead(410, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify({ error: "this session's folder is gone, or another was made in its place" }));
     res.setHeader("x-align-session", served);
     const json = (status, body) => res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(body));
-    if (req.method === "POST" && path === "/reply") {
-      // a click or typed direction on the session's page. Only this page may send one: a request another site's page
-      // makes carries that site's Origin, and is refused.
-      const origin = req.headers.origin, host = req.headers.host || "";
-      if (!/^(127\.0\.0\.1|localhost):\d+$/.test(host) || (origin && origin !== `http://${host}`)) return json(403, { error: "only this page can send a reply" });
+    // Only this page may send, or read the code and the review of a pull request: a request another site's page makes
+    // carries that site's Origin, or its own name for this address, and is refused.
+    const origin = req.headers.origin, host = req.headers.host || "", ownPage = /^(127\.0\.0\.1|localhost):\d+$/.test(host) && (!origin || origin === `http://${host}`);
+    const answer = (r) => { if (!r) return json(404, { error: "no such page" }); if (r.json) return json(r.status || 200, r.json); const nonce = randomBytes(12).toString("base64"); res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", ...(r.csp ? { "content-security-policy": cspOf(nonce) } : {}) }).end(r.csp ? r.html.replaceAll("<script>", `<script nonce="${nonce}">`) : r.html); };
+    if (req.method === "POST" && /^\/(?:reply|picture|keep|review\/.*)$/.test(path)) {
+      if (!ownPage) return json(403, { error: "only this page can send a reply" });
       if (!/^application\/json\b/.test(req.headers["content-type"] || "")) return json(415, { error: "a reply is sent as JSON" });
-      let raw = "", over = false;
-      req.on("data", (c) => { raw += c; if (raw.length > 16000) { over = true; req.destroy(); } });
-      req.on("end", () => {
+      // a reply is short; a picture of a drawing and a review are not
+      const most = path === "/reply" ? 16000 : 4e6; let raw = "", over = false;
+      req.setEncoding("utf8");
+      req.on("data", (c) => { raw += c; if (raw.length > most) { over = true; req.destroy(); } });
+      req.on("end", async () => {
         if (over) return;
         let body = null; try { body = JSON.parse(raw); } catch { return json(400, { error: "not JSON" }); }
         // every reply says which session it is for. A tab from before that was so sends none, and it cannot be told whose it is
         if (typeof body?.session !== "string" || !body.session) return json(409, { error: "this tab does not say which session it is for: copy what you typed, load the page again, and send it from there" });
         if (body.session !== served || !mine()) return json(409, { error: "another session is at this address now" });
+        if (path !== "/reply") { try { return answer(await routes.post(path, body)); } catch (e) { return json(500, { error: e.message }); } }
         const r = addReply(here, body);
         if (r.error) return json(r.status, { error: r.error });
         json(200, { ok: true, n: r.reply.n });
@@ -347,15 +394,24 @@ if (cmd === "serve") {
     }
     if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405).end(); return; }
     if (path === "/inbox") return json(200, { ...readInbox(here), max: MAX_REPLY, watch: readWatch(here), now: Date.now() });
+    if (path === "/code" || path === "/kept" || path.startsWith("/review/")) {
+      if (!ownPage) return json(403, { error: "only this page may ask" });
+      try { return answer(routes.get(path, new URL(req.url, "http://x").searchParams)); } catch (e) { return json(500, { error: e.message }); }
+    }
     // the canon, where the repo has one, is served beside the session's page, each linking to the other
     if (hasCanon()) {
       if (path === "/canon") { res.writeHead(302, { location: "/canon/" }).end(); return; }
       if (path.startsWith("/canon/")) { dir = canonDir; path = path.slice(6); nav = { href: "../", text: "← The session" }; }
       else nav = { href: "canon/", text: "The canon →" };
     }
-    const model = () => ({ ...modelIn(dir), nav, name: basename(dir), served });
+    const model = () => ({ ...modelIn(dir), nav, name: basename(dir), served, canon: dir === canonDir, saved: ["page.html", "align.md"].map((f) => { try { return Math.round(statSync(join(dir, f)).mtimeMs); } catch { return 0; } }).find(Boolean) || 0 });
     const send = (type, body) => res.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(req.method === "HEAD" ? undefined : body);
-    if (path === "/") send("text/html; charset=utf-8", pageHtml(template, model()));
+    if (path === "/") {
+      const m = model(), pr = m.change?.changes.some((c) => c.number); if (!pr) return send("text/html; charset=utf-8", pageHtml(template, m));
+      // (the nonce goes in reelplanner's own scripts, before the agent's page is put in)
+      const nonce = randomBytes(12).toString("base64"); res.setHeader("content-security-policy", cspOf(nonce));
+      send("text/html; charset=utf-8", pageHtml(template.replaceAll("<script>", `<script nonce="${nonce}">`), m));
+    }
     else if (path === "/main") send("text/html; charset=utf-8", mainHtml(model()));
     else if (path === "/model.json") { const m = model(); send("application/json", JSON.stringify({ topic: m.topic, meta: m.meta, tally: tally(m), problems: checkAlign(m), sections: m.sections, free: m.free !== undefined, dir: realPath(here) })); }
     else if (path.startsWith("/files/")) {
@@ -378,7 +434,7 @@ if (cmd === "serve") {
     } else res.writeHead(404, { "content-type": "text/plain" }).end("not found");
   });
   // what the page is made from: align.md and each file an at: names. Looked at twice a second; a change tells the page.
-  const stamp = () => { const m = modelIn(here); return [...m.files, join(here, "page.html"), ...(hasCanon() ? modelIn(canonDir).files : [join(canonDir, "page.html")])].map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}`; };
+  const stamp = () => { const m = modelIn(here); return [...m.files, join(here, "page.html"), ...(hasCanon() ? modelIn(canonDir).files : [join(canonDir, "page.html")])].map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}|${m.change?.at || ""}`; };
   const inboxStamp = () => { const b = readInbox(here); return `${b.replies.length}:${b.read}:${readWatch(here).live}`; };
   let seen = stamp(), boxSeen = inboxStamp(), changedAt = Date.now();
   const tick = setInterval(() => {
@@ -395,8 +451,8 @@ if (cmd === "serve") {
   const port = want || await freePort(DEFAULT_PORT);
   server.on("error", (e) => die(`port ${port}: ${e.message}`));
   server.listen(port, "127.0.0.1", () => { markServing(here, port); console.log(`✓ http://127.0.0.1:${port}/   the page for ${rel(here)} (Ctrl-C stops it)`); });
-} else if (!["new", "start", "open", "check", "prompt", "canon", "pin", "inbox"].includes(cmd)) {
-  die(`usage: reelplanner align start ["<topic>"] | open [<dir>] | new "<topic>" [--html] | canon | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done] | pin <dir> [--accept <place>=<code>] | inbox <dir> [--wait <s>]   (--help says more)`);
+} else if (!["new", "start", "open", "change", "check", "prompt", "canon", "pin", "inbox"].includes(cmd)) {
+  die(`usage: reelplanner align start ["<topic>"] | open [<dir>] | new "<topic>" [--html] | change [<dir>] [--pr <n>] | canon | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done] | pin <dir> [--accept <place>=<code>] | inbox <dir> [--wait <s>]   (--help says more)`);
 }
 
 /**

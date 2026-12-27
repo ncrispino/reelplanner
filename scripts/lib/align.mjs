@@ -39,6 +39,8 @@ import { join, resolve, sep, normalize, isAbsolute, extname } from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { masked, pinOf, renumbered, hides, codeOf, matchPins, locate } from "./align-pins.mjs";
 import { realPath } from "./env.mjs";
+import { answered, changesFile, coverage, decisionsFile, filesIn, markOf, readChanges, readDecisions, sourceOf, textAt } from "./align-change.mjs";
+import { cleanMark } from "./align-review.mjs";
 
 export const STATUSES = { open: "Open", matched: "Matched", "got-it": "Got it", "plan-changes": "The plan changes", "code-wrong": "The code is wrong" };
 /** The statuses that say the person and the code differed, and how that ended: each needs a `settled:`. */
@@ -95,13 +97,10 @@ export function readRef(repo, ref, pin) {
   if (!m || !m[1]) return { ref, error: "an at: is <path>, <path>:<line> or <path>:<from>-<to>" };
   const [, path, a, b] = m, whole = a === undefined;
   let from = Number(a || 1), to = Number(b || a || 1);
-  const base = resolve(repo), file = join(base, normalize(path));
-  if (isAbsolute(path) || !file.startsWith(base + sep)) return { ref, error: "a path inside the repo, written from its top folder" };
-  if (!existsSync(file) || !statSync(file).isFile()) return { ref, error: `no file ${path} in the repo` };
+  const text = textOf(repo, path); if (text.error) return { ref, ...text };
   const written = from;
   if (from < 1 || to < from) return { ref, error: "lines count from 1, and the range runs forward" };
   if (!whole && to - from + 1 > MAX_LINES) return { ref, error: `${to - from + 1} lines: at most ${MAX_LINES} in one at: (show the lines that matter, or use two)` };
-  const text = readFileSync(file, "utf8");
   if (text.includes("\u0000")) return { ref, error: `${path} is not a text file` };
   const all = text.split("\n"); if (all.at(-1) === "") all.pop();
   const was = locate(path, text, { from, to, whole }, pin);
@@ -110,6 +109,13 @@ export function readRef(repo, ref, pin) {
   if (to > all.length) return { ref, pin: was, path, error: `${path} has ${all.length} lines` };
   const raw = all.slice(from - 1, to), shown = masked(raw.join("\n"));
   return { ref, path, from, to, whole, pin: was, moved: from - written, lines: shown.split("\n"), covered: shown !== raw.join("\n"), ...(hides(path, text, { from, to, whole }) ? { hides: true, code: "" } : { hides: false, code: codeOf(raw) }) };
+}
+/** The text a place's path names: a file of this checkout, or `@<rev>:<path>`, one at a commit (align-change.mjs). Or { error }. */
+function textOf(repo, path) {
+  const at = sourceOf(path), base = resolve(repo), file = join(base, normalize(at.path));
+  if (isAbsolute(at.path) || !file.startsWith(base + sep)) return { error: "a path inside the repo, written from its top folder" };
+  if (at.rev) return textAt(repo, path) ?? { error: `no file ${at.path} at ${at.rev}${/^pr\//.test(at.rev) ? " (`align change --pr` fetches a pull request)" : ""}` };
+  return existsSync(file) && statSync(file).isFile() ? readFileSync(file, "utf8") : { error: `no file ${path} in the repo` };
 }
 /** The places one statement names, each read with the pin that is for it: `seen` is what is written as its pins. */
 function readRefs(repo, refs, seen) {
@@ -161,7 +167,7 @@ function lostSays(r) {
 export function pinSession(dir, repo, { accept = [] } = {}) {
   const free = existsSync(join(dir, "page.html")), file = join(dir, free ? "page.html" : "align.md"), src = readFileSync(file, "utf8");
   const out = { pinned: 0, moved: [], held: [], accepted: [], bad: [] }, asked = (r) => accept.find((a) => a.ref === r.ref);
-  const pin = (r) => pinOf(r.path, readFileSync(join(resolve(repo), normalize(r.path)), "utf8"), r), used = new Set();
+  const pin = (r) => pinOf(r.path, textOf(repo, r.path), r), used = new Set();
   // the names in one statement, which its pins are for together: { refs, seen } as they are to be written
   const pinAll = (refs, seen, owner) => {
     const read = readRefs(repo, refs, seen);
@@ -225,13 +231,49 @@ const namesIn = (v) => String(v || "").split(/[\s,]+/).filter(Boolean);
 /** How a statement stands, from the places it names: bad, stale, unpinned or true (its lines may have moved). */
 const claimState = (read) => read.some((r) => r.error && !lost(r)) ? "bad" : read.some(lost) ? "stale" : !read.length || read.some((r) => r.pin.state === "none") ? "unpinned" : "true";
 
+/** The files a session's change is written in: looked at as the page's own are. */
+const changeFiles = (dir) => [changesFile(dir), decisionsFile(dir)];
+/**
+ * The change a session is about, read: { changes: [{ …, files, cover }], record, calls, at: "what the diffs are now",
+ * error }, or null when it is about none. Each call has the code its places name, and what the person said of it.
+ */
+export function loadChange(dir, repo) {
+  const changes = readChanges(dir), record = readDecisions(dir); if (!changes.length && !record) return null;
+  const out = { changes: [], record, calls: [], error: "" };
+  try { out.changes = changes.map((c) => { const files = filesIn(repo, c); return { ...c, files, cover: coverage(repo, c, files, record) }; }); }
+  catch (e) { out.error = String(e.stderr || e.message).trim().split("\n")[0]; }
+  const calls = (record?.calls || []).map((c) => { const refs = c.places.map((p) => readRef(repo, p.ref)); return { ...c, refs, mark: markOf(c, refs.map((r) => r.code || r.ref)) }; });
+  out.calls = answered(calls, readInbox(dir).replies);
+  out.at = createHash("sha1").update(JSON.stringify(out.changes.map((c) => c.files.map((f) => f.hash)))).digest("hex");
+  return out;
+}
+/** The rows of a diff that show a place: the change's lines and what they replaced; null when no change has them all. */
+function diffIn(change, r) {
+  if (r.error || !change) return null;
+  const at = sourceOf(r.path), base = at.rev?.endsWith("/base");
+  for (const c of change.changes) if (c.head ? at.rev === c.id || at.rev === `${c.id}/base` : at.rev === null) {
+    const f = c.files.find((x) => x.path === at.path || (base && x.from === at.path)); if (!f) continue;
+    const rows = f.hunks.flatMap((h) => h.lines), num = (l) => (base ? l.o : l.n), hit = rows.map((l) => num(l) !== null && num(l) >= r.from && num(l) <= r.to), n = hit.filter(Boolean).length;
+    if (n !== r.to - r.from + 1) return { added: new Set(rows.filter((l) => l.t === (base ? "-" : "+")).map(num)), old: base };
+    // the lines of the other side that stand between them, or right before them, are the change itself
+    let i = hit.indexOf(true); const j = hit.lastIndexOf(true); while (i > 0 && num(rows[i - 1]) === null) i--;
+    return { rows: rows.slice(i, j + 1) };
+  }
+  return null;
+}
+/** The code of places, as the page shows it when a part, a decision or an unexplained line is clicked. */
+export function codeHtml(dir, repo, refs) {
+  const change = loadChange(dir, repo);
+  return refs.slice(0, 8).map((x) => { const r = readRef(repo, x); return excerpt(r, new Set(), diffIn(change, r)); }).join("\n");
+}
+
 /** A free page's model: { free: its HTML with each <rp-code> filled in, topic, refs, marks: { status: [], build: [], summary }, files }. */
 export function loadFree(dir, repo) {
   const file = join(dir, "page.html"), src = readFileSync(file, "utf8"), refs = [];
-  const body = src.replace(/<!--[\s\S]*?-->/g, "");
+  const body = src.replace(/<!--[\s\S]*?-->/g, ""), change = loadChange(dir, repo);
   const free = body.replace(/<rp-code\b([^>]*?)\/?>(?:\s*<\/rp-code>)?/g, (_, tag) => {
     const [r] = readRefs(repo, [attr(tag, "at") || ""], attr(tag, "data-seen")); refs.push({ ...r, excerpt: true });
-    return excerpt(r, new Set(String(attr(tag, "mark") || "").split(/[\s,]+/).filter(Boolean).map(Number)));
+    return excerpt(r, new Set(String(attr(tag, "mark") || "").split(/[\s,]+/).filter(Boolean).map(Number)), diffIn(change, r));
   });
   // a claim: any element with data-at="<lines it stands on>"; data-seen is what those lines were when last checked
   const claims = [];
@@ -246,9 +288,12 @@ export function loadFree(dir, repo) {
   const all = (name) => [...body.matchAll(new RegExp(`<[a-zA-Z][^>]*\\bdata-${name}\\s*=\\s*["']([^"']*)["']`, "g"))].map((m) => m[1]);
   const h1 = /<h1\b[^>]*>([\s\S]*?)<\/h1>/.exec(body);
   const shown = [...body.matchAll(/\b(?:src|href)\s*=\s*["']files\/([^"'?#]+)/g)].map((m) => readShown(dir, decodeURIComponent(m[1])));
-  return { free: marked, claims, topic: h1 ? h1[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "", meta: {}, sections: [], sketches: [], refs, shown,
+  const drawn = [...body.matchAll(/\bdata-decision\s*=\s*["']([^"']*)["']/g)].flatMap((m) => namesIn(m[1].toUpperCase()));
+  // (what the agent decided is shown whether or not the page has a place for it)
+  const tag = /<rp-decisions\b[^>]*?\/?>(?:\s*<\/rp-decisions>)?/, put = () => (change ? changeHtml(change) : "");
+  return { free: tag.test(marked) ? marked.replace(tag, put) : `${marked}\n${put()}`, claims, change, drawn, scripts: /<script\b/i.test(body), topic: h1 ? h1[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim() : "", meta: {}, sections: [], sketches: [], refs, shown,
     marks: { status: all("status"), build: all("build"), summary: /\bid\s*=\s*["']summary["']/.test(body) },
-    files: [file, ...new Set([...refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path)), ...shown.filter((x) => x.path).map((x) => x.path)])] };
+    files: [file, ...changeFiles(dir), ...new Set([...refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path)), ...shown.filter((x) => x.path).map((x) => x.path)])] };
 }
 
 /** The model of a session folder, each `at:` read: parseAlign's, with `refs` on each section and `files` (what to watch). */
@@ -256,6 +301,7 @@ export function loadAlign(dir, repo) {
   if (existsSync(join(dir, "page.html"))) return loadFree(dir, repo);
   const file = join(dir, "align.md");
   const model = parseAlign(readFileSync(file, "utf8"));
+  model.change = loadChange(dir, repo);
   for (const s of model.sections) {
     s.refs = s.at.map((a) => ({ ...readRefs(repo, [a.ref], a.pin)[0], line: a.line }));
     s.shown = s.show.map((a) => ({ ...readShown(dir, a.ref), line: a.line }));
@@ -265,7 +311,7 @@ export function loadAlign(dir, repo) {
   const loose = join(dir, "sketches");
   model.sketches = !existsSync(loose) ? [] : readdirSync(loose).sort().filter((f) => SHOWN[extname(f).toLowerCase()] && !named.has(`sketches/${f}`))
     .map((f) => readShown(dir, `sketches/${f}`)).filter((x) => !x.error);
-  model.files = [file, loose, ...new Set([...model.sections.flatMap((s) => [...s.refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path)), ...s.shown.filter((x) => x.path).map((x) => x.path)]), ...model.sketches.map((x) => x.path)])];
+  model.files = [file, loose, ...changeFiles(dir), ...new Set([...model.sections.flatMap((s) => [...s.refs.filter((r) => r.path).map((r) => join(resolve(repo), r.path)), ...s.shown.filter((x) => x.path).map((x) => x.path)]), ...model.sketches.map((x) => x.path)])];
   return model;
 }
 
@@ -284,6 +330,31 @@ export function tally(model) {
     else if (s.kind === "gap") { if (s.status === "matched") t.matched++; else if (SETTLED.includes(s.status)) t.settled++; else t.open++; }
   }
   return t;
+}
+
+/** What is wrong with what a change stands on: decisions.md, and what of the change comes under nothing in it. */
+function checkChange({ change, drawn = [], free, scripts }, { done, out, bad }) {
+  const note = (where, msg, hard = done) => out.push({ level: hard ? "✗" : "△", where, msg });
+  if (change.error) bad("change.json", change.error);
+  const seen = new Set();
+  for (const c of change.calls) {
+    const where = `decisions.md, ${c.id}`;
+    if (seen.has(c.id)) bad(where, "two decisions with this number: an answer to one would be taken for the other"); seen.add(c.id);
+    if (!c.chose || !c.insteadOf || !c.why) bad(where, "a decision says what was chosen, instead of what, and why");
+    if (!c.places.length) bad(where, "no place: name the lines it is in");
+    for (const r of c.refs) if (r.error) bad(`${where}, ${r.ref}`, r.error);
+    if (c.unknown.length) note(where, `no such tag: ${c.unknown.join(", ")} (visible, hard-to-undo, deviation, close)`, false);
+    if (c.stops && free !== undefined && !drawn.includes(c.id)) note(where, `not marked on a drawing: data-decision="${c.id}" on the part it is about`, false);
+    if (c.state === "adjust") note(where, `to change, as the person asked: ${JSON.stringify(c.words)}`);
+    else if (c.stops && !["keep"].includes(c.state)) note(where, c.state === "again" ? "changed since they answered: they are asked again" : "they have not answered", done);
+  }
+  for (const id of new Set(drawn)) if (!seen.has(id)) bad(`page.html, data-decision="${id}"`, "decisions.md has no such decision");
+  for (const c of change.changes) {
+    const name = c.number ? `pull request ${c.number}` : "the change", g = c.cover.gaps;
+    if (g.length) note(name, `${plural(c.cover.none, "changed line")} in ${plural(g.length, "place")} under nothing in decisions.md: ${g.slice(0, 12).map((x) => x.ref).join(", ")}${g.length > 12 ? `, and ${g.length - 12} more` : ""}`);
+    for (const w of c.cover.wide) note(name, `${w.path} (${w.n} new lines) is under ${JSON.stringify(w.says)} as a whole: a decision in it is easy to miss, so name the lines`, false);
+  }
+  if (scripts && change.changes.some((c) => c.number)) note("page.html", 'a <script> does not run on a page about a pull request, since it was written after reading someone else\'s code: put it in an .html file in this folder and show that with <iframe src="files/<name>.html">', false);
 }
 
 /**
@@ -308,6 +379,7 @@ export function checkAlign(model, { done = false } = {}) {
     const loose = refs.filter((r) => !r.error && r.pin.state === "none" && !r.hides);
     if (done && loose.length) bad(file, `${loose.map((r) => r.ref).join(", ")}: not pinned, so nothing would tell when ${loose.length === 1 ? "that code moves or changes" : "those move or change"}: see that each is the code meant, then \`align pin\``);
   };
+  if (model.change) checkChange(model, { done, out, bad });
   if (model.free !== undefined) {
     if (!model.topic) bad("page.html", "no topic: an <h1> says what this session is about");
     checkCode(model.refs.filter((r) => r.excerpt), (r) => `page.html, <rp-code at="${r.ref}">`, "page.html");
@@ -392,7 +464,10 @@ export function addReply(dir, body) {
   if (!value) return { status: 400, error: "nothing to send" };
   if (value.length > MAX_REPLY) return { status: 413, error: `too long: ${value.length} characters, at most ${MAX_REPLY}` };
   if (about.length > MAX_ABOUT) return { status: 413, error: `what it is about is too long: at most ${MAX_ABOUT} characters` };
-  const reply = { n: readInbox(dir).replies.length + 1, at: new Date().toISOString(), kind, about, value };
+  // what else a reply can be: an answer to a decision, or a remark on a part of a drawing or a mark made on it
+  const d = body.decision && /^[ADM]\d+$/.test(body.decision.id) && /^[0-9a-f]{10}$/.test(body.decision.mark) ? { id: body.decision.id, mark: body.decision.mark, ...(["keep", "adjust"].includes(body.decision.answer) ? { answer: body.decision.answer } : {}) } : null;
+  if (body.decision && !d) return { status: 400, error: "no such decision" };
+  const reply = { n: readInbox(dir).replies.length + 1, at: new Date().toISOString(), kind, about, value, ...(d ? { decision: d } : {}), ...(body.mark ? { mark: { ...cleanMark(body.mark), body: undefined } } : {}) };
   appendFileSync(inboxOf(dir), JSON.stringify(reply) + "\n");
   return { reply };
 }
@@ -487,10 +562,33 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const driftHtml = (r) => !lost(r) ? "" : `<p class="drift">${r.pin.state === "changed" ? "This code changed since this was written." : `Not known to be the code this was written about: ${esc(r.pin.why)}.`}${r.error ? "" : " Below is what is at those line numbers today."}</p>`;
 
 /** Lines read from the repo, as the page shows them. `marks`: the lines to colour, by the numbers in the record. */
-function excerpt(r, marks = new Set()) {
+function excerpt(r, marks = new Set(), diff = null) {
+  const at = sourceOf(r.path || ""), pr = /^pr\/(\d+)(\/base)?$/.exec(at.rev || "");
+  const from = pr ? ` · pull request ${pr[1]}${pr[2] ? ", before" : ""}` : at.rev ? ` · at ${at.rev.slice(0, 12)}` : "";
   if (r.error) return `<figure class="ex bad"><figcaption>${esc(r.ref)}</figcaption>${driftHtml(r)}<p>This cannot be shown: ${esc(r.error)}.</p></figure>`;
-  const rows = r.lines.map((l, i) => `<tr${marks.has(r.from + i - r.moved) ? ' class="hit"' : ""}><td class="n">${r.from + i}</td><td class="l">${esc(l) || " "}</td></tr>`).join("");
-  return `<figure class="ex${r.whole ? " whole" : ""}"><figcaption>${esc(r.path)}<span> · ${r.whole ? `the whole file, ${plural(r.lines.length, "line")}` : r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`}</span></figcaption>${driftHtml(r)}<table>${rows}</table></figure>`;
+  const row = (n, t, l) => `<tr class="${[t === "+" && "add", t === "-" && "del", n !== null && marks.has(n - r.moved) && "hit"].filter(Boolean).join(" ")}"><td class="n">${n ?? ""}</td><td class="l">${t === "" ? "" : `${t} `}${esc(l) || " "}</td></tr>`;
+  const rows = diff?.rows ? diff.rows.map((l) => row(l.n ?? (pr?.[2] ? l.o : null), l.t, l.s)).join("") : r.lines.map((l, i) => row(r.from + i, diff?.added ? (diff.added.has(r.from + i) ? (diff.old ? "-" : "+") : " ") : "", l)).join("");
+  return `<figure class="ex${r.whole ? " whole" : ""}"><figcaption>${esc(at.path)}<span> · ${r.whole ? `the whole file, ${plural(r.lines.length, "line")}` : r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`}${from}</span></figcaption>${driftHtml(r)}<table>${rows}</table></figure>`;
+}
+
+/** What the agent decided, for the person to keep, adjust or ask about, and what of the change is under nothing. */
+function changeHtml({ calls, changes, record, error }) {
+  const place = (ref) => `<button type="button" class="d-at" data-peek="${esc(ref)}">${esc(ref.replace(/^@pr\/\d+:/, "").replace(/^@[^:]+:/, "before: "))}</button>`;
+  const says = { "": "Your call", keep: "✓ Kept", adjust: "✎ Change asked for", again: "Changed: look again" };
+  const act = (c, all) => `<p class="d-do">${all ? '<button type="button" data-do="keep">Keep</button>' : ""}<button type="button" data-do="adjust">Adjust</button><button type="button" data-do="ask">Ask</button></p>`;
+  const card = (c) => `<article class="d-card" data-d="${c.id}" data-mark="${c.mark}" data-state="${c.state}"><h3><span class="d-pin">${c.id}</span><span class="d-t">${inline(c.chose)}</span><span class="d-st">${says[c.state]}</span></h3>
+<dl>${c.about ? `<dt>About</dt><dd>${inline(c.about)}</dd>` : ""}<dt>Instead of</dt><dd>${inline(c.insteadOf)}</dd><dt>Why</dt><dd>${inline(c.why)}</dd>${c.because ? `<dt>Asked because</dt><dd>${c.because}</dd>` : ""}${c.words ? `<dt>You said</dt><dd>${esc(c.words)}</dd>` : ""}<dt>Code</dt><dd>${c.places.map((p) => place(p.ref)).join(" ")}</dd></dl>${act(c, true)}</article>`;
+  const row = (c) => `<li data-d="${c.id}" data-mark="${c.mark}" data-state="${c.state}"><b>${c.id}</b> ${inline(c.chose)} <span class="d-of">instead of ${inline(c.insteadOf)}</span>${c.state ? ` <span class="d-st">${says[c.state]}</span>` : ""} ${c.places.map((p) => place(p.ref)).join(" ")}${act(c, false)}</li>`;
+  const stops = calls.filter((c) => c.stops), rest = calls.filter((c) => !c.stops), left = stops.filter((c) => !["keep", "adjust"].includes(c.state)).length;
+  const cover = changes.map((c) => {
+    const v = c.cover, name = c.number ? `Pull request ${c.number}` : "This change", part = (n, t) => (n ? `${n} ${t}` : "");
+    return `<p class="d-sum">${name}: ${plural(v.total, "changed line")}. ${[part(v.asked, "you asked for"), part(v.decided, "under a decision"), part(v.routine, "routine"), part(v.none, "with no reason given")].filter(Boolean).join(", ")}.</p>${v.gaps.length ? `<details class="d-gaps"><summary>${plural(v.gaps.length, "place")} with no reason given</summary><p>${v.gaps.slice(0, 60).map((g) => place(g.ref)).join(" ")}${v.gaps.length > 60 ? ` and ${v.gaps.length - 60} more` : ""}</p></details>` : ""}`;
+  }).join("");
+  return `<section id="decisions" class="d-all"><h2>What the agent decided</h2>
+${error ? `<p class="note">The change cannot be read: ${esc(error)}</p>` : ""}<p class="note">${!record || !calls.length ? "No decision is written down yet. There are always some." : stops.length ? `<b>${stops.length - left} of ${stops.length} settled.</b> You were not asked about these, and you would notice them or could not easily undo them.` : "None you would notice or could not easily undo."}</p>
+${stops.map(card).join("\n")}
+${rest.length ? `<details class="d-rest"${stops.length ? "" : " open"}><summary>${plural(rest.length, "smaller one")}</summary><ul>${rest.map(row).join("")}</ul></details>` : ""}
+${cover}${changes.length ? '<p class="note d-limit">This shows which lines have a reason, not that the reason is right, and something left out of the change has no lines to show.</p>' : ""}</section>`;
 }
 
 function flowHtml(flow) {
@@ -545,15 +643,16 @@ export function mainHtml(model) {
   const sk = model.sketches || [];
   const loose = !sk.length ? "" : `\n<section id="s-sketches" class="k-sketches" data-state="sketches" data-hash="${createHash("sha1").update(sk.map((x) => x.file + x.v).join()).digest("hex").slice(0, 12)}">\n<h2>Sketches</h2>\n${sk.map((x) => shownHtml(x, [])).join("\n")}\n</section>`;
   return `<header><h1>${inline(model.topic || "An alignment session")}</h1><p class="meta">${meta}</p><p class="tally">${counts.join("")}</p></header>
-${ordered.length || sk.length ? ordered.map((x) => sectionHtml(x.s, x.n)).join("\n") + loose : empty}`;
+${ordered.length || sk.length ? ordered.map((x) => sectionHtml(x.s, x.n)).join("\n") + loose : empty}${model.change ? `\n${changeHtml(model.change)}` : ""}`;
 }
 
 /** The whole page: templates/align/page.html with its title and content filled in. */
 export function pageHtml(template, model) {
   if (model.free !== undefined) template = template.replace('<main id="main">', '<main id="main" data-free>');
-  template = template.replace("<!--NAV-->", () => model.nav ? `<a class="nav" href="${esc(model.nav.href)}">${esc(model.nav.text)}</a>` : "");
+  const prs = (model.change?.changes || []).filter((c) => c.number), nav = [...(model.nav ? [model.nav] : []), ...(model.canon ? [] : prs.map((c) => ({ href: `review/${c.number}/`, text: `Files and review of #${c.number} →` })))];
+  template = template.replace("<!--NAV-->", () => nav.length ? `<div class="navs">${nav.map((n) => `<a class="nav" href="${esc(n.href)}">${esc(n.text)}</a>`).join("")}</div>` : "");
   // which session this is, for what the page keeps in the browser between loads (a draft, where it was scrolled to):
   // one address can show one session today and another tomorrow
-  template = template.replace("<body>", () => `<body data-session="${esc(model.name || "")}" data-served="${esc(model.served || "")}">`);
+  template = template.replace("<body>", () => `<body data-session="${esc(model.name || "")}" data-served="${esc(model.served || "")}" data-saved="${model.saved || 0}" data-prs="${prs.map((c) => c.number).join(" ")}">`);
   return template.replace("<!--TITLE-->", () => esc(model.topic || "align")).replace("<!--MAIN-->", () => mainHtml(model));
 }

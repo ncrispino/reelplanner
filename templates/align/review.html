@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pull request review</title>
 <style>
-/* One pull request to review (scripts/pr-review.mjs). The align page's and the player's colours. */
+/* The files of a pull request on an align page, and its review (scripts/lib/align-routes.mjs). The align page's colours. */
 :root{--paper:#FAF9F5;--tile:#EFE9DE;--ink:#141413;--ink-2:#3D3B37;--ink-3:#5C5953;--line:rgba(20,20,19,.14);--accent:#B8552E;--accent-text:#9C4524;--wash:rgba(184,85,46,.09);--add:#E3EFDF;--del:#F7E0DA;
   --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--paper:#141310;--tile:#232120;--ink:#F2EFE8;--ink-2:#CFCAC1;--ink-3:#A6A196;--line:rgba(242,239,232,.16);--accent:#D2693F;--accent-text:#E3A184;--wash:rgba(210,105,63,.14);--add:#1D3322;--del:#43221B;color-scheme:dark}}
@@ -22,17 +22,6 @@ a{color:var(--accent-text)}
 #top{position:sticky;top:0;z-index:5;display:flex;gap:6px 14px;align-items:center;min-height:56px;padding:8px 20px;background:var(--paper);border-bottom:1px solid var(--line)}
 #top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #top [role=tab]{border-color:transparent}#top [role=tab][aria-selected=true]{background:var(--tile);font-weight:600}
-#walk{display:grid;grid-template-columns:minmax(0,1fr) 430px;height:calc(100vh - 57px)}
-#walk iframe{width:100%;height:100%;border:0;display:block}
-#side{border-left:1px solid var(--line);overflow:auto;padding:18px}
-#side h2{font-size:17px;margin:22px 0 8px}#side h2:first-child{margin-top:0}
-#side .code{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 10px}#side .code>b{display:block;font:600 12px/1.4 var(--mono);background:var(--tile);padding:7px 10px;overflow-wrap:anywhere}
-#side table{font-size:12px}#side td.n.o{display:none}#side .code .scroll{max-height:30vh;overflow:auto}
-#side ol{list-style:none;margin:0;padding:0}#side li{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
-#side li .on{font-size:13px;color:var(--ink-3)}#side li p{margin:2px 0;white-space:pre-wrap}
-#side li .answer{border-left:3px solid var(--accent);padding-left:10px;margin-top:6px}
-.live::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--ink-3)}.live.on::before{background:#2E8B57}
-#empty{padding:60px 40px;max-width:62ch}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);width:min(560px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:rgba(20,20,19,.4)}
 #app{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1500px;margin:0 auto}
 nav{position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto;padding:24px 8px 24px 20px;border-right:1px solid var(--line);font-size:14px}
@@ -72,19 +61,19 @@ tr.box td{font:15px/1.5 var(--sans);padding:8px 12px;white-space:normal}
 textarea{width:100%;min-height:72px;padding:8px 10px;border:1px solid var(--ink-3);border-radius:8px;background:var(--paper);resize:vertical}
 #finish h2{margin:0 0 6px}#finish .meta{margin:10px 0}
 #finish label{display:inline-flex;gap:6px;align-items:center;margin-right:18px;cursor:pointer}
+.know{margin:12px 0;padding-left:20px;font-size:14px;color:var(--ink-2)}
 fieldset{border:0;padding:0;margin:0 0 12px}
 #say{min-height:24px;margin:10px 0 0}
-@media (max-width:860px){#walk{display:block;height:auto}#walk iframe{height:62vh}#side{border-left:0;border-top:1px solid var(--line)}#top{flex-wrap:wrap}#top b{flex-basis:100%}#app{display:block}nav{position:static;height:auto;max-height:40vh;border:0;border-bottom:1px solid var(--line);padding:14px}main{padding:18px 12px 50px}.file>header{position:static}td.n.o{display:none}td{padding:0 6px}}
+@media (max-width:860px){#top{flex-wrap:wrap}#top b{flex-basis:100%}#app{display:block}nav{position:static;height:auto;max-height:40vh;border:0;border-bottom:1px solid var(--line);padding:14px}main{padding:18px 12px 50px}.file>header{position:static}td.n.o{display:none}td{padding:0 6px}}
 </style>
 </head>
 <body>
-<div id="top" hidden><b></b><div role="tablist"><button type="button" role="tab" data-view="walk">Walkthrough</button><button type="button" role="tab" data-view="app">Files</button></div><button type="button" class="main" id="fin">Finish review</button></div>
-<div id="walk" hidden><div id="stage"></div><aside id="side" aria-label="What you clicked and asked"><div id="picked"></div><div id="kept"></div><div id="talk"></div></aside></div>
+<div id="top" hidden><a href="../../">← The page</a><b></b><button type="button" class="main" id="fin">Finish review</button></div>
 <dialog id="done" aria-label="Finish the review"></dialog>
 <div id="app"><nav aria-label="Files"></nav><main><p>Reading the pull request from GitHub…</p></main></div>
 <script>
 "use strict";
-// Everything from GitHub, from the agent (but its walkthrough, which is boxed in a frame of its own) and from the person is put in as text (textContent), never as HTML.
+// Everything from the pull request, from the agent and from the person is put in as text (textContent), never as HTML.
 const $ = (s, at = document) => at.querySelector(s);
 function el(tag, props = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids.filter((x) => x != null && x !== false)); return e; }
 let D, S, cards = new Map();
@@ -105,11 +94,11 @@ function said(md) {
   }
   flush(); return box;
 }
-const post = (path, x) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(x) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `error ${r.status}`); return j; }, () => { throw new Error("reelplanner is not running any more: start pr-review again, then reload"); });
+const post = (path, x) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...x, session: served }) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `error ${r.status}`); return j; }, () => { throw new Error("reelplanner is not running any more: start pr-review again, then reload"); });
 const note2 = (t) => { const b = $("#top b"); b.textContent = t; b.className = "bad"; setTimeout(() => { b.textContent = D.pr.title; b.className = ""; }, 5000); };
 const tell = (t, bad) => { const s = $("#say"); s.textContent = t; s.className = bad ? "bad" : ""; };
-let saving = Promise.resolve(), timer;
-const saveNow = () => { clearTimeout(timer); return (saving = saving.then(() => post("/state", { state: S })).then(() => true, (e) => { tell(`Not saved: ${e.message}`, true); return false; })); };
+let saving = Promise.resolve(), timer, served = ""; const drop = [];
+const saveNow = () => { clearTimeout(timer); return (saving = saving.then(() => post("state", { state: S, drop })).then(() => true, (e) => { tell(`Not saved: ${e.message}`, true); return false; })); };
 const save = () => { clearTimeout(timer); timer = setTimeout(saveNow, 300); };
 
 const done = (f) => S.looked[f.path] === f.hash;
@@ -201,107 +190,47 @@ function finish() {
   const buttons = [["agent", "Send to the agent"], ["github", "Post to GitHub"]].map(([to, label]) => el("button", { type: "button", className: to === "agent" ? "main" : "", onclick: () => send(to) }, label));
   async function send(to) {
     if (!S.verdict) return tell("Choose one of the three first.", true);
-    const w = [$("#side"), $("main")].find((x) => writing(x)); if (w) { $("#done").close(); view(w.id === "side" ? "walk" : "app"); writing(w); return note2("A comment is still being written: keep it or cancel it first."); }
+    const w = $("main"); if (writing(w)) { $("#done").close(); writing(w); return note2("A comment is still being written: keep it or cancel it first."); }
     buttons.forEach((b) => (b.disabled = true)); tell("Sending…");
     clearTimeout(timer); await saving;
     try {
-      const r = await post("/send", { to, head: pr.head, state: S });
-      document.querySelectorAll("button,textarea,input").forEach((b) => (b.disabled = true));
-      tell(r.posted ? "Posted to GitHub. " : "Sent. You can close this page."); if (r.posted) $("#say").append(el("a", { href: r.posted, target: "_blank", rel: "noreferrer" }, "See it there"));
+      const r = await post("send", { to, head: pr.head, state: S, drop });
+      document.querySelectorAll("#app button,#app textarea,#finish button,#finish textarea,#finish input,#fin").forEach((b) => (b.disabled = true));
+      tell(r.posted ? "Posted to GitHub, and saved for the agent. " : "Saved for the agent. If it isn't watching the page, tell it to look."); if (r.posted) $("#say").append(el("a", { href: r.posted, target: "_blank", rel: "noreferrer" }, "See it there"));
     } catch (e) { buttons.forEach((b) => (b.disabled = false)); tell(e.message, true); }
   }
-  const n = S.comments.length + S.marks.length;
+  const n = S.comments.length + S.marks.length, eyes = pr.files.filter((f) => f.tier === 1 && !done(f)), ink = S.marks.filter((m) => m.ink).length, d = D.decisions;
+  // what the person might not expect of what they are about to send
+  const know = [eyes.length && `You haven't marked ${eyes.length === 1 ? "this risky file" : `these ${eyes.length} risky files`} as looked at: ${eyes.slice(0, 6).map((f) => f.path).join(", ")}${eyes.length > 6 ? `, and ${eyes.length - 6} more` : ""}.`,
+    d.open.length && `${d.open.length} of the agent's decisions ${d.open.length === 1 ? "has" : "have"} no answer from you: ${d.open.join(", ")}.`, D.gaps && `${D.gaps} changed lines have no reason given.`,
+    (d.keep || d.adjust) && `Your answers to the decisions go with it: ${[d.keep && `${d.keep} kept`, d.adjust && `${d.adjust} to change`].filter(Boolean).join(", ")}.`,
+    ink && `GitHub gets ${ink === 1 ? "your drawing" : `your ${ink} drawings`} as words only, without the picture. The agent gets the picture.`, "What you asked the agent on the page is not posted to GitHub."].filter(Boolean);
   return el("section", { id: "finish" }, el("h2", {}, "Finish the review"), el("p", { className: "meta" }, `${n} comment${n === 1 ? "" : "s"} kept · ${pr.files.filter(done).length} of ${pr.files.length} files looked at`),
     el("fieldset", {}, ...Object.entries(names).map(([v, label]) => el("label", {}, el("input", { type: "radio", name: "verdict", value: v, checked: S.verdict === v, onchange: () => { S.verdict = v; save(); tell(""); } }), label))),
-    note, el("div", { className: "row" }, ...buttons, el("button", { type: "button", onclick: () => $("#done").close() }, "Not yet")), pr.own && el("p", { className: "meta" }, "This is your own pull request. GitHub takes only comments on those, so an approval or a request for changes is posted as a comment that says so."), el("p", { id: "say", role: "status" }));
+    note, el("ul", { className: "know" }, ...know.map((t) => el("li", {}, t))), el("div", { className: "row" }, ...buttons, el("button", { type: "button", onclick: () => $("#done").close() }, "Not yet")), pr.own && el("p", { className: "meta" }, "This is your own pull request. GitHub takes only comments on those, so an approval or a request for changes is posted as a comment that says so."), el("p", { id: "say", role: "status" }));
 }
 
-// ── the walkthrough ──
-let T, picked = null, frame = null, y = 0, ready = false, stale = false;
-const say = (m) => frame?.contentWindow?.postMessage(m, "*");
-function view(v) { for (const id of ["walk", "app"]) { $(`#${id}`).hidden = id !== v; $(`[data-view=${id}]`).ariaSelected = String(id === v); } if (v === "app" && now) go(now); }
-const ink = () => say({ type: "ink", marks: [...S.marks, ...T.asks.filter((a) => !a.answers.length)].filter((m) => m.ink).map(({ fig, ink }) => ({ fig, ink })) });
-const chosen = () => say({ type: "chosen", choices: Object.fromEntries(T.asks.filter((a) => a.kind === "choice").map((a) => [a.title, a.body])) });
-const aboutOf = (m) => (m.ink ? `${{ pen: "A pen mark", arrow: "An arrow", box: "A box" }[m.ink.shape]}${m.part ? `: ${m.part}` : ""}` : m.part || m.title || "The whole change");
-
-/** What was clicked or drawn: its code, and a box to say something about it. */
-async function show(m) {
-  if (picked && writing($("#picked"))) { ink(); return; }
-  picked = m; const box = $("#picked"); if (!m) return box.replaceChildren();
-  const spots = m.at.split(/\s+/).filter(Boolean).slice(0, 8), got = await Promise.all(spots.map((a) => fetch(`/code?at=${encodeURIComponent(a)}`).then((r) => r.json(), () => ({ error: "reelplanner is not running any more" }))));
-  if (picked !== m) return;
-  const text = el("textarea", { placeholder: m.ink ? "What do you mean by this mark?" : "Ask about this, or say what should change", ariaLabel: "About this" }), state = el("p", { className: "meta", role: "status" });
-  const close = () => { picked = null; box.replaceChildren(); ink(); };
-  async function give(way, words = text.value.trim()) {
-    if (!words) { state.textContent = "Say something first."; return text.focus(); }
-    const x = { fig: m.fig, title: m.title, part: m.part, at: m.at, ink: m.ink || null, picture: null, body: words };
-    try {
-      if (m.png) x.picture = (await post("/picture", { png: m.png })).picture;
-      if (way === "ask") await post("/ask", x); else { S.marks.push(x); if (!await saveNow()) return; kept(); }
-      text.value = ""; close();
-    } catch (e) { state.textContent = `Not sent: ${e.message}`; state.className = "bad"; }
-  }
-  text.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) give("ask"); });
-  const files = got.map((g, i) => { const f = g.path && D.pr.files.find((x) => x.path === g.path); const draw = () => { const w = el("div", { className: "scroll" }, g.error ? el("p", { className: "meta" }, g.error) : code(f || { path: g.path }, [{ lines: g.rows }], () => { host.replaceChildren(draw()); if (f) cards.get(f.path).draw(); })); return w; }; const host = el("div"); host.append(draw()); return el("div", { className: "code" }, el("b", {}, spots[i]), host); });
-  box.replaceChildren(el("h2", {}, aboutOf(m)), ...files, !spots.length && !m.ink ? el("p", { className: "meta" }, "The agent named no code for this part.") : "", text,
-    el("div", { className: "row" }, el("button", { type: "button", className: "main", onclick: () => give("ask") }, "Ask the agent now"), el("button", { type: "button", onclick: () => give("keep") }, "Keep for the review"), el("button", { type: "button", onclick: () => { text.value = ""; close(); } }, m.ink ? "Remove" : "Close")),
-    m.ink || !m.part ? "" : el("div", { className: "row" }, ...["I don't follow this", "Is this right?", "Draw this in more detail"].map((w) => el("button", { type: "button", onclick: () => give("ask", w) }, w))), state);
-  if (m.ink) text.focus();
-}
+/** What was kept on the drawings for this review, each with a way to take it off again. */
 function kept() {
-  $("#kept").replaceChildren(...(S.marks.length ? [el("h2", {}, "Kept for the review"), el("ol", {}, ...S.marks.map((m) => el("li", {}, el("div", { className: "on" }, aboutOf(m)), el("p", {}, m.body), el("div", { className: "row" }, el("button", { type: "button", onclick: () => say({ type: "pick", fig: m.fig, part: m.part }) }, "Show"), el("button", { type: "button", onclick: () => { S.marks = S.marks.filter((x) => x !== m); save(); kept(); ink(); } }, "Delete")))))] : []));
-}
-const whole = el("textarea", { placeholder: "Ask about the whole change", ariaLabel: "Ask about the whole change" });
-function talk() {
-  const waiting = T.asks.some((a) => a.read && a.kind !== "choice" && !a.answers.length);
-  const words = T.listening ? "Your agent is listening." : waiting ? "Your agent has your question and is working on it." : "Your agent is not listening right now. What you ask waits here; tell it to look.";
-  const old = $("#talk"), line = el("p", { className: `meta live ${T.listening || waiting ? "on" : ""}`, role: "status" }, words), focus = document.activeElement === whole;
-  old.replaceChildren(el("h2", {}, "You and the agent"), line,
-    el("ol", {}, ...T.asks.map((a) => el("li", {}, el("div", { className: "on" }, a.kind === "choice" ? a.title || "You chose" : aboutOf(a)), el("p", {}, a.body), ...a.answers.map((t) => { const s = said(t); s.className = "answer"; return s; }), a.answers.length || a.kind === "choice" ? "" : el("div", { className: "on" }, a.read ? "Read, not answered yet" : "Sent, not read yet")))),
-    whole, el("div", { className: "row" }, el("button", { type: "button", onclick: async () => { if (!whole.value.trim()) return whole.focus(); try { await post("/ask", { body: whole.value }); whole.value = ""; } catch (e) { note2(`Not sent: ${e.message}`); } } }, "Ask the agent now")));
-  if (focus) whole.focus(); chosen(); if (!picked?.ink) ink();
-}
-async function stage() {
-  const info = await fetch("/walk-info").then((r) => r.json(), () => ({ there: false })), box = $("#stage");
-  if (!info.there) { frame = null; box.replaceChildren(el("div", { id: "empty" }, el("h1", {}, "No walkthrough yet"), el("p", {}, "Your agent draws it. Say to it:"), el("p", {}, el("code", {}, `Draw pull request ${D.pr.url} for me to review`)), el("p", {}, "The drawings appear here as it makes them. Until then, the files are in the other tab."))); return; }
-  ready = false; frame = el("iframe", { src: "/walk", title: "The walkthrough", sandbox: "allow-scripts" });
-  const left = info.uncovered.length ? el("div", { className: "meta", style: "padding:8px 20px;border-top:1px solid var(--line);margin:0;max-height:96px;overflow:auto" }, "Changed, but not in the walkthrough: ", ...info.uncovered.flatMap((p, i) => [i ? ", " : "", el("a", { href: "#", onclick: (e) => { e.preventDefault(); now = D.pr.files.find((f) => f.path === p); cards.get(p).set(true); view("app"); } }, p)])) : null;
-  box.style.cssText = "display:flex;flex-direction:column;min-height:0;height:100%"; box.replaceChildren(frame, ...(left ? [left] : []));
-}
-addEventListener("message", (e) => {
-  const m = e.data; if (!frame || e.source !== frame.contentWindow || !m?.walk) return;
-  const str = (x, n) => (typeof x === "string" ? x.slice(0, n) : ""), base = { fig: str(m.fig, 100), title: str(m.title, 200), part: str(m.part, 200), at: str(m.at, 1000) };
-  if (m.type === "ready") { ready = true; say({ type: "y", y }); ink(); chosen(); }
-  else if (m.type === "y" && ready) y = Number(m.y) || 0;
-  else if (m.type === "part") show(base);
-  else if (m.type === "mark" && m.ink && Array.isArray(m.ink.pts)) show({ ...base, ink: { shape: str(m.ink.shape, 10), pts: m.ink.pts.slice(0, 600) }, png: str(m.png, 3e6) || null });
-  else if (m.type === "choice") post("/ask", { kind: "choice", title: base.title, body: str(m.value, 2000) }).catch((x) => { note2(`Not sent: ${x.message}`); chosen(); });
-});
-async function start() {
-  T = D.talk; $("#top").hidden = false; $("#top b").textContent = D.pr.title; $("#top b").title = `${D.pr.slug}#${D.pr.number}`;
-  document.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => view(b.dataset.view)));
-  $("#fin").addEventListener("click", () => { $("#done").replaceChildren(finish()); $("#done").showModal(); });
-  view("walk"); kept(); talk(); await stage();
-  const es = new EventSource("/events");
-  es.addEventListener("talk", (e) => { if (e.data === JSON.stringify(T)) return; T = JSON.parse(e.data); talk(); });
-  // a drawing half made is not taken away under the pen: the new page waits until what is picked is dealt with
-  es.addEventListener("walk", () => { if (picked?.ink) stale = true; else stage(); });
-  setInterval(() => { if (stale && !picked) { stale = false; stage(); } }, 500);
+  if (!S.marks.length) return null;
+  const about = (m) => (m.ink ? `${{ pen: "A pen mark", arrow: "An arrow", box: "A box" }[m.ink.shape]}${m.part ? `: ${m.part}` : ""}` : m.part || m.title || "The whole change");
+  return el("section", { id: "kept" }, el("h2", { className: "tier" }, "Kept from the page"), ...S.marks.map((m) => { const c = el("div", { className: "comment", style: "margin:0 0 10px" }, el("p", { className: "meta" }, about(m)), m.body, el("div", { className: "row" }, el("button", { type: "button", onclick: async () => { drop.push(JSON.stringify(m)); if (await saveNow()) { S.marks = S.marks.filter((x) => x !== m); c.remove(); } } }, "Remove"))); return c; }));
 }
 
 (async () => {
-  const r = await fetch("/data").catch(() => null), j = r && await r.json().catch(() => null);
-  if (!r?.ok) { $("main").replaceChildren(el("p", { className: "bad" }, j?.error || "reelplanner is not running any more: start pr-review again, then reload.")); return; }
-  D = j; S = D.state; const pr = D.pr, c = pr.checks;
+  const r = await fetch("data").catch(() => null), j = r && await r.json().catch(() => null);
+  served = r?.headers.get("x-align-session") || "";
+  if (!r?.ok) { $("main").replaceChildren(el("p", { className: "bad" }, j?.error || "The page's server has stopped: ask the agent to open it again, then reload.")); return; }
+  D = j; S = D.state; const pr = D.pr;
   document.title = `#${pr.number} ${pr.title}`;
   const parts = [el("h1", {}, pr.title), el("p", { className: "meta" }, el("a", { href: pr.url, target: "_blank", rel: "noreferrer" }, `${pr.slug}#${pr.number}`), ` by ${pr.author} · ${pr.branch} into ${pr.base} · ${pr.files.length} files, +${pr.add} −${pr.del}${pr.draft ? " · draft" : ""}${pr.state !== "open" ? ` · ${pr.state}` : ""}`),
-    c.total ? el("p", { className: `meta ${c.failed.length ? "bad" : ""}` }, c.failed.length ? `Checks failing: ${[...new Set(c.failed)].join(", ")}` : c.running ? `Checks: ${c.running} of ${c.total} still running` : `Checks: all ${c.total} finished, none failed`) : null,
-    pr.missing ? el("p", { className: "meta bad" }, `GitHub lists only the first ${pr.files.length} files: ${pr.missing} more are not here.`) : null,
     pr.body.trim() ? el("details", { open: pr.body.length < 1500 }, el("summary", {}, "The pull request's description"), said(pr.body)) : null].filter(Boolean);
   const gone = S.comments.filter((x) => !pr.files.some((f) => f.path === x.path));
   if (gone.length) parts.push(el("div", {}, el("p", {}, el("b", {}, "Comments on files this pull request no longer changes")), ...gone.map((x) => { const w = el("div", {}, el("p", {}, el("code", {}, x.path))); w.append(commentBox(x, () => w.remove())); return w; })));
   for (const t of [1, 2, 3]) { const fs = pr.files.filter((f) => f.tier === t); if (!fs.length) continue; parts.push(el("h2", { className: "tier" }, D.tiers[t])); for (const f of fs) { const k = card(f); cards.set(f.path, k); parts.push(k.root); } }
-  $("main").replaceChildren(...parts); side(); await start();
+  const k = kept(); if (k) parts.splice(1, 0, k);
+  $("main").replaceChildren(...parts); side(); $("#top").hidden = false; $("#top b").textContent = pr.title; $("#top b").title = `${pr.slug}#${pr.number}`;
+  $("#fin").addEventListener("click", () => { $("#done").replaceChildren(finish()); $("#done").showModal(); });
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || $("#app").hidden || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
     const i = now ? pr.files.indexOf(now) : -1;

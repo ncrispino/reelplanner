@@ -246,33 +246,6 @@ Open `http://127.0.0.1:8787/packages/player/?project=videos/l1-upload-resume`. `
 
 The player is tested headlessly against built projects (`npm run test:full` runs every spec in `scripts/test/` and `packages/player/test/`; `npm test` runs the script specs and the player's core ones, answer-on-frame on one question of each kind; the runner, `scripts/test/run.mjs`, says its options at its top, and any spec still runs alone with `node <spec>`). The first ones: it loads the composition offline (local HyperFrames runtime via `srcdoc`), draws a stroke, checks the export; pauses at a decision, plays only the chosen branch, skips to the resume point; picks a knowledge level and skips the frames it does not need, answers a quiz wrong and gets the correction, flags an autonomy call as a step-anchored annotation.
 
-## Review a pull request
-
-`reelplanner pr-review [<number> | <URL>]` (`scripts/pr-review.mjs`) serves one GitHub pull request on a local page: a
-walkthrough an agent draws, and the files. With no number it takes the open pull request of the branch checked out. `--help` lists the options.
-
-- **The walkthrough.** HTML the agent writes, as on an align page: drawings are `<svg class="dg" id aria-label>`, and
-  a part with `data-part` and `data-at="path:from-to"` opens its code. `skills/pr-review/SKILL.md` has the whole format.
-  The page follows the file. It runs in a sandboxed frame with no network: an agent wrote it after reading someone
-  else's code, so all it can do is tell the page what was clicked, chosen or drawn. `--check` finds a place that is not
-  there; the page itself names the changed files no drawing points at.
-- **Talking.** What you ask is kept in the review's folder; `--wait` hands the next one to the agent, with a picture of
-  the drawing and your mark on it, and `--answer <n> "…"` puts the answer on the page. The page says whether an agent is
-  waiting. "Keep for the review" says it to nobody until you finish.
-- **The order.** Each file gets a tier and its reasons from `scripts/lib/guide/risk.mjs`: paths that are risky (prompts,
-  data, evaluation, metrics, job launches; `review.risky` in `.reelplanner/config.json` replaces the list) and what the
-  added lines do (a model call, a retry, a delete). CI workflows, a `SKILL.md` and the root `AGENTS.md` and `CLAUDE.md`
-  count too. The order says where to look first, not what is wrong: a file lower down can still hold a bug.
-- **What is kept.** `~/.reelplanner/pr-reviews/<owner>__<repo>__<number>/` holds the files looked at, unsent comments,
-  the conversation and each review sent. After a push a comment follows its line; one whose line has gone is said in
-  the review's text.
-- **Sending.** Send to the agent prints the review from the waiting command, which then ends. Post to GitHub does that
-  too, after posting the review as you through `gh`. What you said of a part goes on its lines; a mark on a drawing is
-  put in words in the review's text, since GitHub does not get the drawing. Questions you asked the agent are not posted.
-  On your own pull request GitHub takes only comments, so the verdict is said in the text.
-- **Not there yet:** other people's comments, a comment on several lines, and unchanged code around the diff. The
-  page links to GitHub for those.
-
 ## Other agents
 
 reelplanner is meant for any coding agent, and most of the loop does not care which one runs. It is tested with

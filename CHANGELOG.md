@@ -2,11 +2,13 @@
 
 ## Unreleased
 
-- **Review a pull request on one page** (#69). `reelplanner pr-review <number or URL>` opens any GitHub pull request as
-  a walkthrough your agent draws: what the change does, before and after, with steps to play. Click a part for its code,
-  draw on the picture, ask, and the agent answers or redraws while you look (`--wait`, `--answer`). The files are behind
-  it, riskiest first, and the page names the changed files the drawings leave out. Send the review to the agent or post
-  it to GitHub. No video and no `reel init`. A second skill, `pr-review`, is the agent's side.
+- **A change on an align page, and what the agent decided in it** (#69). `reelplanner align change` puts the work in
+  your checkout on a page, and `align change --pr <number or URL>` a pull request, on a new page or one you have open.
+  The agent draws it; click a part for its code, draw on the picture, switch before and after, and ask. What the agent
+  chose without asking you is marked on the drawing and listed, each with Keep, Adjust and Ask, and one that changes
+  after you answered is asked again. The page says how many changed lines were asked for, decided or routine, and which
+  have no reason given. A pull request also gets its files, riskiest first, and a review you send to the agent or post
+  to GitHub.
 - **`reelplanner align`, experimental** (#57): talk a part of the code through with a voice partner, a model that hears
   you and sees your screen, while the coding agent keeps one live page of each question, what you said, what the code
   does and how each difference was settled. `align new`, `serve`, `prompt` and `check`; the page reads the lines an

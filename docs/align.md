@@ -336,6 +336,55 @@ built the section shows the lines that were written, for you to say back what th
 What happens after: a `code-wrong` is a fix and a `plan-changes` is a choice, and both go into a plan. Nothing
 from a session enters the decision log by itself: only an answer to a plan's question is a decision.
 
+### A change, and what the agent decided in it
+
+A page can hold a change that is there already: what was just built in the session, a branch, or a pull request. They are
+one kind of thing, so they share one page, one way to answer and one record.
+
+```bash
+reelplanner align change                       # the work in this checkout since it left the default branch
+reelplanner align change <dir>                 # the same, on a page you already have
+reelplanner align change [<dir>] --pr 42       # a pull request of this repo: fetched, not checked out
+```
+
+It needs git, and for a pull request the GitHub CLI, signed in. Run it again to bring the change up to date. When you open
+a pull request from work that is on the page, `--pr` puts it in that work's place and keeps what was written about it.
+
+**What the agent decided.** You ask for a thing in general, and the agent settles the rest. It writes each such choice in
+the session's `decisions.md` as it makes it: what it chose, instead of what, why, and the lines. The rows and tags are
+those of `walkthrough.md`. A choice you would notice, could not easily undo, or that is not what was agreed is marked on
+the drawing with its number and waits for you; the rest are a list. On each:
+
+- **Keep**: settled. It lapses if the choice, its reason or its code changes, and you are asked again.
+- **Adjust**: say what it should do instead. The agent changes it, and it comes back.
+- **Ask**: a question. The decision stays open.
+
+Your answers are kept in the session, and go with the review of a pull request. They are not entered in the decision log.
+
+**Whether any are missing.** `decisions.md` also says what you asked for and what is routine, each with its lines. Every
+changed line then comes under one of the three or under nothing, and the page lists the places under nothing.
+`align check --done` fails while there are any. A whole file of code under one line is pointed out, since a decision in it
+is easy to miss. This cannot promise that nothing is missing: it shows that a line has a reason, not that the reason is
+right, and something left out of a change has no lines. So the skill has a second agent, which did not write the change,
+look for decisions the first did not list.
+
+**On the drawing.** Click a part for the code it stands for, with what it replaced. Draw on it with a pen, an arrow or a
+box: the agent gets your words, the parts the mark touches and a picture. `data-when="before"` and `"after"` make a switch.
+
+**A pull request** also has a page of its files, those where a mistake would be silent or costly first
+(`scripts/lib/guide/risk.mjs`; `review.risky` in `.reelplanner/config.json` names the risky paths), where a click on a line
+comments on it. "Keep for the review" holds a remark until you finish. Finish says which risky files you have not marked as
+looked at, which decisions have no answer, and what GitHub will not get: a drawing goes as words, and what you only asked is
+not posted. **Post to GitHub** posts as you, through `gh`. On your own pull request GitHub takes only comments, so the
+verdict is said in the text.
+
+The agent wrote the page after reading someone else's code, so on a page about a pull request no script in `page.html` runs
+and nothing loads from the network. Something that moves or responds goes in an `.html` file in the folder, shown in an
+`<iframe>`.
+
+Not there yet: other people's comments on the pull request, a comment on several lines, and a pull request of a repo you
+have no checkout of.
+
 ## What is not known
 
 - Whether a voice partner holds back from explaining until you have spoken, and from giving an answer before
