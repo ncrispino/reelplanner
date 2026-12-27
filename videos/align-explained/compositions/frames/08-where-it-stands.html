@@ -1,0 +1,159 @@
+<template>
+<style>
+  #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--rp-paper); }
+  .f08-where-it-stands-desk { position:absolute; left:90px; top:50px; width:1740px; height:835px; box-sizing:border-box; border-radius:16px; background:var(--rp-tile); border:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f08-where-it-stands-win { position:absolute; box-sizing:border-box; border-radius:10px; overflow:hidden; border:1px solid rgba(var(--rp-ink-rgb),0.22); box-shadow:0 1px 3px rgba(var(--rp-shadow-rgb),0.08), 0 4px 16px rgba(var(--rp-shadow-rgb),0.06); }
+  .f08-where-it-stands-bar { height:46px; display:flex; align-items:center; gap:9px; padding:0 16px; box-sizing:border-box; }
+  .f08-where-it-stands-bar u { width:13px; height:13px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.22); }
+  .f08-where-it-stands-br { left:120px; top:100px; width:1130px; height:755px; background:var(--rp-paper); }
+  .f08-where-it-stands-br .f08-where-it-stands-bar { background:var(--rp-tile-2); border-bottom:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f08-where-it-stands-addr { margin-left:14px; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f08-where-it-stands-pg { padding:24px 38px; }
+  .f08-where-it-stands-top { display:flex; align-items:center; font:500 50px/1.1 "EB Garamond"; letter-spacing:-0.012em; color:var(--rp-ink); height:58px; }
+  .f08-where-it-stands-cnt { margin-left:auto; position:relative; width:200px; height:40px; }
+  .f08-where-it-stands-pill { position:absolute; right:0; top:0; font:500 22px/1 "Inter"; padding:9px 16px; border-radius:999px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); color:rgba(var(--rp-ink-rgb),0.8); white-space:nowrap; background:var(--rp-paper); }
+  .f08-where-it-stands-pill.hot { background:var(--rp-coral); border-color:var(--rp-coral); color:var(--rp-paper); }
+  .f08-where-it-stands-pill.ink { border-color:var(--rp-ink); color:var(--rp-ink); }
+  .f08-where-it-stands-pill.done { background:var(--rp-tile); }
+  .f08-where-it-stands-none { margin-top:30px; font:italic 400 32px/1.4 "EB Garamond"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f08-where-it-stands-sec { margin-top:16px; padding:18px 24px 20px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); background:var(--rp-paper); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06), 0 8px 24px rgba(var(--rp-shadow-rgb),0.07); }
+  .f08-where-it-stands-h { display:flex; align-items:center; gap:14px; font:600 28px/1.2 "Inter"; color:var(--rp-ink); height:42px; }
+  .f08-where-it-stands-h em { font:600 20px/34px "Inter"; font-style:normal; width:34px; height:34px; border-radius:50%; text-align:center; background:var(--rp-ink); color:var(--rp-paper); }
+  .f08-where-it-stands-chips { margin-left:auto; position:relative; width:260px; height:40px; }
+  .f08-where-it-stands-pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px; }
+  .f08-where-it-stands-pair b { display:block; font:600 16px/1 "Inter"; letter-spacing:0.09em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:8px; }
+  .f08-where-it-stands-pair p { margin:0; font:400 26px/1.25 "Inter"; color:var(--rp-ink); }
+  .f08-where-it-stands-ul { position:relative; white-space:nowrap; }
+  .f08-where-it-stands-ul i { position:absolute; left:0; right:0; bottom:-3px; height:4px; background:var(--rp-ink); transform-origin:0 50%; transform:scaleX(0); }
+  .f08-where-it-stands-ex { position:relative; margin-top:14px; border-radius:10px; overflow:hidden; background:var(--rp-slab); }
+  .f08-where-it-stands-cap { font:600 26px/1 "JetBrains Mono"; padding:13px 18px 6px; color:var(--rp-slab-ink); }
+  .f08-where-it-stands-cap span { font-weight:400; color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f08-where-it-stands-ln { display:flex; font:400 26px/1.5 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; padding:0 18px; }
+  .f08-where-it-stands-ln i { font-style:normal; color:rgba(var(--rp-slab-ink-rgb),0.72); width:54px; }
+  .f08-where-it-stands-lines { padding:2px 0 10px; }
+  .f08-where-it-stands-ring { position:absolute; left:6px; width:560px; height:40px; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:8px; }
+  .f08-where-it-stands-ask { margin-top:14px; display:flex; align-items:center; gap:16px; font:500 36px/1.15 "EB Garamond"; color:var(--rp-ink); background:var(--rp-tile); border-radius:12px; padding:14px 20px; }
+  .f08-where-it-stands-set { margin-top:14px; padding-top:12px; border-top:1px dashed rgba(var(--rp-ink-rgb),0.22); font:400 25px/1.3 "Inter"; color:var(--rp-ink); }
+  .f08-where-it-stands-sum { margin-top:14px; border:2.5px solid var(--rp-ink); border-radius:10px; padding:16px 22px; height:168px; box-sizing:border-box; }
+  .f08-where-it-stands-sum b { display:block; font:600 26px/1 "Inter"; margin-bottom:10px; color:var(--rp-ink); }
+  .f08-where-it-stands-sum p { margin:0; font:400 24px/1.4 "Inter"; color:var(--rp-ink); }
+  .f08-where-it-stands-row { display:flex; align-items:center; gap:14px; height:64px; margin-top:14px; padding:0 24px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); font:600 27px/1 "Inter"; color:var(--rp-ink); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06); }
+  .f08-where-it-stands-row em { font:600 20px/34px "Inter"; font-style:normal; width:34px; height:34px; border-radius:50%; text-align:center; background:var(--rp-ink); color:var(--rp-paper); }
+  .f08-where-it-stands-rows { margin-top:0; }
+  .f08-where-it-stands-tm { left:1280px; top:100px; width:520px; height:452px; background:var(--rp-slab); }
+  .f08-where-it-stands-tm .f08-where-it-stands-bar { background:var(--rp-slab-bar); }
+  .f08-where-it-stands-tm .f08-where-it-stands-bar u { background:rgba(var(--rp-slab-ink-rgb),0.3); }
+  .f08-where-it-stands-tt { margin-left:14px; font:500 22px/1 "Inter"; color:rgba(var(--rp-slab-ink-rgb),0.75); }
+  .f08-where-it-stands-tb { padding:12px 22px; }
+  .f08-where-it-stands-tl { font:400 26px/1.46 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; height:38px; }
+  .f08-where-it-stands-tl.in { color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f08-where-it-stands-you { position:absolute; left:1280px; top:572px; width:520px; }
+  .f08-where-it-stands-tag { font:600 18px/1 "Inter"; letter-spacing:0.1em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f08-where-it-stands-say { position:absolute; left:0; top:28px; width:520px; font:italic 400 38px/1.15 "EB Garamond"; color:var(--rp-ink); }
+  .f08-where-it-stands-vp { position:absolute; left:1280px; top:716px; width:520px; height:140px; }
+  .f08-where-it-stands-dot { position:absolute; left:6px; top:34px; width:54px; height:54px; border-radius:50%; background:var(--rp-data); }
+  .f08-where-it-stands-pulse { position:absolute; left:-4px; top:24px; width:74px; height:74px; box-sizing:border-box; border-radius:50%; border:3px solid var(--rp-data); opacity:0; }
+  .f08-where-it-stands-vp .f08-where-it-stands-tag { position:absolute; left:92px; top:0; }
+  .f08-where-it-stands-vp .f08-where-it-stands-say { left:92px; width:425px; font:400 29px/1.25 "Inter"; font-style:normal; }
+  .f08-where-it-stands-glow { position:absolute; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:12px; opacity:0; }
+  .f08-where-it-stands-note { position:absolute; font:500 26px/1 "Inter"; color:var(--rp-ink); background:var(--rp-paper); border:1.5px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:10px 20px; white-space:nowrap; }
+  .f08-where-it-stands-or { position:absolute; left:1152px; top:716px; width:640px; }
+  .f08-where-it-stands-or .f08-where-it-stands-opt { display:inline-block; margin:28px 14px 0 0; font:500 28px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:12px 22px; }
+  .f08-where-it-stands-dg { display:flex; align-items:center; gap:10px; margin-top:14px; height:56px; }
+  .f08-where-it-stands-dg span { font:500 25px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.45); border-radius:8px; padding:12px 16px; white-space:nowrap; background:var(--rp-paper); }
+  .f08-where-it-stands-dg i { font:400 26px/1 "Inter"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f08-where-it-stands-line { margin-top:14px; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f08-where-it-stands-line b { font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-right:12px; }
+  .f08-where-it-stands-stms { position:relative; margin-top:14px; padding:4px 24px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06), 0 8px 24px rgba(var(--rp-shadow-rgb),0.07); }
+  .f08-where-it-stands-stm { position:relative; display:flex; align-items:center; height:58px; font:400 27px/1 "Inter"; color:var(--rp-ink); padding-left:40px; }
+  .f08-where-it-stands-stm code { margin-left:auto; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.75); background:var(--rp-tile); padding:6px 12px; border-radius:8px; }
+  .f08-where-it-stands-stm small { margin-left:14px; font:600 22px/1 "Inter"; color:var(--rp-coral-deep); }
+  .f08-where-it-stands-lit { position:absolute; left:23px; top:22px; width:22px; height:22px; border-radius:50%; background:var(--rp-coral); opacity:0; }
+  .f08-where-it-stands-play { margin-top:14px; display:inline-flex; align-items:center; gap:16px; border-radius:999px; padding:10px 22px; font:500 24px/1 "Inter"; background:var(--rp-ink); color:var(--rp-paper); }
+  .f08-where-it-stands-play b { font-weight:500; color:var(--rp-paper); position:relative; display:inline-block; width:90px; height:24px; }
+  .f08-where-it-stands-play b span { position:absolute; left:0; top:0; white-space:nowrap; }
+  .f08-where-it-stands-eye { font:600 16px/1 "Inter"; letter-spacing:0.12em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:6px; }
+  .f08-where-it-stands-said, .f08-where-it-stands-does { padding:14px 18px; border-radius:10px; }
+  .f08-where-it-stands-said { background:var(--rp-tile); } .f08-where-it-stands-does { border:1.5px solid var(--rp-ink); }
+  .f08-where-it-stands-ask u { flex:none; text-decoration:none; width:40px; height:40px; border-radius:50%; background:var(--rp-ink); color:var(--rp-paper); font:600 24px/40px "Inter"; text-align:center; }
+  .f08-where-it-stands-sv { display:block; margin-top:12px; overflow:visible; }
+  .f08-where-it-stands-sv rect { fill:var(--rp-tile); stroke:rgba(var(--rp-ink-rgb),0.3); stroke-width:1.5; }
+  .f08-where-it-stands-sv text { font:500 24px "Inter"; fill:var(--rp-ink); text-anchor:middle; }
+  .f08-where-it-stands-sv text.st { text-anchor:start; }
+  .f08-where-it-stands-sv text.sm { font:500 20px "Inter"; fill:rgba(var(--rp-ink-rgb),0.72); }
+  .f08-where-it-stands-sv path, .f08-where-it-stands-sv line { fill:none; stroke:rgba(var(--rp-ink-rgb),0.55); stroke-width:2.5; stroke-linecap:round; }
+  .f08-where-it-stands-sv .hd { fill:rgba(var(--rp-ink-rgb),0.55); stroke:none; }
+  .f08-where-it-stands-sv .bar { fill:var(--rp-ink); stroke:none; }
+  .f08-where-it-stands-sv circle { fill:var(--rp-ink); }
+  .f08-where-it-stands-sv .thick { stroke:var(--rp-ink); stroke-width:7; }
+  .f08-where-it-stands-cols { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start; }
+  .f08-where-it-stands-stm::before { content:""; position:absolute; left:4px; top:23px; width:12px; height:12px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.35); }
+  .f08-where-it-stands-stms::before { content:""; position:absolute; left:33px; top:34px; bottom:34px; width:2px; background:rgba(var(--rp-ink-rgb),0.2); }
+  .f08-where-it-stands-title { position:absolute; left:0; width:1920px; top:330px; text-align:center; font:400 132px/1 "EB Garamond"; letter-spacing:-0.022em; color:var(--rp-ink); }
+  .f08-where-it-stands-sub { position:absolute; left:0; width:1920px; top:510px; text-align:center; font:500 44px/1 "JetBrains Mono"; color:var(--rp-ink); }
+  .f08-where-it-stands-sub span { background:var(--rp-tile); padding:12px 26px; border-radius:10px; }
+  .f08-where-it-stands-st { position:absolute; left:1280px; width:520px; display:flex; align-items:center; gap:22px; }
+  .f08-where-it-stands-mk { width:46px; height:46px; flex:none; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font:600 28px/1 "Inter"; }
+  .f08-where-it-stands-mk.ok { background:var(--rp-ink); color:var(--rp-paper); } .f08-where-it-stands-mk.todo { border:5px solid var(--rp-coral); }
+  .f08-where-it-stands-st b { display:block; font:500 34px/1.1 "Inter"; color:var(--rp-ink); } .f08-where-it-stands-st span { display:block; margin-top:6px; font:400 26px/1.2 "Inter"; color:rgba(var(--rp-ink-rgb),0.8); }
+</style>
+<div id="root" data-composition-id="08-where-it-stands" data-width="1920" data-height="1080" data-duration="12" data-band="bottom">
+
+  <div class="f08-where-it-stands-all">
+  <div class="f08-where-it-stands-desk"></div>
+  <div class="f08-where-it-stands-win f08-where-it-stands-br" data-artifact>
+    <div class="f08-where-it-stands-bar"><u></u><u></u><u></u><span class="f08-where-it-stands-addr" data-label>127.0.0.1:4747/canon</span></div>
+    <div class="f08-where-it-stands-pg"><div class="f08-where-it-stands-eye">The canon · kept between sessions</div><div class="f08-where-it-stands-top">How uploads work<span class="f08-where-it-stands-cnt"><span class="f08-where-it-stands-pill ink">4 statements</span></span></div>
+      <svg class="f08-where-it-stands-sv d1" width="1000" height="118" viewBox="0 0 1000 118"><rect x="0" y="56" width="140" height="56" rx="12"/><text x="70" y="92">a file</text><line x1="148" y1="84" x2="209" y2="84"/><path class="hd" d="M220 84l-13 -7v14z"/><rect x="225" y="56" width="140" height="56" rx="12"/><text x="295" y="92">parts</text><line x1="373" y1="84" x2="434" y2="84"/><path class="hd" d="M445 84l-13 -7v14z"/><rect x="450" y="56" width="140" height="56" rx="12"/><text x="520" y="92">put</text><line x1="598" y1="84" x2="659" y2="84"/><path class="hd" d="M670 84l-13 -7v14z"/><rect x="675" y="56" width="140" height="56" rx="12"/><text x="745" y="92">done ✓</text>
+  <path d="M556 54C580 4,470 4,486 44"/><path class="hd" d="M488 55l-9 -11l13 -3z"/><text class="sm st" x="600" y="30">3 tries · the wait doubles</text></svg>
+      <div class="f08-where-it-stands-stms"><div class="f08-where-it-stands-stm m1">A file is sent in parts.<code>upload.js:12</code></div><div class="f08-where-it-stands-stm m2">A failed part is tried 3 times.<code>upload.js:3</code></div><div class="f08-where-it-stands-stm m3">The wait doubles each time.<code>upload.js:5</code><small class="stale">changed since checked</small></div><div class="f08-where-it-stands-stm m4">Cancelled parts are kept a day.<code>upload.js:67</code></div><i class="f08-where-it-stands-lit"></i></div>
+      <div class="f08-where-it-stands-play">◀<span>Play</span>▶<b><span>3 of 4</span></b></div>
+      <div class="f08-where-it-stands-ex x1"><div class="f08-where-it-stands-cap" data-label>src/upload.js<span> · line 5</span></div><div class="f08-where-it-stands-lines">
+          <div class="f08-where-it-stands-ln"><i>5</i>  await wait(10_000 * 2 ** n);</div></div></div></div>
+  </div>
+  <div class="f08-where-it-stands-win f08-where-it-stands-tm" data-artifact>
+    <div class="f08-where-it-stands-bar"><u></u><u></u><u></u><span class="f08-where-it-stands-tt" data-label>coding agent</span></div>
+    <div class="f08-where-it-stands-tb">
+      <div class="f08-where-it-stands-tl t10 in">> walk me through a retry</div>
+      <div class="f08-where-it-stands-tl t11">● Drew the loop · upload.js:5</div>
+      <div class="f08-where-it-stands-tl t12 in">> want: no retry on a 400</div>
+      <div class="f08-where-it-stands-tl t13">● Building it</div>
+      <div class="f08-where-it-stands-tl t14 in">> quiz me</div>
+      <div class="f08-where-it-stands-tl t15">● Asked: parts after cancel?</div>
+      <div class="f08-where-it-stands-tl t16">● Missed. Drew that part</div>
+      <div class="f08-where-it-stands-tl t17">● 4 statements → the canon</div>
+      <div class="f08-where-it-stands-tl t18">● Pinned each to its lines</div>
+    </div>
+  </div>
+  <div class="f08-where-it-stands-you"><div class="f08-where-it-stands-tag ytag">You</div></div>
+  <div class="f08-where-it-stands-vp"><i class="f08-where-it-stands-pulse"></i><i class="f08-where-it-stands-dot"></i><div class="f08-where-it-stands-tag">Voice partner</div></div>
+
+  <i class="f08-where-it-stands-glow g1" style="left:114px; top:94px; width:1142px; height:767px"></i>
+  <div class="f08-where-it-stands-st a" style="top:590px"><i class="f08-where-it-stands-mk ok">✓</i><div><b>Works today</b><span>a session&rsquo;s page, and the canon</span></div></div>
+  <div class="f08-where-it-stands-st b" style="top:716px"><i class="f08-where-it-stands-mk todo"></i><div><b>Not yet run</b><span>a real voice session</span></div></div>
+  </div>
+</div>
+<script src="assets/vendor/gsap.min.js"></script>
+<script>
+(function () {
+  var ID = "08-where-it-stands";
+  var root = document.querySelector('[data-composition-id="' + ID + '"]');
+  var q = function (s) { return root.querySelector(s); }, qa = function (s) { return root.querySelectorAll(s); };
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
+  window.__timelines[ID] = tl;
+  var DUR = 9.899, E = "power3.out";
+  var show = function (s, t, y) { tl.fromTo(qa(s), { opacity: 0, y: y == null ? 8 : y }, { opacity: 1, y: 0, duration: 0.45, ease: E }, t); };
+  var hide = function (s, t) { tl.to(qa(s), { opacity: 0, duration: 0.25 }, t); };
+  var swap = function (a, b, t) { hide(a, t); tl.to(qa(b), { opacity: 1, duration: 0.3 }, t + 0.2); };
+  var speak = function (t) { tl.fromTo(q(".f08-where-it-stands-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t); tl.fromTo(q(".f08-where-it-stands-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t + 0.7); };
+  var type = function (s, t) { tl.fromTo(qa(s), { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.3 }, t); };
+
+  gsap.set(qa(".f08-where-it-stands-st, .f08-where-it-stands-you, .f08-where-it-stands-vp"), { opacity: 0 }); gsap.set(q(".f08-where-it-stands-lit"), { opacity: 1, y: 116 });
+  tl.to(q(".f08-where-it-stands-glow.g1"), { opacity: 1, duration: 0.3 }, 2.46);
+  hide(".f08-where-it-stands-glow.g1", 3.51);
+  show(".f08-where-it-stands-st.a", 3.71); show(".f08-where-it-stands-st.b", 8.86);
+  tl.to({}, { duration: 0.001 }, DUR - 0.001);
+})();
+</script>
+</template>

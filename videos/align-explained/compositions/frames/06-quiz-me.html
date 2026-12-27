@@ -1,0 +1,163 @@
+<template>
+<style>
+  #root { position:relative; width:100%; height:100%; overflow:hidden; background:var(--rp-paper); }
+  .f06-quiz-me-desk { position:absolute; left:90px; top:50px; width:1740px; height:835px; box-sizing:border-box; border-radius:16px; background:var(--rp-tile); border:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f06-quiz-me-win { position:absolute; box-sizing:border-box; border-radius:10px; overflow:hidden; border:1px solid rgba(var(--rp-ink-rgb),0.22); box-shadow:0 1px 3px rgba(var(--rp-shadow-rgb),0.08), 0 4px 16px rgba(var(--rp-shadow-rgb),0.06); }
+  .f06-quiz-me-bar { height:46px; display:flex; align-items:center; gap:9px; padding:0 16px; box-sizing:border-box; }
+  .f06-quiz-me-bar u { width:13px; height:13px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.22); }
+  .f06-quiz-me-br { left:120px; top:100px; width:1130px; height:755px; background:var(--rp-paper); }
+  .f06-quiz-me-br .f06-quiz-me-bar { background:var(--rp-tile-2); border-bottom:1px solid rgba(var(--rp-ink-rgb),0.14); }
+  .f06-quiz-me-addr { margin-left:14px; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f06-quiz-me-pg { padding:24px 38px; }
+  .f06-quiz-me-top { display:flex; align-items:center; font:500 50px/1.1 "EB Garamond"; letter-spacing:-0.012em; color:var(--rp-ink); height:58px; }
+  .f06-quiz-me-cnt { margin-left:auto; position:relative; width:200px; height:40px; }
+  .f06-quiz-me-pill { position:absolute; right:0; top:0; font:500 22px/1 "Inter"; padding:9px 16px; border-radius:999px; border:1.5px solid rgba(var(--rp-ink-rgb),0.22); color:rgba(var(--rp-ink-rgb),0.8); white-space:nowrap; background:var(--rp-paper); }
+  .f06-quiz-me-pill.hot { background:var(--rp-coral); border-color:var(--rp-coral); color:var(--rp-paper); }
+  .f06-quiz-me-pill.ink { border-color:var(--rp-ink); color:var(--rp-ink); }
+  .f06-quiz-me-pill.done { background:var(--rp-tile); }
+  .f06-quiz-me-none { margin-top:30px; font:italic 400 32px/1.4 "EB Garamond"; color:rgba(var(--rp-ink-rgb),0.7); }
+  .f06-quiz-me-sec { margin-top:16px; padding:18px 24px 20px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); background:var(--rp-paper); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06), 0 8px 24px rgba(var(--rp-shadow-rgb),0.07); }
+  .f06-quiz-me-h { display:flex; align-items:center; gap:14px; font:600 28px/1.2 "Inter"; color:var(--rp-ink); height:42px; }
+  .f06-quiz-me-h em { font:600 20px/34px "Inter"; font-style:normal; width:34px; height:34px; border-radius:50%; text-align:center; background:var(--rp-ink); color:var(--rp-paper); }
+  .f06-quiz-me-chips { margin-left:auto; position:relative; width:260px; height:40px; }
+  .f06-quiz-me-pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:14px; }
+  .f06-quiz-me-pair b { display:block; font:600 16px/1 "Inter"; letter-spacing:0.09em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:8px; }
+  .f06-quiz-me-pair p { margin:0; font:400 26px/1.25 "Inter"; color:var(--rp-ink); }
+  .f06-quiz-me-ul { position:relative; white-space:nowrap; }
+  .f06-quiz-me-ul i { position:absolute; left:0; right:0; bottom:-3px; height:4px; background:var(--rp-ink); transform-origin:0 50%; transform:scaleX(0); }
+  .f06-quiz-me-ex { position:relative; margin-top:14px; border-radius:10px; overflow:hidden; background:var(--rp-slab); }
+  .f06-quiz-me-cap { font:600 26px/1 "JetBrains Mono"; padding:13px 18px 6px; color:var(--rp-slab-ink); }
+  .f06-quiz-me-cap span { font-weight:400; color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f06-quiz-me-ln { display:flex; font:400 26px/1.5 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; padding:0 18px; }
+  .f06-quiz-me-ln i { font-style:normal; color:rgba(var(--rp-slab-ink-rgb),0.72); width:54px; }
+  .f06-quiz-me-lines { padding:2px 0 10px; }
+  .f06-quiz-me-ring { position:absolute; left:6px; width:560px; height:40px; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:8px; }
+  .f06-quiz-me-ask { margin-top:14px; display:flex; align-items:center; gap:16px; font:500 36px/1.15 "EB Garamond"; color:var(--rp-ink); background:var(--rp-tile); border-radius:12px; padding:14px 20px; }
+  .f06-quiz-me-set { margin-top:14px; padding-top:12px; border-top:1px dashed rgba(var(--rp-ink-rgb),0.22); font:400 25px/1.3 "Inter"; color:var(--rp-ink); }
+  .f06-quiz-me-sum { margin-top:14px; border:2.5px solid var(--rp-ink); border-radius:10px; padding:16px 22px; height:168px; box-sizing:border-box; }
+  .f06-quiz-me-sum b { display:block; font:600 26px/1 "Inter"; margin-bottom:10px; color:var(--rp-ink); }
+  .f06-quiz-me-sum p { margin:0; font:400 24px/1.4 "Inter"; color:var(--rp-ink); }
+  .f06-quiz-me-row { display:flex; align-items:center; gap:14px; height:64px; margin-top:14px; padding:0 24px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); font:600 27px/1 "Inter"; color:var(--rp-ink); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06); }
+  .f06-quiz-me-row em { font:600 20px/34px "Inter"; font-style:normal; width:34px; height:34px; border-radius:50%; text-align:center; background:var(--rp-ink); color:var(--rp-paper); }
+  .f06-quiz-me-rows { margin-top:0; }
+  .f06-quiz-me-tm { left:1280px; top:100px; width:520px; height:452px; background:var(--rp-slab); }
+  .f06-quiz-me-tm .f06-quiz-me-bar { background:var(--rp-slab-bar); }
+  .f06-quiz-me-tm .f06-quiz-me-bar u { background:rgba(var(--rp-slab-ink-rgb),0.3); }
+  .f06-quiz-me-tt { margin-left:14px; font:500 22px/1 "Inter"; color:rgba(var(--rp-slab-ink-rgb),0.75); }
+  .f06-quiz-me-tb { padding:12px 22px; }
+  .f06-quiz-me-tl { font:400 26px/1.46 "JetBrains Mono"; color:var(--rp-slab-ink); white-space:pre; height:38px; }
+  .f06-quiz-me-tl.in { color:rgba(var(--rp-slab-ink-rgb),0.72); }
+  .f06-quiz-me-you { position:absolute; left:1280px; top:572px; width:520px; }
+  .f06-quiz-me-tag { font:600 18px/1 "Inter"; letter-spacing:0.1em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f06-quiz-me-say { position:absolute; left:0; top:28px; width:520px; font:italic 400 38px/1.15 "EB Garamond"; color:var(--rp-ink); }
+  .f06-quiz-me-vp { position:absolute; left:1280px; top:716px; width:520px; height:140px; }
+  .f06-quiz-me-dot { position:absolute; left:6px; top:34px; width:54px; height:54px; border-radius:50%; background:var(--rp-data); }
+  .f06-quiz-me-pulse { position:absolute; left:-4px; top:24px; width:74px; height:74px; box-sizing:border-box; border-radius:50%; border:3px solid var(--rp-data); opacity:0; }
+  .f06-quiz-me-vp .f06-quiz-me-tag { position:absolute; left:92px; top:0; }
+  .f06-quiz-me-vp .f06-quiz-me-say { left:92px; width:425px; font:400 29px/1.25 "Inter"; font-style:normal; }
+  .f06-quiz-me-glow { position:absolute; box-sizing:border-box; border:4px solid var(--rp-coral); border-radius:12px; opacity:0; }
+  .f06-quiz-me-note { position:absolute; font:500 26px/1 "Inter"; color:var(--rp-ink); background:var(--rp-paper); border:1.5px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:10px 20px; white-space:nowrap; }
+  .f06-quiz-me-or { position:absolute; left:1152px; top:716px; width:640px; }
+  .f06-quiz-me-or .f06-quiz-me-opt { display:inline-block; margin:28px 14px 0 0; font:500 28px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.3); border-radius:999px; padding:12px 22px; }
+  .f06-quiz-me-dg { display:flex; align-items:center; gap:10px; margin-top:14px; height:56px; }
+  .f06-quiz-me-dg span { font:500 25px/1 "Inter"; color:var(--rp-ink); border:2px solid rgba(var(--rp-ink-rgb),0.45); border-radius:8px; padding:12px 16px; white-space:nowrap; background:var(--rp-paper); }
+  .f06-quiz-me-dg i { font:400 26px/1 "Inter"; font-style:normal; color:rgba(var(--rp-ink-rgb),0.66); }
+  .f06-quiz-me-line { margin-top:14px; font:400 26px/1.3 "Inter"; color:var(--rp-ink); }
+  .f06-quiz-me-line b { font:600 17px/1 "Inter"; letter-spacing:0.08em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-right:12px; }
+  .f06-quiz-me-stms { position:relative; margin-top:14px; padding:4px 24px; border-radius:14px; border:1px solid rgba(var(--rp-ink-rgb),0.14); box-shadow:0 1px 2px rgba(var(--rp-shadow-rgb),0.06), 0 8px 24px rgba(var(--rp-shadow-rgb),0.07); }
+  .f06-quiz-me-stm { position:relative; display:flex; align-items:center; height:58px; font:400 27px/1 "Inter"; color:var(--rp-ink); padding-left:40px; }
+  .f06-quiz-me-stm code { margin-left:auto; font:400 26px/1 "JetBrains Mono"; color:rgba(var(--rp-ink-rgb),0.75); background:var(--rp-tile); padding:6px 12px; border-radius:8px; }
+  .f06-quiz-me-stm small { margin-left:14px; font:600 22px/1 "Inter"; color:var(--rp-coral-deep); }
+  .f06-quiz-me-lit { position:absolute; left:23px; top:22px; width:22px; height:22px; border-radius:50%; background:var(--rp-coral); opacity:0; }
+  .f06-quiz-me-play { margin-top:14px; display:inline-flex; align-items:center; gap:16px; border-radius:999px; padding:10px 22px; font:500 24px/1 "Inter"; background:var(--rp-ink); color:var(--rp-paper); }
+  .f06-quiz-me-play b { font-weight:500; color:var(--rp-paper); position:relative; display:inline-block; width:90px; height:24px; }
+  .f06-quiz-me-play b span { position:absolute; left:0; top:0; white-space:nowrap; }
+  .f06-quiz-me-eye { font:600 16px/1 "Inter"; letter-spacing:0.12em; text-transform:uppercase; color:rgba(var(--rp-ink-rgb),0.66); margin-bottom:6px; }
+  .f06-quiz-me-said, .f06-quiz-me-does { padding:14px 18px; border-radius:10px; }
+  .f06-quiz-me-said { background:var(--rp-tile); } .f06-quiz-me-does { border:1.5px solid var(--rp-ink); }
+  .f06-quiz-me-ask u { flex:none; text-decoration:none; width:40px; height:40px; border-radius:50%; background:var(--rp-ink); color:var(--rp-paper); font:600 24px/40px "Inter"; text-align:center; }
+  .f06-quiz-me-sv { display:block; margin-top:12px; overflow:visible; }
+  .f06-quiz-me-sv rect { fill:var(--rp-tile); stroke:rgba(var(--rp-ink-rgb),0.3); stroke-width:1.5; }
+  .f06-quiz-me-sv text { font:500 24px "Inter"; fill:var(--rp-ink); text-anchor:middle; }
+  .f06-quiz-me-sv text.st { text-anchor:start; }
+  .f06-quiz-me-sv text.sm { font:500 20px "Inter"; fill:rgba(var(--rp-ink-rgb),0.72); }
+  .f06-quiz-me-sv path, .f06-quiz-me-sv line { fill:none; stroke:rgba(var(--rp-ink-rgb),0.55); stroke-width:2.5; stroke-linecap:round; }
+  .f06-quiz-me-sv .hd { fill:rgba(var(--rp-ink-rgb),0.55); stroke:none; }
+  .f06-quiz-me-sv .bar { fill:var(--rp-ink); stroke:none; }
+  .f06-quiz-me-sv circle { fill:var(--rp-ink); }
+  .f06-quiz-me-sv .thick { stroke:var(--rp-ink); stroke-width:7; }
+  .f06-quiz-me-cols { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; align-items:start; }
+  .f06-quiz-me-stm::before { content:""; position:absolute; left:4px; top:23px; width:12px; height:12px; border-radius:50%; background:rgba(var(--rp-ink-rgb),0.35); }
+  .f06-quiz-me-stms::before { content:""; position:absolute; left:33px; top:34px; bottom:34px; width:2px; background:rgba(var(--rp-ink-rgb),0.2); }
+  .f06-quiz-me-title { position:absolute; left:0; width:1920px; top:330px; text-align:center; font:400 132px/1 "EB Garamond"; letter-spacing:-0.022em; color:var(--rp-ink); }
+  .f06-quiz-me-sub { position:absolute; left:0; width:1920px; top:510px; text-align:center; font:500 44px/1 "JetBrains Mono"; color:var(--rp-ink); }
+  .f06-quiz-me-sub span { background:var(--rp-tile); padding:12px 26px; border-radius:10px; }
+  .f06-quiz-me-st { position:absolute; left:1280px; width:520px; display:flex; align-items:center; gap:22px; }
+  .f06-quiz-me-mk { width:46px; height:46px; flex:none; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center; font:600 28px/1 "Inter"; }
+  .f06-quiz-me-mk.ok { background:var(--rp-ink); color:var(--rp-paper); } .f06-quiz-me-mk.todo { border:5px solid var(--rp-coral); }
+  .f06-quiz-me-st b { display:block; font:500 34px/1.1 "Inter"; color:var(--rp-ink); } .f06-quiz-me-st span { display:block; margin-top:6px; font:400 26px/1.2 "Inter"; color:rgba(var(--rp-ink-rgb),0.8); }
+</style>
+<div id="root" data-composition-id="06-quiz-me" data-width="1920" data-height="1080" data-duration="14.769" data-band="bottom">
+
+  <div class="f06-quiz-me-all">
+  <div class="f06-quiz-me-desk"></div>
+  <div class="f06-quiz-me-win f06-quiz-me-br" data-artifact>
+    <div class="f06-quiz-me-bar"><u></u><u></u><u></u><span class="f06-quiz-me-addr" data-label>127.0.0.1:4747</span></div>
+    <div class="f06-quiz-me-pg"><div class="f06-quiz-me-eye">A session · scratch</div><div class="f06-quiz-me-top">Quiz: uploads<span class="f06-quiz-me-cnt"><span class="f06-quiz-me-pill hot c1">1 for you</span></span></div><div class="f06-quiz-me-none" style="position:absolute">Nothing here yet. Say what you want.</div>
+      <div class="f06-quiz-me-sec s1"><div class="f06-quiz-me-h"><em>1</em>When you cancel<span class="f06-quiz-me-chips"><span class="f06-quiz-me-pill hot o1">Your turn</span><span class="f06-quiz-me-pill done o2">Got it</span></span></div>
+        <div class="f06-quiz-me-ask"><u>?</u>What happens to sent parts when you cancel?</div>
+        <div class="f06-quiz-me-pair"><div class="f06-quiz-me-said said"><b>You said</b><p>They&rsquo;re deleted.</p></div><div class="f06-quiz-me-does does"><b>The code</b><p>They&rsquo;re kept for a day.</p></div></div>
+        <div class="f06-quiz-me-ex x1"><div class="f06-quiz-me-cap" data-label>src/upload.js<span> · line 67</span></div><div class="f06-quiz-me-lines">
+          <div class="f06-quiz-me-ln"><i>67</i>keepParts(upload, { hours: 24 });</div></div></div>
+        <svg class="f06-quiz-me-sv d1" width="1000" height="92" viewBox="0 0 1000 92"><line x1="20" y1="44" x2="980" y2="44"/><line class="thick" x1="20" y1="44" x2="620" y2="44"/><circle cx="20" cy="44" r="10"/><circle cx="620" cy="44" r="10"/>
+  <text x="320" y="24">the sent parts are kept for 24 hours</text><text class="st" x="8" y="84">you cancel</text><text x="620" y="84">deleted</text></svg>
+      </div>
+      <div class="f06-quiz-me-rows r2"><div class="f06-quiz-me-row"><em>2</em>When you resume<span class="f06-quiz-me-chips"><span class="f06-quiz-me-pill hot p1">Your turn</span></span></div></div></div>
+  </div>
+  <div class="f06-quiz-me-win f06-quiz-me-tm" data-artifact>
+    <div class="f06-quiz-me-bar"><u></u><u></u><u></u><span class="f06-quiz-me-tt" data-label>coding agent</span></div>
+    <div class="f06-quiz-me-tb">
+      <div class="f06-quiz-me-tl t8">● Built. Lines are on the page</div>
+      <div class="f06-quiz-me-tl t9 in">> said it back: matched</div>
+      <div class="f06-quiz-me-tl t10 in">> walk me through a retry</div>
+      <div class="f06-quiz-me-tl t11">● Drew the loop · upload.js:5</div>
+      <div class="f06-quiz-me-tl t12 in">> want: no retry on a 400</div>
+      <div class="f06-quiz-me-tl t13">● Building it</div>
+      <div class="f06-quiz-me-tl t14 in">> quiz me</div>
+      <div class="f06-quiz-me-tl t15">● Asked: parts after cancel?</div>
+      <div class="f06-quiz-me-tl t16">● Missed. Drew that part</div>
+    </div>
+  </div>
+  <div class="f06-quiz-me-you"><div class="f06-quiz-me-tag ytag">You</div><div class="f06-quiz-me-say y1">&ldquo;Quiz me.&rdquo;</div><div class="f06-quiz-me-say y2">&ldquo;They&rsquo;re deleted.&rdquo;</div></div>
+  <div class="f06-quiz-me-vp"><i class="f06-quiz-me-pulse"></i><i class="f06-quiz-me-dot"></i><div class="f06-quiz-me-tag">Voice partner</div><div class="f06-quiz-me-say v1">What happens to sent parts when you cancel?</div><div class="f06-quiz-me-say v2">So what does a resume within a day reuse?</div></div>
+
+  </div>
+</div>
+<script src="assets/vendor/gsap.min.js"></script>
+<script>
+(function () {
+  var ID = "06-quiz-me";
+  var root = document.querySelector('[data-composition-id="' + ID + '"]');
+  var q = function (s) { return root.querySelector(s); }, qa = function (s) { return root.querySelectorAll(s); };
+  window.__timelines = window.__timelines || {};
+  var tl = gsap.timeline({ paused: true });
+  window.__timelines[ID] = tl;
+  var DUR = 13.269, E = "power3.out";
+  var show = function (s, t, y) { tl.fromTo(qa(s), { opacity: 0, y: y == null ? 8 : y }, { opacity: 1, y: 0, duration: 0.45, ease: E }, t); };
+  var hide = function (s, t) { tl.to(qa(s), { opacity: 0, duration: 0.25 }, t); };
+  var swap = function (a, b, t) { hide(a, t); tl.to(qa(b), { opacity: 1, duration: 0.3 }, t + 0.2); };
+  var speak = function (t) { tl.fromTo(q(".f06-quiz-me-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t); tl.fromTo(q(".f06-quiz-me-pulse"), { opacity: 0.9, scale: 0.8 }, { opacity: 0, scale: 1.5, duration: 0.9, ease: "power2.out" }, t + 0.7); };
+  var type = function (s, t) { tl.fromTo(qa(s), { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.3 }, t); };
+
+  gsap.set(qa(".f06-quiz-me-say, .f06-quiz-me-tl.t14, .f06-quiz-me-tl.t15, .f06-quiz-me-tl.t16, .f06-quiz-me-sec, .f06-quiz-me-cnt, .said, .does, .f06-quiz-me-ex, .f06-quiz-me-sv, .f06-quiz-me-pill.o2, .f06-quiz-me-rows"), { opacity: 0 });
+  show(".f06-quiz-me-say.y1", 0.59); show(".f06-quiz-me-tl.t14", 1.09);
+  hide(".f06-quiz-me-none", 1.71); show(".f06-quiz-me-sec", 1.81, 30); show(".f06-quiz-me-cnt", 1.81, 0); show(".f06-quiz-me-tl.t15", 2.11);
+  speak(3.8); show(".f06-quiz-me-say.v1", 3.8);
+  swap(".f06-quiz-me-say.y1", ".f06-quiz-me-say.y2", 6.04); show(".said", 6.85);
+  show(".does", 7.36); show(".f06-quiz-me-ex", 8.67); swap(".f06-quiz-me-pill.o1", ".f06-quiz-me-pill.o2", 9.17);
+  show(".f06-quiz-me-sv", 10.76); tl.from(q(".f06-quiz-me-sv .thick"), { scaleX: 0, transformOrigin: "0 50%", duration: 0.7, ease: E }, 10.86); show(".f06-quiz-me-tl.t16", 10.96);
+  show(".f06-quiz-me-rows", 12.24); speak(12.24); swap(".f06-quiz-me-say.v1", ".f06-quiz-me-say.v2", 12.24);
+  tl.to({}, { duration: 0.001 }, DUR - 0.001);
+})();
+</script>
+</template>

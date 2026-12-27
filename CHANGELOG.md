@@ -7,6 +7,35 @@
   draw on the picture, ask, and the agent answers or redraws while you look (`--wait`, `--answer`). The files are behind
   it, riskiest first, and the page names the changed files the drawings leave out. Send the review to the agent or post
   it to GitHub. No video and no `reel init`. A second skill, `pr-review`, is the agent's side.
+- **`reelplanner align`, experimental** (#57): talk a part of the code through with a voice partner, a model that hears
+  you and sees your screen, while the coding agent keeps one live page of each question, what you said, what the code
+  does and how each difference was settled. `align new`, `serve`, `prompt` and `check`; the page reads the lines an
+  `at:` names from the repo, so `align.md` holds no code. A skill of its own, `skills/align/`
+  ([docs/align.md](docs/align.md)). No session with a real voice partner has been run yet.
+  - A section can show a drawing (`show:` an `.svg`, an image or an `.html` in the session's folder), marked with the
+    lines it is drawn from or as an unchecked sketch; a file dropped in `sketches/` appears with no line in `align.md`.
+  - `align new --html`: the page is one free HTML page the agent writes (`page.html`), with code still read from the
+    repo (`<rp-code at="…">`) and the state still marked (`data-status`, `data-build`, `id="summary"`).
+  - `align canon` and `align pin`: one kept page a repo (`.reelplanner/canon/page.html`) of what the code does, each
+    statement naming its lines (`data-at`) and pinned to them, so a statement whose lines change is marked and fails
+    `check`; `data-step` makes a page something to play through; a video in the folder plays on the page.
+  - An `at` with no line numbers shows the whole file.
+  - Replies from the page: a button with `data-reply`, or the box under the page, sends a choice or a typed direction
+    to the session's `inbox.jsonl`; `align inbox <dir> [--wait <s>]` gives them to the agent, and the page shows each
+    as sent, then read.
+  - `align start ["<topic>"]`: a blank surface in one command. It makes a free page holding an empty board (a grid
+    numbered every 100, so a sketch can be said aloud and rebuilt as shapes), serves it, opens it in the browser and
+    prints the line that hands it to the coding agent (`Align: take <dir>`). `align open [<dir>]` shows a session's
+    page again, on the server it already has or a new one.
+  - Replies are answered from a bar at the bottom of the window, which stays put when the agent writes to the page:
+    the last question's buttons, a box for a direction (with text selected, a comment on that text), every reply
+    sent and whether the inbox command has printed it. `align inbox --wait` marks the inbox as watched while it
+    waits, so the bar says "Inbox watched" or "Inbox not watched: tell the agent in its chat", and after a minute
+    unread tells the person to say it in chat. It never says the agent saw a reply.
+  - `align inbox --wait` ends, taking nothing, when the command that started it has gone, and marks a reply read only
+    once it has been written out: a watch an app has stopped can no longer show a reply as read that reached no one.
+  - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is
+    built and said back after.
 
 ## 0.5.0 (2026-11-19)
 

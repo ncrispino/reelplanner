@@ -1,0 +1,308 @@
+# Align: talk a part of the code through, and settle where you and it differ
+
+**Experimental** ([#57](https://github.com/ncrispino/reelplanner/issues/57)). The page and its checks are tested;
+a whole session with a real voice partner has not been run yet. [What is not known](#what-is-not-known) lists what
+the first ones should tell us.
+
+You and your agent often picture the same code differently, and it shows up late: a plan that misses the point,
+a change that surprises. reelplanner's videos explain in one direction, agent to person. An alignment session
+goes both ways, out loud:
+
+1. You say how you think a part of the code works, to a **voice partner**: a model that hears you and sees your
+   screen.
+2. Your **coding agent**, which can read the repo, checks what you said against the code and puts each
+   difference on one **page**, with the lines that show it.
+3. You talk each difference through until you settle it: *got it*, *the plan changes*, or *the code is wrong*.
+
+The page is built as you go, and its file is the record.
+
+## Who does what
+
+| | Hears you | Sees your screen | Reads the repo | Writes the page |
+|---|---|---|---|---|
+| The voice partner | yes | yes | no | no |
+| The coding agent (Claude Code, Codex) | no | no | yes | yes |
+
+The voice partner is not part of reelplanner, and anything that can hear you and see a browser tab will do.
+Two that were looked at in December 2026, from their announcements and first coverage, not from use:
+
+| | OpenAI's Skydive | Thinking Machines' Inkling Interaction |
+|---|---|---|
+| Where | the ChatGPT app for Mac; Pro tiers in the US, Business Premium | a browser playground, free, US only; an API by waitlist |
+| Sees | a live video of the whole desktop | a shared screen, one frame a second in the playground |
+| Can use the computer | yes: it can type what you said to the agent itself | no: it tells you what to type |
+| A session | a weekly allowance of hours | six minutes, fifteen a day, in the playground |
+| `align prompt` | `--partner acts` | `--partner talks` |
+
+Both send what is on your screen to their maker. The page masks keys, passwords and email addresses in the lines
+it shows; keep other windows with secrets closed.
+
+## Run one
+
+Install the skill beside plan-to-video:
+
+```bash
+npx skills add "$(npm root -g)/reelplanner" --skill align -g -y
+```
+
+Then, in the repo, ask your agent: "align with me on how a review reaches a session". It runs:
+
+```bash
+reelplanner align new "how a review reaches a session"   # .reelplanner/align/<date>-<slug>/align.md
+reelplanner align serve <dir> --detach                   # the page, at http://127.0.0.1:4747/
+reelplanner align prompt <dir> --partner acts            # what you say or paste to the voice partner
+```
+
+Put the page beside the agent's terminal, start the voice partner with the prompt, and say how you think it
+works. The agent adds a section for each thing you say, each question it has for you, and each thing you ask.
+
+### A blank surface: `align start`
+
+To begin with nothing but a page to work on, say "let's make a new one". One command makes it, serves it and opens
+it in the browser; the voice partner can type it in a terminal, or pass the words to the agent, which runs it:
+
+```bash
+reelplanner align start                    # a blank surface: .reelplanner/align/<date>-surface/page.html, served, opened
+reelplanner align start "the retry path"   # the same, with a title
+reelplanner align open                     # later: the newest session's page again (or: align open <dir>)
+```
+
+`start` prints the page's address and one line that gives the session to the coding agent, which the page shows
+too: `Align: take .reelplanner/align/<date>-surface`. Say or type that line in the agent's message box. The
+agent reads the page's file, starts watching the page, says so in chat, and takes the line off the page.
+`--no-browser` leaves the browser alone. `open` uses the server already running for that session, or starts one;
+what was on the page and everything sent from it are in the session's folder, so they are there after a reload,
+a restart of the server or of the computer.
+
+The surface is one free page (`page.html`) holding a **board**: an empty drawing, 1200 by 600, with a faint grid
+numbered every 100 along the top and the left. Three things happen on it:
+
+- **Drawing.** Draw over the board with the partner's own pen, then say what you drew by the grid: "a box from
+  200,100 to 500,220 called Queue, an arrow from it to a box at 700,100". The partner passes the shapes, places
+  and labels to the agent, which rebuilds them on the board as plain SVG shapes it can move and change. Ink is
+  not read off the screen: the first time through, the relay is by hand, and what comes of it is a sketch until
+  the agent ties it to lines of code.
+- **Commenting on text.** Select some text on the page and type in the bar at the bottom: the comment reaches the
+  agent with the text it is about.
+- **Answering a choice.** The agent puts the ways forward as buttons; the last question's buttons are also in the
+  bar at the bottom.
+
+What the page says about the code still stands on the repo: code shown with `<rp-code>`, statements with the
+lines they name, as on any page here.
+
+### Starting with a voice partner on the desktop
+
+The same steps are in the skill, which the agent shows in its UI so the voice partner can read them:
+
+1. **Same computer.** The page is served on `127.0.0.1` of the machine the agent runs on. The agent must run on
+   the computer whose screen the voice partner sees (a local terminal or desktop app). A cloud agent's localhost
+   is not reachable from the desktop: if the agent is in the cloud, say so and stop; do not hand out its address.
+2. **The agent makes and serves the page**, then states the address on a line of its own in its UI:
+   `reelplanner align new "<topic>" --html`, then `reelplanner align serve <dir> --detach`, which prints
+   `http://127.0.0.1:<port>/`. The agent checks the page answers (`curl -sI <address>`) before saying
+   `Page: <address>`. For a blank surface, `reelplanner align start` does both and opens the page.
+3. **The voice partner opens that address** in a browser window, moves it to the other monitor and centres it
+   (or beside the agent's UI on one monitor), and says when it can read the page's title. If it cannot open it,
+   it says what it saw and the person opens it.
+4. **Talking goes through the agent's UI.** The voice partner types the person's words into the agent's message
+   box, starting the message with `Said:` for their words as spoken, `Want:` for a change they ask for, and
+   `Partner:` for anything that is the partner's own (a question, something it could not read). The agent answers
+   with one line, `Page updated: <what changed>`, and the content goes on the page.
+   The page can carry the answer too: at a pivot the agent puts each way as a button, and the bar at the bottom
+   of every page has a box for a typed direction (the partner can type the person's words there). The page shows
+   a reply as "sent" when its server has it and "read by the agent's inbox command" once that command has
+   printed it. That is delivery, not attention: it does not show the agent has seen the reply. Answer on the
+   page only while the agent has said it is watching the page and the bar says "Inbox watched"; when it has not
+   said so, when the bar says "Inbox not watched", when nothing visible follows a reply within about a minute
+   (no line in chat, no change on the page), or when the page says "Not sent", say it in the agent's UI instead. When that repeats a reply already given on the page, say so (`Said: … (same as my reply on
+   the page)`), so the agent takes the two as one direction.
+5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
+   with the lines it stands on is checked once pinned. A change asked for and not built is an intention
+   (`data-build="planned"`). Anything else drawn, by the agent or as the partner's overlay, is a sketch until the
+   agent has tied it to lines; an overlay is not saved, so ask the agent to draw what should be kept.
+6. **A visual leads, and the person stays in charge.** Show each topic with whatever fits it: a figure of the
+   path through the code, a table, a video on the page. Tie each part to the lines it stands for where those
+   lines exist, and bring code up when asked for or when it settles a point. Planned work with no code yet is
+   labelled as an intention or a sketch, and gains its links as the lines are written. The person directs aloud:
+   a spoken go-ahead, or a scope they have already agreed, is enough to build. At a pivot, where the work could
+   reasonably go more than one way, the agent and the partner stop and ask, showing the ways on the page;
+   routine steps inside an agreed scope go ahead without asking. The person can redirect at any moment.
+7. **What is kept** goes in `.reelplanner/`: the session's page under `align/`, and what was settled in
+   `canon/page.html` (`reelplanner align canon`).
+
+None of this has been tried with a real voice partner yet.
+
+## The page
+
+Each section is one thing:
+
+- **Your turn**: a question for you. The answer is not on the page until you have given yours, because the guess
+  you commit to is what shows the difference.
+- **You said / The code**: your words beside what the code does, with the lines from the repo under them.
+- **A row of boxes**: an order or a path, with the step the difference is at marked.
+- **Settled**: how you left it.
+
+The page follows the file within a second and brings the section that just changed into view. It is served on
+your machine only, and stops by itself three hours after the last change.
+
+## The record: `align.md`
+
+```
+# How a review reaches a session
+- commit: 26631ac6f0d1
+- started: 2026-12-17
+
+## Where Send goes first
+- ask: Where does a review go when you press Send?
+- said: It starts a headless run every time.
+- code: A waiting session gets it first; the headless run is tried only when none waits.
+- at: scripts/review.mjs:120-128
+- flow: Send -> save -> *waiting session* -> headless run
+- status: got-it
+- settled: The headless run is the fallback, not the default.
+```
+
+- The code is never in the file. An `at:` names lines (at most 40) and the page reads them from the repo, so an
+  excerpt cannot differ from its source, and the file can be committed: it says where the code is, not what it is.
+- `status` is `open`, `matched` (you had it right), `got-it`, `plan-changes` or `code-wrong`.
+- `reelplanner align check <dir>` fails a claim about the code with no `at:`, an `at:` the repo does not hold, and a
+  settled difference that does not say how. `--done` also fails while anything is open or there is no `## Summary`.
+
+### Drawings, and anything else that shows it better
+
+Code is one way to show a thing. `- show: retry.svg` puts a drawing from the session's folder on the page: an `.svg`
+or an image as it is, an `.html` in a frame that cannot reach the page, so it can move or respond.
+
+- An excerpt is read from the repo and cannot be wrong; a drawing is made by someone and can. So the page says what
+  each stands on: "Drawn from src/upload.js:3–6" when its section has `at:` lines, "A sketch: not checked against
+  the code" when it has none. `check --done` names each sketch still on the page.
+- A file saved in the folder's `sketches/` is shown last on the page with no line in `align.md`. That is the way in
+  for a drawing the agent did not make: yours, or the voice partner's if it can save a file. The agent then moves it
+  into a section and checks it.
+
+### Or one free page
+
+`reelplanner align new "<topic>" --html` makes `page.html` in place of `align.md`, and the page is whatever HTML the
+agent writes: diagrams, tables, things to click, laid out however shows the point best. Two things stay fixed, so
+that a free page is still an accurate one and still a record:
+
+- Code is named, never typed: `<rp-code at="src/upload.js:41-44" mark="42"></rp-code>` is replaced by those lines
+  read from the repo. `check` refuses code typed into the page.
+- Where things stand is marked on the page's own elements (`data-status`, `data-build`, `id="summary"`), so
+  `check --done` still knows whether anything is open.
+
+What a free page cannot promise is that a drawing matches the code: that rests on the agent drawing from lines it
+has read and showing them beside the drawing.
+
+An `at` with no line numbers (`<rp-code at="src/upload.js">`, or `- at: src/upload.js`) shows the whole file, up to
+1500 lines, in a box that scrolls.
+
+### The canon: scratch pages, and one page that is kept
+
+A session's page is scratch. `reelplanner align canon` makes the page that is kept, one a repo, at
+`.reelplanner/canon/page.html`: what the code does, condensed, as clean as it can be shown. Sessions start from it
+and write what they settle back into it, and a session's page and the canon link to each other.
+
+- Each statement names the lines it stands on: `<p data-at="src/upload.js:3-5">A failed part waits 30 seconds and
+  is tried again.</p>`.
+- `reelplanner align pin <dir>` records those lines as they are, once the agent has read them and found the
+  statement true. When the lines change, the page marks the statement "changed since checked" and `align check`
+  fails until it is read again and pinned. So the canon cannot quietly fall behind the code; whether a statement
+  was right when it was pinned still rests on the agent having read the lines.
+- `data-step="1"`, `2`, … make it something to watch: Play and the arrow keys light one step at a time. A video
+  saved in the folder plays on the page.
+- `.reelplanner/spec.md`, where a repo has one, says what the system is meant to be and the rules in force; the
+  canon says what the code does. Whether the two should become one is open.
+
+### Answering on the page
+
+At a pivot the agent can put each way forward on the page as a button (`<button data-reply="…">` inside an element
+with `data-pivot="<the question>"`), and every page has a bar at the bottom of the window for a typed direction. A
+click or typed text is saved in the session's folder (`inbox.jsonl`); the agent gets it by running
+`reelplanner align inbox <dir>` (`--wait <seconds>` waits for the next one). Only the page itself can send a
+reply; a request from another site's page is refused.
+
+The bar stays where it is while the agent writes to the page, which the page's own content does not: a section
+added above a button moves the button, and a click aimed from an earlier picture of the screen then lands on
+nothing. So the bar repeats the last question's buttons, and holds, from the top:
+
+- **Sent from this page**: every reply, newest first, each "not read yet" or "read by the inbox command". It is
+  the server's list, so it is the same after a reload and in another window.
+- **Inbox watched until about 14:20**, or **Inbox not watched: tell the agent in its chat**. This says whether an
+  `align inbox --wait` is running now (it leaves a mark, `inbox.watch`, while it waits). A watched inbox means a
+  reply is printed at once; it does not mean the agent will notice.
+- **The last question's choices.** A button fills when the choice is sent and gains a ring when the inbox command
+  has printed it; its size does not change, so the button beside it stays put.
+- **About**: the text selected on the page, which a typed comment is then sent with. Nothing selected: the
+  comment is about the page as a whole.
+- **The box and Send** (Enter sends; Shift+Enter makes a new line). What is typed is kept while the page loads
+  again.
+- **What became of the last reply**: "Sending…", "sent, not read yet", "read by the agent's inbox command", after
+  a minute unread "not read after 1 min: say it in the agent's chat, and that it repeats this reply", or "Not
+  sent" with the reason (the server is gone, or the text is over 2,000 characters).
+
+#### Whether the agent notices a reply
+
+"Read by the agent" on the page means the inbox command printed the reply. Delivery to the inbox and the agent's
+attention are two things: reelplanner does the first; the second comes from the agent's own app, and differs by
+app. What shows attention is something visible: the agent's line in chat, or the page changing.
+
+- **While a watch is known to be live, answer on the page.** An agent whose app can turn a background command's
+  output into a notice (Claude Code's Monitor) keeps one on `align inbox <dir> --wait <seconds>` and starts it
+  again each time it ends or prints a reply. It says in chat when the watch starts and when it has ended.
+- **A watch is bounded.** It lapses at the app's time limit, and a notice arrives between the agent's steps, so a
+  long step delays it.
+- **A reader nobody hears takes nothing.** When an app stops a watch it can leave the inbox command running with
+  no one to print to. The command ends by itself when the command that started it has gone, and marks a reply
+  read only once it has been written out, so a reply is not shown as read when it reached no one.
+- **When no watch is known to be live, use the agent's message box.** That is: the agent has not said it is
+  watching, it has said the watch ended, it has finished its turn, or nothing visible has followed a reply
+  within about a minute, whatever status the page shows. The partner types the person's words there, as in
+  step 4 above.
+- **A reply repeated in chat is one direction, not two.** The partner says it is the same as the reply on the
+  page. When the page's copy reaches the agent later, the agent compares it with what it was told in chat since
+  the reply was sent, does not act on it again, and says so; when it cannot tell, it asks.
+
+The page now says the first of these for itself: the bar reads "Inbox watched" only while an inbox command is
+waiting, and tells the person to use the agent's chat when none is or when a reply has sat unread for a minute.
+It still cannot say the agent saw a reply; only the agent's line in chat or a change to the page does.
+
+What this rests on: one desktop session, in one agent app, on a Node below this repo's floor. With a watch live, a
+clicked choice and a typed reply were each noticed between steps with nothing said in chat, and the page was
+updated. After the watch lapsed, a typed reply sat unread for about a minute until someone wrote in chat. A reply
+sent as a turn was ending started a new turn once; whether a reply wakes an agent that has been idle for long was
+not tried. These are single observations, not a measure of how often it works.
+
+### A change, not only a picture
+
+A session can start from "I want to go through this" or from "add a step to the pipeline", in a repo with code or an
+empty one. A change you ask for is a section too: `- want:` in your words and `- build: planned | building | built`.
+You align on it before it is built, the agent builds it in the background while the talk goes on, and when it is
+built the section shows the lines that were written, for you to say back what they do.
+
+What happens after: a `code-wrong` is a fix and a `plan-changes` is a choice, and both go into a plan. Nothing
+from a session enters the decision log by itself: only an answer to a plan's question is a decision.
+
+## What is not known
+
+- Whether a voice partner holds back from explaining until you have spoken, and from giving an answer before
+  yours.
+- Whether it passes your words on as you said them. The skill asks the agent to question a `said:` that reads
+  tidied.
+- How well it reads the page. Inkling's announcement says it may invent text it cannot read; the page keeps to
+  large type and one thing a section for that reason.
+- Whether a pointer or a drawing the partner lays over the page stays in place when the page updates.
+- Whether the voice partner can draw for itself. Skydive can use the computer, so it may be able to save a file into
+  `sketches/`; nobody has tried, and what it draws stands on a picture of the screen, not on the repo.
+- Whether an agent notices a page reply dependably. It was seen to in one session while a watch was live (above);
+  how often it fails and what other agent apps do are not known. An agent idle for about eight minutes was woken
+  by a reply once, in one app, with a watch live (the reply was posted by a timer); longer than that was not tried.
+- Why a button clicked after the watch had lapsed left nothing in the inbox and no status on the page, once. It
+  was not the lapse: on the same page rebuilt, a click on that button with no watch is saved and shown. Between
+  the picture the click was aimed from and the click, the agent had written above the buttons, which moved them
+  about 560 px on a rebuilt page, and a click at the old place lands on plain text and sends nothing. That fits
+  what was seen and is not proof of it. The bar at the bottom, which does not move, is the answer to it.
+- Whether a partner's pen stays on the page when the page loads again, and how well a sketch said by the grid's
+  numbers comes through: the board has not been drawn on with a real voice partner.
+- Whether talking goes on well while a change is being built, and what the page should show of a build in progress.
+- How long a useful session is, against Skydive's weekly hours and the playground's six minutes.
