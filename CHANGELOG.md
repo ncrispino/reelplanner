@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Review a pull request on one page** (#69). `reelplanner pr-review <number or URL>` opens any GitHub pull request with
+  the files where a mistake would be silent or costly first, each with the reason. Comment on lines, mark files as looked
+  at, then send the review to the waiting agent or post it to GitHub. No video and no `reel init`. After a push, only
+  what changed comes back. A second skill, `pr-review`, has the agent read the change first and put notes beside the code.
+
 ## 0.5.0 (2026-11-19)
 
 - **Narration is an explanation, not a memo** (#46, style guide §4). Five patterns to read every script line for

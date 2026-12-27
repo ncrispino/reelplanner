@@ -138,6 +138,22 @@ The agent writes it as `depth:` in the video's `BRIEF.md`; ask for another depth
 Ways 2 and 3 add a `.reelplanner/` folder to the repo (commit it). The first time in a repo, the agent asks
 which way you want, unless you said "quick". To move to a fuller way later, ask the agent. [How it fits together](./docs/lifecycle.md).
 
+## Review a pull request
+
+No video, no plan and no setup in the repo; it needs only the [GitHub CLI](https://cli.github.com), signed in:
+
+```bash
+reelplanner pr-review 42          # or the pull request's URL, from anywhere
+```
+
+It opens the pull request on one page, the files where a mistake would be silent or costly first, each with the reason;
+tests, docs and generated files are folded at the end. Click a line to comment, mark files as looked at, then send the
+review to your agent or post it to GitHub. After a push, only the files that changed come back.
+
+To have your agent read it first and put its notes beside the code, add its skill
+(`npx skills add "$(npm root -g)/reelplanner" --skill pr-review -g -y`) and say "let me review PR 42".
+[More](./docs/reference.md#review-a-pull-request).
+
 ## Review beside your agent in the terminal
 
 <img src="docs/media/terminal-review.gif" alt="Codex in a terminal opens a plan video's review in a split beside it; the reviewer answers the questions and presses Send; the split closes, Codex wakes with the review, rebuilds the video and opens the new version beside it." width="100%">

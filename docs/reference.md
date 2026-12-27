@@ -246,6 +246,25 @@ Open `http://127.0.0.1:8787/packages/player/?project=videos/l1-upload-resume`. `
 
 The player is tested headlessly against built projects (`npm run test:full` runs every spec in `scripts/test/` and `packages/player/test/`; `npm test` runs the script specs and the player's core ones, answer-on-frame on one question of each kind; the runner, `scripts/test/run.mjs`, says its options at its top, and any spec still runs alone with `node <spec>`). The first ones: it loads the composition offline (local HyperFrames runtime via `srcdoc`), draws a stroke, checks the export; pauses at a decision, plays only the chosen branch, skips to the resume point; picks a knowledge level and skips the frames it does not need, answers a quiz wrong and gets the correction, flags an autonomy call as a step-anchored annotation.
 
+## Review a pull request
+
+`reelplanner pr-review [<number> | <URL>]` (`scripts/pr-review.mjs`) serves one GitHub pull request on a local page. With
+no number it takes the open pull request of the branch checked out. `--help` lists the options.
+
+- **The order.** Each file gets a tier and its reasons from `scripts/lib/guide/risk.mjs`: paths that are risky (prompts,
+  data, evaluation, metrics, job launches; `review.risky` in `.reelplanner/config.json` replaces the list) and what the
+  added lines do (a model call, a retry, a delete). CI workflows, a `SKILL.md` and the root `AGENTS.md` and `CLAUDE.md`
+  count too. The order says where to look first, not what is wrong: a file lower down can still hold a bug.
+- **Notes.** `--notes <file.md>` shows what an agent wrote beside the code; `--list` prints the files in order for the
+  agent to read first (`skills/pr-review/SKILL.md`).
+- **What is kept.** `~/.reelplanner/pr-reviews/<owner>__<repo>__<number>/` holds the files looked at, unsent comments and
+  each review sent. After a push a comment follows its line; one whose line has gone is said in the review's text.
+- **Sending.** Send to the agent prints the review from the waiting command, which then ends. Post to GitHub does that
+  too, after posting the review as you through `gh`. On your own pull request GitHub takes only comments, so the verdict
+  is said in the text.
+- **Not there yet:** other people's comments, a comment on several lines, and unchanged code around the diff. The
+  page links to GitHub for those.
+
 ## Other agents
 
 reelplanner is meant for any coding agent, and most of the loop does not care which one runs. It is tested with
