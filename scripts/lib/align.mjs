@@ -33,7 +33,7 @@
 // `<rp-code at="src/upload.js:41-44" mark="42"></rp-code>` is replaced by those lines read from the repo. And where
 // things stand is still marked, on any element: data-status (a gap's status, or "waiting" for a question not yet
 // answered), data-build, and id="summary". When page.html is there it is the page, and align.md is not read.
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync, appendFileSync, rmSync } from "node:fs";
 import { join, resolve, sep, normalize, isAbsolute, extname } from "node:path";
 import { createHash } from "node:crypto";
 import { privateIn, maskOf } from "./explainer.mjs";
@@ -308,8 +308,66 @@ export function addReply(dir, body) {
 /** The replies the agent has not read, marked read from now: what `align inbox` prints. */
 export function takeInbox(dir, { keep = false } = {}) {
   const { replies, read } = readInbox(dir), fresh = replies.slice(read);
-  if (fresh.length && !keep) writeFileSync(readMarkOf(dir), String(replies.length));
+  if (fresh.length && !keep) markRead(dir, replies.length);
   return fresh;
+}
+/** Replies up to number `n` have been printed for the agent. It never goes back: a later reader cannot unread one. */
+export function markRead(dir, n) { if (n > readInbox(dir).read) writeFileSync(readMarkOf(dir), String(n)); }
+
+// ── whether anything is reading the inbox ──
+// `align inbox --wait` says so in inbox.watch while it waits, so the page can tell the person which way to answer:
+// on the page while a reader is waiting, in the agent's chat when none is. It is a fact about delivery only: a
+// reader waiting says a reply will be printed at once, not that the agent will see it.
+const watchOf = (dir) => join(dir, "inbox.watch");
+/** How long after a reader ends the inbox still counts as watched: a watch that starts again leaves no gap. */
+export const WATCH_GRACE_MS = 5000;
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+
+/** A reader starts waiting until `until` (ms). */
+export function startWatch(dir, until, pid = process.pid) { try { writeFileSync(watchOf(dir), JSON.stringify({ pid, until, ended: 0 })); } catch { /* the page then says no reader is waiting */ } }
+/**
+ * That reader stopped. Another reader's mark is left. `again`: it ended as a watch that is kept going ends (it
+ * printed a reply, or its time ran out), so one may start again at once; false when it was stopped from outside
+ * (a signal, or the command that ran it has gone), and the inbox is unwatched from now.
+ */
+export function endWatch(dir, { pid = process.pid, again = true } = {}) {
+  try { const w = JSON.parse(readFileSync(watchOf(dir), "utf8")); if (w.pid === pid) writeFileSync(watchOf(dir), JSON.stringify({ ...w, ended: Date.now() - (again ? 0 : WATCH_GRACE_MS) })); } catch { /* no mark to end */ }
+}
+/** Whether a reader is waiting on this inbox now: { live, until } (until: when it stops by itself, ms; 0 when none). */
+export function readWatch(dir, now = Date.now()) {
+  let w = null; try { w = JSON.parse(readFileSync(watchOf(dir), "utf8")); } catch { return { live: false, until: 0 }; }
+  if (w.ended) return { live: now - w.ended < WATCH_GRACE_MS, until: 0 };
+  const live = Number(w.until) > now && alive(Number(w.pid));
+  return { live, until: live ? Number(w.until) : 0 };
+}
+
+// ── where a session's page is being served ──
+// `align serve` leaves serving.json in the session's folder while it runs, so `align open` finds a page that is
+// already up and does not start a second server for it.
+const servingOf = (dir) => join(dir, "serving.json");
+export function markServing(dir, port, pid = process.pid) { try { writeFileSync(servingOf(dir), JSON.stringify({ port, pid })); } catch { /* open then starts a server of its own */ } }
+export function endServing(dir, pid = process.pid) { try { if (JSON.parse(readFileSync(servingOf(dir), "utf8")).pid === pid) rmSync(servingOf(dir), { force: true }); } catch { /* nothing to take away */ } }
+/** The port this session's page is served on by a process that is still running, or 0. */
+export function servingPort(dir) {
+  try { const s = JSON.parse(readFileSync(servingOf(dir), "utf8")); return alive(Number(s.pid)) ? Number(s.port) || 0 : 0; } catch { return 0; }
+}
+
+// ── a blank surface ──
+/** The board's size, in its own units: what the page's grid numbers count, and what a relayed sketch is given in. */
+export const BOARD = { w: 1200, h: 600 };
+/**
+ * What a new surface's page.html shows: a title, and one empty board to draw over and rebuild on. `hand` is the
+ * line that gives the session to a coding agent.
+ */
+export function surfaceHtml({ topic, meta, hand }) {
+  return `<header><p class="eye">A surface · scratch</p><h1>${esc(topic)}</h1><p class="meta">${esc(meta)}</p></header>
+<section id="surface">
+<h2>Board</h2>
+<svg class="dg board" data-board viewBox="0 0 ${BOARD.w} ${BOARD.h}" role="img" aria-label="The board"></svg>
+<p class="note">Blank. Draw over the board or say what belongs on it; the agent rebuilds it here as shapes it can edit. The numbers along the edges say where a thing is.</p>
+<p class="note" id="hand">To start, give your coding agent this line in its message box: <code>${esc(hand)}</code></p>
+</section>
+`;
 }
 
 // ── the page ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -383,5 +441,8 @@ ${ordered.length || sk.length ? ordered.map((x) => sectionHtml(x.s, x.n)).join("
 export function pageHtml(template, model) {
   if (model.free !== undefined) template = template.replace('<main id="main">', '<main id="main" data-free>');
   template = template.replace("<!--NAV-->", () => model.nav ? `<a class="nav" href="${esc(model.nav.href)}">${esc(model.nav.text)}</a>` : "");
+  // which session this is, for what the page keeps in the browser between loads (a draft, where it was scrolled to):
+  // one address can show one session today and another tomorrow
+  template = template.replace("<body>", () => `<body data-session="${esc(model.name || "")}">`);
   return template.replace("<!--TITLE-->", () => esc(model.topic || "align")).replace("<!--MAIN-->", () => mainHtml(model));
 }

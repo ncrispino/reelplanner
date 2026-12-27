@@ -18,6 +18,17 @@
   - Replies from the page: a button with `data-reply`, or the box under the page, sends a choice or a typed direction
     to the session's `inbox.jsonl`; `align inbox <dir> [--wait <s>]` gives them to the agent, and the page shows each
     as sent, then read.
+  - `align start ["<topic>"]`: a blank surface in one command. It makes a free page holding an empty board (a grid
+    numbered every 100, so a sketch can be said aloud and rebuilt as shapes), serves it, opens it in the browser and
+    prints the line that hands it to the coding agent (`Align: take <dir>`). `align open [<dir>]` shows a session's
+    page again, on the server it already has or a new one.
+  - Replies are answered from a bar at the bottom of the window, which stays put when the agent writes to the page:
+    the last question's buttons, a box for a direction (with text selected, a comment on that text), every reply
+    sent and whether the inbox command has printed it. `align inbox --wait` marks the inbox as watched while it
+    waits, so the bar says "Inbox watched" or "Inbox not watched: tell the agent in its chat", and after a minute
+    unread tells the person to say it in chat. It never says the agent saw a reply.
+  - `align inbox --wait` ends, taking nothing, when the command that started it has gone, and marks a reply read only
+    once it has been written out: a watch an app has stopped can no longer show a reply as read that reached no one.
   - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is
     built and said back after.
 

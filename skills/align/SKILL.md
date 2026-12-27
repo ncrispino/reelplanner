@@ -23,6 +23,8 @@ Three roles, and each keeps to its own:
 one command a tool call. `$RP align --help` says what each takes.
 
 ```
+$RP align start ["<topic>"]          # a blank surface: makes it, serves it, opens it, prints the line that hands it over
+$RP align open [<dir>]               # a session's page again (the newest with no <dir>): uses its server or starts one
 $RP align new "<topic>"              # makes .reelplanner/align/<date>-<slug>/align.md; needs no `reel init`
 $RP align serve <dir> --detach       # the page, on this machine only; prints its address
 $RP align prompt <dir>               # what starts the voice partner (--partner acts | talks)
@@ -43,7 +45,7 @@ can read them there:
 2. **The agent makes and serves the page**, then states the address on a line of its own in its UI:
    `reelplanner align new "<topic>" --html`, then `reelplanner align serve <dir> --detach`, which prints
    `http://127.0.0.1:<port>/`. The agent checks the page answers (`curl -sI <address>`) before saying
-   `Page: <address>`.
+   `Page: <address>`. For a blank surface, `reelplanner align start` does both and opens the page.
 3. **The voice partner opens that address** in a browser window, moves it to the other monitor and centres it
    (or beside the agent's UI on one monitor), and says when it can read the page's title. If it cannot open it,
    it says what it saw and the person opens it.
@@ -51,13 +53,13 @@ can read them there:
    box, starting the message with `Said:` for their words as spoken, `Want:` for a change they ask for, and
    `Partner:` for anything that is the partner's own (a question, something it could not read). The agent answers
    with one line, `Page updated: <what changed>`, and the content goes on the page.
-   The page can carry the answer too: at a pivot the agent puts each way as a button, and under every page is a
-   box for a typed direction (the partner can type the person's words there). The page shows a reply as "sent"
-   when its server has it and "read by the agent" once the agent's inbox command has printed it. That is
-   delivery, not attention: it does not show the agent has seen the reply. Answer on the page only while the
-   agent has said it is watching the page; when it has not said so, when nothing visible follows a reply within
-   about a minute (no line in chat, no change on the page), or when the page says "Not sent", say it in the
-   agent's UI instead. When that repeats a reply already given on the page, say so (`Said: … (same as my reply on
+   The page can carry the answer too: at a pivot the agent puts each way as a button, and the bar at the bottom
+   of every page has a box for a typed direction (the partner can type the person's words there). The page shows
+   a reply as "sent" when its server has it and "read by the agent's inbox command" once that command has
+   printed it. That is delivery, not attention: it does not show the agent has seen the reply. Answer on the
+   page only while the agent has said it is watching the page and the bar says "Inbox watched"; when it has not
+   said so, when the bar says "Inbox not watched", when nothing visible follows a reply within about a minute
+   (no line in chat, no change on the page), or when the page says "Not sent", say it in the agent's UI instead. When that repeats a reply already given on the page, say so (`Said: … (same as my reply on
    the page)`), so the agent takes the two as one direction.
 5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
    with the lines it stands on is checked once pinned. A change asked for and not built is an intention
@@ -92,6 +94,37 @@ speak its replies. Say what happened at each step instead of assuming it worked.
    - what you are assuming they want. Each of those is a question for them, not a fact.
 
 The person speaks first. Put nothing on the page that answers the topic until they have said their picture.
+
+### A blank surface
+
+When the person says "let's make a new one", or wants a page to draw and think on before there is a topic:
+
+1. `$RP align start` (add a title in quotes if they gave one). It makes
+   `.reelplanner/align/<date>-surface/page.html`, serves it, opens it in their browser and prints `Page: <address>`.
+   Say that line in chat.
+2. If the voice partner made it, you are handed it with one line in your message box:
+   `Align: take .reelplanner/align/<date>-surface`. Then: `$RP align open <dir> --no-browser` for its address
+   (their browser has it open already), read `page.html` (its top says how to write it), start watching the page
+   (below), say `Watching the page until about <time>` in chat, and take the "To start, give your coding agent…"
+   line off the page so it shows you have it.
+3. The page holds a **board**, `<svg class="dg board" data-board viewBox="0 0 1200 600">`. The page lays a grid
+   over it, numbered every 100 along the top and the left; the grid is not in the file. Leave the board empty
+   until they say or draw something.
+
+### A sketch relayed in words
+
+The voice partner can draw over the page with its own pen, but that ink is not in the page and you cannot read
+it. So the partner tells you what was drawn by the grid's numbers, and you rebuild it on the board:
+
+- Each thing becomes one plain SVG element at the numbers you were given, with an `id` in a word or two, so it
+  can be named, moved or taken away later: `<rect id="queue" x="200" y="100" width="300" height="120" rx="12">`,
+  `<text x="350" y="165">Queue</text>`, `<path id="queue-to-worker" d="M500 160 L700 160">`. A label goes inside
+  or beside what it names. Use the page's drawing classes (`hot`, `thick`, `hd`, `sm`) and no colours of your own.
+- Say back what you drew in one line (`Page updated: a Queue box at 200,100 and an arrow to Worker`), so a wrong
+  number is caught at once. If a place or a label is unclear, ask; do not guess where a line ends.
+- What is drawn from a description is a sketch. Say so under the board ("A sketch: not checked against the
+  code") until you have tied it to lines: an `<rp-code>` beside it, or `data-at` on the statements about it.
+- A change to the drawing is a change to those elements: move one by its numbers, do not redraw the board.
 
 ## The page: one free HTML page, or `align.md`
 
@@ -210,7 +243,13 @@ holds where you got to: what the code does, condensed, each statement checked. `
 ## Replies from the page
 
 The person, or the voice partner for them, can answer on the page itself: a click on an option, or a direction
-typed in the box under it.
+typed in the bar at the bottom of the window. A direction typed with some of the page's text selected comes to you
+as a comment about that text: `#4 typed · about "<the text>" · "<the comment>"`.
+
+The bar does not move when you write to the page; what is in the page does. A section you add above a button
+moves the button, and a click aimed from an earlier picture of the screen then lands on nothing and sends
+nothing. So the bar repeats the last `data-pivot`'s buttons: put the question you are asking now last on the
+page, and tell the partner to answer in the bar.
 
 - **At a pivot**, where the work could reasonably go more than one way, put the ways on the page and stop:
   `<div data-pivot="Where the check goes"><button data-reply="In sendPart">In sendPart<br><small>one place;
@@ -220,6 +259,10 @@ typed in the box under it.
   person, and again after each reply. The page shows a reply as "sent" until this command has printed it, then
   "read by the agent": that says the command printed it, not that you saw it. reelplanner cannot interrupt you;
   whether a delivered reply gets your attention depends on your own app.
+- **The bar tells them whether anything is reading.** While an `align inbox --wait` is running it says "Inbox
+  watched until about <time>"; when none is, "Inbox not watched: tell the agent in its chat". That is the
+  command's doing (it leaves `inbox.watch` while it waits), and it is about delivery only: it never says you saw
+  a reply. After a minute unread the bar tells them to say it in your chat.
 - **While you work, watch the page if your app can.** Where your app has a tool that turns a background
   command's output into a notice (Claude Code's Monitor), start it on `$RP align inbox <dir> --wait <seconds>`
   with the wait inside the tool's time limit, and start it again each time it ends or prints a reply. Such a
@@ -227,6 +270,8 @@ typed in the box under it.
   chat when it starts ("Watching the page until about <time>") and when you know it has ended ("Not watching the
   page: tell me here"), so the person and the partner know which way to answer. With no such tool, or once the
   watch has lapsed, you are not watching: say so, and take directions in chat.
+- **A stopped watch takes no reply with it.** If your app stops the watch and leaves the inbox command behind,
+  the command ends by itself, and a reply it could not print to anyone stays unread for your next read.
 - **Show that you saw a reply.** The page cannot say it for you: answer each reply in chat with
   `Page updated: <what changed>` and put what was chosen or typed on the page, in their words. Never say you
   will notice a reply when no watch is live, and do not count on a reply to wake you once your turn has ended.

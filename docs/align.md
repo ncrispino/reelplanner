@@ -56,6 +56,40 @@ reelplanner align prompt <dir> --partner acts            # what you say or paste
 Put the page beside the agent's terminal, start the voice partner with the prompt, and say how you think it
 works. The agent adds a section for each thing you say, each question it has for you, and each thing you ask.
 
+### A blank surface: `align start`
+
+To begin with nothing but a page to work on, say "let's make a new one". One command makes it, serves it and opens
+it in the browser; the voice partner can type it in a terminal, or pass the words to the agent, which runs it:
+
+```bash
+reelplanner align start                    # a blank surface: .reelplanner/align/<date>-surface/page.html, served, opened
+reelplanner align start "the retry path"   # the same, with a title
+reelplanner align open                     # later: the newest session's page again (or: align open <dir>)
+```
+
+`start` prints the page's address and one line that gives the session to the coding agent, which the page shows
+too: `Align: take .reelplanner/align/<date>-surface`. Say or type that line in the agent's message box. The
+agent reads the page's file, starts watching the page, says so in chat, and takes the line off the page.
+`--no-browser` leaves the browser alone. `open` uses the server already running for that session, or starts one;
+what was on the page and everything sent from it are in the session's folder, so they are there after a reload,
+a restart of the server or of the computer.
+
+The surface is one free page (`page.html`) holding a **board**: an empty drawing, 1200 by 600, with a faint grid
+numbered every 100 along the top and the left. Three things happen on it:
+
+- **Drawing.** Draw over the board with the partner's own pen, then say what you drew by the grid: "a box from
+  200,100 to 500,220 called Queue, an arrow from it to a box at 700,100". The partner passes the shapes, places
+  and labels to the agent, which rebuilds them on the board as plain SVG shapes it can move and change. Ink is
+  not read off the screen: the first time through, the relay is by hand, and what comes of it is a sketch until
+  the agent ties it to lines of code.
+- **Commenting on text.** Select some text on the page and type in the bar at the bottom: the comment reaches the
+  agent with the text it is about.
+- **Answering a choice.** The agent puts the ways forward as buttons; the last question's buttons are also in the
+  bar at the bottom.
+
+What the page says about the code still stands on the repo: code shown with `<rp-code>`, statements with the
+lines they name, as on any page here.
+
 ### Starting with a voice partner on the desktop
 
 The same steps are in the skill, which the agent shows in its UI so the voice partner can read them:
@@ -66,7 +100,7 @@ The same steps are in the skill, which the agent shows in its UI so the voice pa
 2. **The agent makes and serves the page**, then states the address on a line of its own in its UI:
    `reelplanner align new "<topic>" --html`, then `reelplanner align serve <dir> --detach`, which prints
    `http://127.0.0.1:<port>/`. The agent checks the page answers (`curl -sI <address>`) before saying
-   `Page: <address>`.
+   `Page: <address>`. For a blank surface, `reelplanner align start` does both and opens the page.
 3. **The voice partner opens that address** in a browser window, moves it to the other monitor and centres it
    (or beside the agent's UI on one monitor), and says when it can read the page's title. If it cannot open it,
    it says what it saw and the person opens it.
@@ -74,13 +108,13 @@ The same steps are in the skill, which the agent shows in its UI so the voice pa
    box, starting the message with `Said:` for their words as spoken, `Want:` for a change they ask for, and
    `Partner:` for anything that is the partner's own (a question, something it could not read). The agent answers
    with one line, `Page updated: <what changed>`, and the content goes on the page.
-   The page can carry the answer too: at a pivot the agent puts each way as a button, and under every page is a
-   box for a typed direction (the partner can type the person's words there). The page shows a reply as "sent"
-   when its server has it and "read by the agent" once the agent's inbox command has printed it. That is
-   delivery, not attention: it does not show the agent has seen the reply. Answer on the page only while the
-   agent has said it is watching the page; when it has not said so, when nothing visible follows a reply within
-   about a minute (no line in chat, no change on the page), or when the page says "Not sent", say it in the
-   agent's UI instead. When that repeats a reply already given on the page, say so (`Said: … (same as my reply on
+   The page can carry the answer too: at a pivot the agent puts each way as a button, and the bar at the bottom
+   of every page has a box for a typed direction (the partner can type the person's words there). The page shows
+   a reply as "sent" when its server has it and "read by the agent's inbox command" once that command has
+   printed it. That is delivery, not attention: it does not show the agent has seen the reply. Answer on the
+   page only while the agent has said it is watching the page and the bar says "Inbox watched"; when it has not
+   said so, when the bar says "Inbox not watched", when nothing visible follows a reply within about a minute
+   (no line in chat, no change on the page), or when the page says "Not sent", say it in the agent's UI instead. When that repeats a reply already given on the page, say so (`Said: … (same as my reply on
    the page)`), so the agent takes the two as one direction.
 5. **What is on the page says what it is.** Code shown by `<rp-code>` is read from the repo: checked. A statement
    with the lines it stands on is checked once pinned. A change asked for and not built is an intention
@@ -183,11 +217,29 @@ and write what they settle back into it, and a session's page and the canon link
 ### Answering on the page
 
 At a pivot the agent can put each way forward on the page as a button (`<button data-reply="…">` inside an element
-with `data-pivot="<the question>"`), and every page has a box under it for a typed direction. A click or typed
-text is saved in the session's folder (`inbox.jsonl`); the agent gets it by running `reelplanner align inbox <dir>`
-(`--wait <seconds>` waits for the next one). The page shows each reply as "sent" until the agent has read it, then
-"read by the agent", and "Not sent" with the reason when the server is gone or the text is over 2,000 characters.
-Only the page itself can send a reply; a request from another site's page is refused.
+with `data-pivot="<the question>"`), and every page has a bar at the bottom of the window for a typed direction. A
+click or typed text is saved in the session's folder (`inbox.jsonl`); the agent gets it by running
+`reelplanner align inbox <dir>` (`--wait <seconds>` waits for the next one). Only the page itself can send a
+reply; a request from another site's page is refused.
+
+The bar stays where it is while the agent writes to the page, which the page's own content does not: a section
+added above a button moves the button, and a click aimed from an earlier picture of the screen then lands on
+nothing. So the bar repeats the last question's buttons, and holds, from the top:
+
+- **Sent from this page**: every reply, newest first, each "not read yet" or "read by the inbox command". It is
+  the server's list, so it is the same after a reload and in another window.
+- **Inbox watched until about 14:20**, or **Inbox not watched: tell the agent in its chat**. This says whether an
+  `align inbox --wait` is running now (it leaves a mark, `inbox.watch`, while it waits). A watched inbox means a
+  reply is printed at once; it does not mean the agent will notice.
+- **The last question's choices.** A button fills when the choice is sent and gains a ring when the inbox command
+  has printed it; its size does not change, so the button beside it stays put.
+- **About**: the text selected on the page, which a typed comment is then sent with. Nothing selected: the
+  comment is about the page as a whole.
+- **The box and Send** (Enter sends; Shift+Enter makes a new line). What is typed is kept while the page loads
+  again.
+- **What became of the last reply**: "Sending…", "sent, not read yet", "read by the agent's inbox command", after
+  a minute unread "not read after 1 min: say it in the agent's chat, and that it repeats this reply", or "Not
+  sent" with the reason (the server is gone, or the text is over 2,000 characters).
 
 #### Whether the agent notices a reply
 
@@ -200,6 +252,9 @@ app. What shows attention is something visible: the agent's line in chat, or the
   again each time it ends or prints a reply. It says in chat when the watch starts and when it has ended.
 - **A watch is bounded.** It lapses at the app's time limit, and a notice arrives between the agent's steps, so a
   long step delays it.
+- **A reader nobody hears takes nothing.** When an app stops a watch it can leave the inbox command running with
+  no one to print to. The command ends by itself when the command that started it has gone, and marks a reply
+  read only once it has been written out, so a reply is not shown as read when it reached no one.
 - **When no watch is known to be live, use the agent's message box.** That is: the agent has not said it is
   watching, it has said the watch ended, it has finished its turn, or nothing visible has followed a reply
   within about a minute, whatever status the page shows. The partner types the person's words there, as in
@@ -207,6 +262,10 @@ app. What shows attention is something visible: the agent's line in chat, or the
 - **A reply repeated in chat is one direction, not two.** The partner says it is the same as the reply on the
   page. When the page's copy reaches the agent later, the agent compares it with what it was told in chat since
   the reply was sent, does not act on it again, and says so; when it cannot tell, it asks.
+
+The page now says the first of these for itself: the bar reads "Inbox watched" only while an inbox command is
+waiting, and tells the person to use the agent's chat when none is or when a reply has sat unread for a minute.
+It still cannot say the agent saw a reply; only the agent's line in chat or a change to the page does.
 
 What this rests on: one desktop session, in one agent app, on a Node below this repo's floor. With a watch live, a
 clicked choice and a typed reply were each noticed between steps with nothing said in chat, and the page was
@@ -236,7 +295,14 @@ from a session enters the decision log by itself: only an answer to a plan's que
 - Whether the voice partner can draw for itself. Skydive can use the computer, so it may be able to save a file into
   `sketches/`; nobody has tried, and what it draws stands on a picture of the screen, not on the repo.
 - Whether an agent notices a page reply dependably. It was seen to in one session while a watch was live (above);
-  how often it fails, what other agent apps do, and whether an idle agent is woken are not known. A button
-  clicked after the watch had lapsed left nothing in the inbox and no status on the page, once; why is not known.
+  how often it fails and what other agent apps do are not known. An agent idle for about eight minutes was woken
+  by a reply once, in one app, with a watch live (the reply was posted by a timer); longer than that was not tried.
+- Why a button clicked after the watch had lapsed left nothing in the inbox and no status on the page, once. It
+  was not the lapse: on the same page rebuilt, a click on that button with no watch is saved and shown. Between
+  the picture the click was aimed from and the click, the agent had written above the buttons, which moved them
+  about 560 px on a rebuilt page, and a click at the old place lands on plain text and sends nothing. That fits
+  what was seen and is not proof of it. The bar at the bottom, which does not move, is the answer to it.
+- Whether a partner's pen stays on the page when the page loads again, and how well a sketch said by the grid's
+  numbers comes through: the board has not been drawn on with a real voice partner.
 - Whether talking goes on well while a change is being built, and what the page should show of a build in progress.
 - How long a useful session is, against Skydive's weekly hours and the playground's six minutes.

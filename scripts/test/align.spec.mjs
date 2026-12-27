@@ -2,17 +2,24 @@
 // scratch repo: `new` makes the folder; the page shows the repo's own lines for each `at:`, never text typed into the
 // record, and masks a key in them; `check` holds a claim about the code to its lines and a settled gap to how it was
 // settled, and `--done` to nothing open; `prompt` starts the voice partner; `serve` tells an open page of a change to
-// align.md or to a file it points at.
+// align.md or to a file it points at. `start` makes a blank surface, serves it and says how to hand it to the agent,
+// and `open` finds it again, after its server has stopped too; `inbox --wait` marks the inbox as watched while it
+// waits; and, in a browser, the bar at the bottom stays where it is when the agent writes, says which way to answer,
+// and sends a choice, or a comment about the text selected.
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawn, spawnSync, execFileSync } from "node:child_process";
-import { ROOT, testPort, serverUp } from "../lib/env.mjs";
-import { parseAlign, readRef, flowSteps, MAX_LINES } from "../lib/align.mjs";
+import { ROOT, testPort, serverUp, launchOpts, chromiumPath } from "../lib/env.mjs";
+import { parseAlign, readRef, flowSteps, MAX_LINES, readWatch, WATCH_GRACE_MS } from "../lib/align.mjs";
 
 const repo = mkdtempSync(join(tmpdir(), "rp-align-"));
 const BIN = join(ROOT, "bin", "reelplanner.mjs");
-const rp = (...a) => spawnSync(process.execPath, [BIN, "align", ...a], { cwd: repo, encoding: "utf8" });
+const rp = (...a) => spawnSync(process.execPath, [BIN, "align", ...a], { cwd: repo, encoding: "utf8", env: { ...process.env, RP_NO_BROWSER: "1" } });
+const detached = [];   // the servers `start` and `open` leave running: stopped at the end
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Wait until `f` is true (looked at every 100 ms), or give up after `ms`. */
+const until = async (f, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) { try { if (await f()) return true; } catch { /* not yet */ } } return false; };
 let failed = 0;
 const ok = (c, m, x = "") => { console.log(`${c ? "✓" : "✗"} ${m}${!c && x ? ` — ${x}` : ""}`); if (!c) failed++; };
 
@@ -249,6 +256,119 @@ It stops at the first that takes it.
   writeFileSync(cpage, readFileSync(cpage, "utf8") + '<video controls src="files/clip.mp4"></video>\n');
   const part = await fetch(`${b3}/canon/files/clip.mp4`, { headers: { range: "bytes=100-199" } });
   ok(part.status === 206 && part.headers.get("content-range") === "bytes 100-199/1000" && (await part.arrayBuffer()).byteLength === 100, "a video in the folder is served in the parts a player asks for");
-} finally { server?.kill(); rmSync(repo, { recursive: true, force: true }); }
+
+  // ── a blank surface: start makes it, serves it and says how to hand it over; open finds it again ──
+  const sport = testPort(8953, 1), sbase = `http://127.0.0.1:${sport}`;
+  const st = rp("start", "--port", String(sport), "--date", "2026-12-18");
+  const sdir = join(repo, ".reelplanner/align/2026-12-18-surface"), spage = join(sdir, "page.html");
+  const servingPid = () => { try { return JSON.parse(readFileSync(join(sdir, "serving.json"), "utf8")).pid; } catch { return 0; } };
+  const sendReply = (body) => fetch(`${sbase}/reply`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const boxNow = async () => (await fetch(`${sbase}/inbox`)).json();
+  detached.push(servingPid());
+  ok(st.status === 0 && st.stdout.includes(`Page: ${sbase}/`) && st.stdout.includes("Align: take .reelplanner/align/2026-12-18-surface") && !st.stdout.includes("opened in the browser"),
+    "start makes a blank surface, serves it, and prints its address and the line that hands it to the agent", st.stdout + st.stderr);
+  const sp = await (await fetch(`${sbase}/`)).text();
+  ok(/<h1>Untitled<\/h1>/.test(sp) && /<svg class="dg board" data-board viewBox="0 0 1200 600"/.test(sp) && sp.includes("<code>Align: take .reelplanner/align/2026-12-18-surface</code>") && sp.includes('id="dock"') && sp.includes('<body data-session="2026-12-18-surface">') && rp("check", sdir).status === 0,
+    "the surface is a free page holding one empty board and the handing-over line, and passes check");
+  const op = rp("open");
+  ok(op.status === 0 && op.stdout.includes(`Page: ${sbase}/`) && op.stdout.includes("2026-12-18-surface") && servingPid() === detached[0], "open with no folder finds the newest session, on the server it already has", op.stdout + op.stderr);
+  await sendReply({ kind: "choice", about: "Which first?", value: "The queue" });
+  writeFileSync(spage, readFileSync(spage, "utf8") + "<section><h2>Kept</h2><p>Written before the restart.</p></section>\n");
+  process.kill(servingPid());
+  ok(await until(() => servingPid() === 0), "a server that is stopped takes its record with it");
+  const op2 = rp("open", sdir, "--port", String(sport));
+  detached.push(servingPid());
+  const keptBox = await boxNow();
+  ok(op2.status === 0 && servingPid() !== detached[0] && keptBox.replies.length === 1 && keptBox.replies[0].value === "The queue" && keptBox.read === 0 && (await (await fetch(`${sbase}/main`)).text()).includes("Written before the restart."),
+    "after its server has stopped, open starts one again: the page and what was sent from it are as they were", op2.stdout + op2.stderr);
+  const st2 = rp("start", "The retry path", "--port", String(testPort(8953, 2)), "--date", "2026-12-18");
+  const tdir = join(repo, ".reelplanner/align/2026-12-18-retry-path");
+  try { detached.push(JSON.parse(readFileSync(join(tdir, "serving.json"), "utf8")).pid); } catch { /* the check below says it did not start */ }
+  ok(st2.status === 0 && /<h1>The retry path<\/h1>/.test(readFileSync(join(tdir, "page.html"), "utf8")) && st2.stdout.includes("Align: take .reelplanner/align/2026-12-18-retry-path"), "start with a topic names the surface and its folder", st2.stdout + st2.stderr);
+  ok(rp("open", join(repo, "nowhere")).status === 1, "open refuses a folder that holds no session");
+
+  // ── whether anything is reading the inbox: said while `inbox --wait` waits, and no longer ──
+  rp("inbox", sdir);
+  ok(keptBox.watch.live === false && (await boxNow()).read === 1, "with no wait running the inbox is not watched");
+  const w1 = spawn(process.execPath, [BIN, "align", "inbox", sdir, "--wait", "20"], { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
+  let heard1 = ""; w1.stdout.on("data", (c) => (heard1 += c));
+  ok(await until(async () => { const w = (await boxNow()).watch; return w.live && w.until > Date.now(); }), "while inbox --wait waits, the page is told the inbox is watched, and until when");
+  await sendReply({ kind: "text", value: "Go on." });
+  await new Promise((r) => w1.on("exit", r));
+  const ended = (await boxNow()).watch;
+  ok(/#2 typed · "Go on\."/.test(heard1) && ended.live && ended.until === 0 && readWatch(sdir, Date.now() + WATCH_GRACE_MS + 1).live === false,
+    "when the wait ends the inbox counts as watched for a few seconds more (a watch started again leaves no gap), then not", JSON.stringify(ended));
+  const w2 = spawn(process.execPath, [BIN, "align", "inbox", sdir, "--wait", "20"], { cwd: repo, stdio: "ignore" });
+  await until(async () => (await boxNow()).watch.until > 0);
+  w2.kill("SIGKILL"); await new Promise((r) => w2.on("exit", r));
+  ok(await until(async () => (await boxNow()).watch.live === false, 3000), "a wait whose command is killed outright stops by itself, and the inbox is no longer counted as watched");
+  await sendReply({ kind: "text", value: "Anyone?" });
+  await sleep(1200);
+  ok((await boxNow()).read === 2, "and it takes no reply with it: one sent just after is still unread");
+  const w4 = spawn(process.execPath, [BIN, "align", "inbox", sdir, "--wait", "20"], { cwd: repo, stdio: ["ignore", "pipe", "ignore"] });
+  w4.stdout.destroy();
+  await new Promise((r) => w4.on("exit", r));
+  ok((await boxNow()).read === 2, "a reply printed to nobody (the reader's output is closed) is not marked read");
+  ok(/#3 typed · "Anyone\?"/.test(rp("inbox", sdir).stdout) && (await boxNow()).read === 3, "it is read by the next command that has someone to print to");
+
+  // ── in a browser: the bar at the bottom ──
+  let chromium = null; try { ({ chromium } = await import("playwright-core")); } catch { /* skipped below */ }
+  if (chromium && chromiumPath()) {
+    const browser = await chromium.launch(launchOpts());
+    try {
+      const pg = await browser.newPage({ viewport: { width: 1200, height: 850 } });
+      const text = (sel) => pg.locator(sel).first().textContent();
+      const shows = (sel, re, ms) => until(async () => re.test(await text(sel)), ms);
+      const place = (sel) => pg.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: Math.round(r.x), top: Math.round(r.top + scrollY), fixedTop: Math.round(r.top), w: Math.round(r.width) }; }, sel);
+      await pg.goto(`${sbase}/`);
+      ok(await shows("#dock-watch", /Inbox not watched: tell the agent in its chat/) && await pg.locator("svg[data-board] g.grid line").count() === 16 && !readFileSync(spage, "utf8").includes('class="grid"'),
+        "the board has its numbered grid, laid on by the page and not kept in page.html; the bar says nothing is reading the inbox");
+      ok(await shows("#dock-log summary", /Sent from this page: 3, all read/), "what was sent before is listed, from the server");
+      const pivot = `<section data-status="waiting"><h2>Which first?</h2><div data-pivot="Queue or worker first?"><button data-reply="The queue">The queue</button><button data-reply="The worker">The worker</button></div><p id="quote">The worker retries a failed part three times.</p></section>\n`;
+      writeFileSync(spage, readFileSync(spage, "utf8") + pivot);
+      ok(await until(() => pg.locator("#dock-choices button").count().then((n) => n === 2)) && (await text("#dock-q")) === "Queue or worker first?", "the last question's choices are repeated in the bar");
+      const barBefore = await place("#dock-choices button"), pageBefore = await place("#main button[data-reply]");
+      writeFileSync(spage, readFileSync(spage, "utf8").replace('<section data-status="waiting">', '<section><h2>Added above</h2><p>The agent wrote this.</p><p>And this.</p></section>\n<section data-status="waiting">'));
+      await until(() => pg.locator("text=Added above").count().then((n) => n === 1));
+      const barAfter = await place("#dock-choices button"), pageAfter = await place("#main button[data-reply]");
+      ok(pageAfter.top > pageBefore.top + 50 && barAfter.x === barBefore.x && barAfter.fixedTop === barBefore.fixedTop, "when the agent writes above a question its buttons move in the page, and stay where they were in the bar", JSON.stringify({ pageBefore, pageAfter, barBefore, barAfter }));
+      await pg.locator("#dock-choices button").first().click();
+      ok(await shows("#say-state", /#4 chosen: “The queue” · sent, not read yet/) && (await boxNow()).replies[3].about === "Queue or worker first?", "a choice clicked in the bar is sent with its question, and the bar says it is sent and not read");
+      const barSent = await place("#dock-choices button");
+      ok(await pg.locator('button[data-reply="The queue"][data-sent="sent"]').count() === 2 && barSent.w === barBefore.w, "both copies of the button show it as sent, at the size they were");
+      rp("inbox", sdir);
+      ok(await shows("#say-state", /read by the agent's inbox command\. That is delivery/) && await pg.locator('button[data-reply="The queue"][data-sent="read"]').count() === 2, "once the inbox command has printed it the bar says so, as delivery and not as the agent having seen it");
+      // a comment about the text selected, sent while a wait is running
+      const w3 = spawn(process.execPath, [BIN, "align", "inbox", sdir, "--wait", "20"], { cwd: repo, stdio: ["ignore", "pipe", "pipe"] });
+      let heard3 = ""; w3.stdout.on("data", (c) => (heard3 += c));
+      ok(await shows("#dock-watch", /Inbox watched until about \d\d:\d\d/), "while a wait is running the bar says the inbox is watched, and until when");
+      await pg.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById("quote")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+      ok(await shows("#say-about q", /The worker retries a failed part three times\./), "text selected on the page is what a comment will be about");
+      await pg.locator("#say-text").fill("Why three?"); await pg.locator("#say-text").press("Enter");
+      await new Promise((r) => w3.on("exit", r));
+      ok(/#5 typed · about "The worker retries a failed part three times\." · "Why three\?"/.test(heard3) && (await pg.locator("#say-text").inputValue()) === "", "a comment typed with text selected reaches the agent with that text", heard3);
+      // an unread reply grows old: the bar says to use the chat
+      await sendReply({ kind: "text", value: "Still there?" });
+      const lines = readFileSync(join(sdir, "inbox.jsonl"), "utf8").trim().split("\n"), last = JSON.parse(lines.pop());
+      writeFileSync(join(sdir, "inbox.jsonl"), [...lines, JSON.stringify({ ...last, at: new Date(Date.now() - 125000).toISOString() })].join("\n") + "\n");
+      await pg.reload();
+      ok(await shows("#say-state", /#6 typed: “Still there\?” · not read after 2 min: say it in the agent's chat, and that it repeats this reply/) && await shows("#dock-watch", /Inbox not watched/),
+        "a reply unread after a minute, with nothing watching: the bar says to say it in the agent's chat");
+      // what is being typed is kept when the page loads again; what was sent is there after the server is started again
+      await pg.locator("#say-text").fill("half a thought");
+      writeFileSync(spage, readFileSync(spage, "utf8") + "<p>One more line.</p>\n");
+      await until(() => pg.locator("text=One more line.").count().then((n) => n === 1));
+      ok((await pg.locator("#say-text").inputValue()) === "half a thought", "what is being typed is kept while the page loads again");
+      process.kill(servingPid());
+      ok(await shows("#dock-watch", /This page's server has stopped: nothing can be sent from here\. Tell the agent in its chat/), "when the server stops the bar says so, and where to say it instead");
+      await pg.locator("#dock-choices button").nth(1).click();
+      ok(await shows("#say-state", /Not sent: the page's server is not answering\. Tell the agent in its chat/) && await pg.locator('#dock-choices button[data-sent="failed"]').count() === 1, "a click then is shown as not sent");
+      await until(() => servingPid() === 0);
+      rp("open", sdir, "--port", String(sport)); detached.push(servingPid());
+      ok(await shows("#dock-log summary", /Sent from this page: 6, 1 not read yet/, 15000) && (await pg.locator("#say-text").inputValue()) === "half a thought" && await pg.locator("text=One more line.").count() === 1,
+        "with the server started again the open page comes back by itself: the page, what was sent and what was being typed");
+    } finally { await browser.close(); }
+  } else console.log("· skipped the in-browser checks: playwright-core or Chromium is not available here");
+} finally { server?.kill(); for (const pid of detached) { try { if (pid) process.kill(pid); } catch { /* it had stopped */ } } rmSync(repo, { recursive: true, force: true }); }
 console.log(failed ? `\n${failed} failing` : "\nall passed");
 process.exit(failed ? 1 : 0);
