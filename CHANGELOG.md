@@ -2,10 +2,11 @@
 
 ## Unreleased
 
-- **Review a pull request on one page** (#69). `reelplanner pr-review <number or URL>` opens any GitHub pull request with
-  the files where a mistake would be silent or costly first, each with the reason. Comment on lines, mark files as looked
-  at, then send the review to the waiting agent or post it to GitHub. No video and no `reel init`. After a push, only
-  what changed comes back. A second skill, `pr-review`, has the agent read the change first and put notes beside the code.
+- **Review a pull request on one page** (#69). `reelplanner pr-review <number or URL>` opens any GitHub pull request as
+  a walkthrough your agent draws: what the change does, before and after, with steps to play. Click a part for its code,
+  draw on the picture, ask, and the agent answers or redraws while you look (`--wait`, `--answer`). The files are behind
+  it, riskiest first, and the page names the changed files the drawings leave out. Send the review to the agent or post
+  it to GitHub. No video and no `reel init`. A second skill, `pr-review`, is the agent's side.
 
 ## 0.5.0 (2026-11-19)
 

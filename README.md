@@ -140,18 +140,20 @@ which way you want, unless you said "quick". To move to a fuller way later, ask 
 
 ## Review a pull request
 
-No video, no plan and no setup in the repo; it needs only the [GitHub CLI](https://cli.github.com), signed in:
+See what a pull request does instead of reading its files. Add the skill once, then ask your agent:
 
 ```bash
-reelplanner pr-review 42          # or the pull request's URL, from anywhere
+npx skills add "$(npm root -g)/reelplanner" --skill pr-review -g -y
+claude "Draw PR 42 for me to review"
 ```
 
-It opens the pull request on one page, the files where a mistake would be silent or costly first, each with the reason;
-tests, docs and generated files are folded at the end. Click a line to comment, mark files as looked at, then send the
-review to your agent or post it to GitHub. After a push, only the files that changed come back.
+Your agent reads the change and draws it on a page: before and after, how the parts connect, steps to play. Click a part
+to see its code. Draw on the picture with a pen, an arrow or a box and ask what you want to know; the agent answers, or
+redraws it, while you look. What you keep becomes the review, sent to the agent or posted to GitHub. The files are in a
+second tab, those where a mistake would be silent or costly first.
 
-To have your agent read it first and put its notes beside the code, add its skill
-(`npx skills add "$(npm root -g)/reelplanner" --skill pr-review -g -y`) and say "let me review PR 42".
+It needs the [GitHub CLI](https://cli.github.com), signed in; no video, no plan and no setup in the repo.
+`reelplanner pr-review 42` alone opens the files, with no drawings until an agent makes them.
 [More](./docs/reference.md#review-a-pull-request).
 
 ## Review beside your agent in the terminal
