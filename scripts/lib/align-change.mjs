@@ -228,7 +228,9 @@ export function coverage(repo, change, files, record) {
         for (const [k, now, before] of mine) if ((old ? before : now).some((p) => num >= p.from && num <= p.to) || (next?.t === "+" && now.some((p) => next.n >= p.from && next.n <= p.to))) { by = k; break; }
         out.total++; out[by || "none"]++;
         if (by) return end();
-        if (run && run.old !== old) end();
+        // lines taken out and the ones put in their place are one place
+        if (run && run.old && !old) run = { old, from: num, n: run.n };
+        else if (run && run.old !== old) end();
         run ||= { old, from: num, n: 0 }; run.to = num; run.n++;
       });
       end();

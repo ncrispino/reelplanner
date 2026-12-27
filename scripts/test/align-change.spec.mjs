@@ -63,6 +63,9 @@ try {
   record(A1, "- \"try again\" · `src/pay.js:10`", "- a file · `src/fresh file.js`".replace("fresh file", "log"));
   let ch = loadChange(dir, repo), cov = ch.changes[0].cover;
   ok(cov.decided === 1 && cov.asked === 2 && cov.none === 3 && cov.gaps.some((g) => g.ref === "src/pay.js:12") && cov.gaps.some((g) => g.ref === "src/fresh file.js:1-2"), "each changed line is asked for, decided, or under nothing; a line taken out goes with what replaced it", JSON.stringify(cov));
+  record("");
+  ok(JSON.stringify(loadChange(dir, repo).changes[0].cover.gaps.find((g) => g.path === "src/pay.js")) === JSON.stringify({ ref: "src/pay.js:10-12", n: 4, path: "src/pay.js" }), "a line taken out and those put in its place are one place, not two");
+  record(A1);
   ok(ch.calls[0].stops && ch.calls[0].because === "You'll notice it" && ch.calls[0].state === "", "a decision they would notice stops them");
   record(`${A1}\n| A1 | x | y | z | w | \`src/nope.js:1\` |\n| A2 | x | y | | | |`);
   const wrong = rp("check", dir);
