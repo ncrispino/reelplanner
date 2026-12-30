@@ -315,9 +315,9 @@ what differs between two recorded steps, so nothing on it is invented. For examp
   a case the change does not touch. `ask: { who, says, about }` is the request in the person's words: large at the start, and in
   view all the way.
 - **Where the person decided something, let the reader decide it.** `picks` on that step: `[{ id, ask, plain, real, options: [{
-  id, name, says, open, do }] }]`, the words as they were asked, `plain` for a reader new to it. Each option's page is
-  recorded, and `each: { of: "<that step>", run }` on it or a later step runs a command once per option (`$PICK`, `$OPTION`)
-  on a copy of the machine, so the page shows what their answer does. `real` is the one the case went on with; what comes
+  id, name, says, open, do, film, at }] }]`, the words as they were asked, `plain` for a reader new to it. Each option's page is
+  recorded, and `each: { of: "<that step>", run }` on it or a later step runs a command once per set of answers (`$PICKS`,
+  such as `q1=a q2=c`) on a copy of the machine, so the page shows what their answer does. `real` is the one the case went on with; what comes
   after is that one's, and the page says so. `because: { "path#name": ["<step>", "<pick>"] }` ties code to an answer.
 - End on the thing working, pressed by the reader: `spot` is a selector for what they press on the page as it stands, and
   the next step, with `open: "same"`, films what it does.

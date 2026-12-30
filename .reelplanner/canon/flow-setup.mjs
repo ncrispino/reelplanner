@@ -12,11 +12,11 @@ if (what === "start") {
   // the decision log as it stood: 193 entries, none of them ended by a later one
   const f = join(TO, "decisions.json"), all = JSON.parse(readFileSync(f, "utf8")), n = (id) => Number(String(id).slice(2)); all.decisions = all.decisions.filter((d) => n(d.id) < 194);
   for (const d of all.decisions) if (d.supersededBy && n(d.supersededBy) >= 194) { d.status = "active"; delete d.supersededBy; delete d.supersededOn; } writeFileSync(f, `${JSON.stringify(all, null, 2)}\n`);
-} else if (what === "pick") {   // the review as it was sent, with one answer changed: pick <question> <option>
-  const dir = join(TO, "inbox"), [q, o] = process.argv.slice(3), f = readdirSync(dir).filter((n) => /^[^.].*\.json$/.test(n)).map((n) => join(dir, n)).sort((x, y) => statSync(y).mtimeMs - statSync(x).mtimeMs)[0], r = JSON.parse(readFileSync(f, "utf8"));
-  const opt = JSON.parse(readFileSync(join(TO, PLAN, "video/plan-map.json"), "utf8")).decisions.find((d) => d.id === q).options.find((x) => x.id === o), list = (r.review || r).decisions, d = list.find((x) => x.id === q); Object.assign(d, { option: o, label: opt.label, recommended: !!opt.recommended }); writeFileSync(f, JSON.stringify(r, null, 2));
-} else if (what === "verdict") {   // the review of what was built, as it was sent in September, with one verdict changed
-  const [a, v] = process.argv.slice(3), dir = join(FROM, PLAN, "reviews"), r = JSON.parse(readFileSync(join(dir, readdirSync(dir).find((n) => /^walkthrough.*\.json$/.test(n))), "utf8"));
-  r.autonomy.find((x) => x.id === a).verdict = v; mkdirSync(join(TO, "inbox"), { recursive: true }); writeFileSync(join(TO, "inbox/verdict.json"), JSON.stringify(r, null, 2));
+} else if (what === "pick") {   // the review as it was sent, with these answers: pick <question>=<option> …
+  const dir = join(TO, "inbox"), f = readdirSync(dir).filter((n) => /^[^.].*\.json$/.test(n)).map((n) => join(dir, n)).sort((x, y) => statSync(y).mtimeMs - statSync(x).mtimeMs)[0], r = JSON.parse(readFileSync(f, "utf8"));
+  const asked = JSON.parse(readFileSync(join(TO, PLAN, "video/plan-map.json"), "utf8")).decisions; for (const [q, o] of process.argv.slice(3).map((x) => x.split("="))) { const opt = asked.find((d) => d.id === q).options.find((x) => x.id === o); Object.assign((r.review || r).decisions.find((x) => x.id === q), { option: o, label: opt.label, recommended: !!opt.recommended }); } writeFileSync(f, JSON.stringify(r, null, 2));
+} else if (what === "verdict") {   // the review of what was built, as it was sent in September, with these verdicts: verdict <choice>=accept|flag …
+  const dir = join(FROM, PLAN, "reviews"), r = JSON.parse(readFileSync(join(dir, readdirSync(dir).find((n) => /^walkthrough.*\.json$/.test(n))), "utf8"));
+  for (const [a, v] of process.argv.slice(3).map((x) => x.split("="))) r.autonomy.find((x) => x.id === a).verdict = v; mkdirSync(join(TO, "inbox"), { recursive: true }); writeFileSync(join(TO, "inbox/verdict.json"), JSON.stringify(r, null, 2));
 } else if (what === "built") for (const p of ["walkthrough.md", "code-check", "walkthrough-video"]) put(`${PLAN}/${p}`);
 else put(`${PLAN}/${what}`);

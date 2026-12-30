@@ -184,7 +184,7 @@
    "film": {
     "for": 5
    },
-   "says": "At a question the video stops. Pick a card: the video shows where it leads. There are three questions.",
+   "says": "At a question the video stops. Pick a card to watch where it leads. Your answers are kept in step 7. What was built follows the real ones.",
    "code": [
     "packages/player/reelplanner-player.js#answerOnFrame"
    ],
@@ -211,9 +211,13 @@
          "click": "[data-hit=a]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       },
       {
        "id": "b",
@@ -231,9 +235,13 @@
          "click": "[data-hit=b]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       },
       {
        "id": "c",
@@ -251,9 +259,13 @@
          "click": "[data-hit=c]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       }
      ],
      "plain": "A video can show a few lines of a file; a page holds all of it. How do you know there is one to open?"
@@ -280,9 +292,13 @@
          "click": "[data-hit=a]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       },
       {
        "id": "b",
@@ -300,9 +316,13 @@
          "click": "[data-hit=b]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       },
       {
        "id": "c",
@@ -320,9 +340,13 @@
          "click": "[data-hit=c]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       }
      ],
      "plain": "Where does its page show up?"
@@ -349,9 +373,13 @@
          "click": "[data-hit=a]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       },
       {
        "id": "b",
@@ -369,9 +397,13 @@
          "click": "[data-hit=b]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       },
       {
        "id": "c",
@@ -389,9 +421,13 @@
          "click": "[data-hit=c]"
         },
         {
-         "wait": 5
+         "wait": 0.7
         }
-       ]
+       ],
+       "film": {
+        "for": 5.4
+       },
+       "at": 2.4
       }
      ],
      "plain": "Until now a small button in the corner opened the page. Is it still needed?"
@@ -421,7 +457,7 @@
    "id": "send",
    "name": "You approve",
    "in": "web",
-   "press": "Answer the rest and approve",
+   "press": "Approve, as the real run did",
    "open": "http://127.0.0.1:8787/?project=2026-09-27-details-in-the-frame&t=223&checks=off",
    "do": [
     {
@@ -472,7 +508,7 @@
      }
     ]
    },
-   "says": "Three questions answered. You send your approval, and it goes to the agent.",
+   "says": "The real run's three answers. You send your approval, and it goes to the agent.",
    "code": [
     "scripts/lib/inbox.mjs#writeReview"
    ],
@@ -492,7 +528,7 @@
    ],
    "each": {
     "of": "choose",
-    "run": "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" pick $PICK $OPTION && reel record .reelplanner/plans/2026-09-27-details-in-the-frame $(ls -t .reelplanner/inbox/*.json | grep -v '/\\.' | head -1)"
+    "run": "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" pick $PICKS && reel record .reelplanner/plans/2026-09-27-details-in-the-frame $(ls -t .reelplanner/inbox/*.json | grep -v '/\\.' | head -1)"
    },
    "desk": {
     "areas": [
@@ -510,7 +546,7 @@
    "press": "Have it built",
    "run": "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" built && reel audit .reelplanner/plans/2026-09-27-details-in-the-frame && reelplanner review .reelplanner/plans/2026-09-27-details-in-the-frame/walkthrough-video --detach --no-open --no-notify",
    "shown": "reel audit .reelplanner/plans/2026-09-27-details-in-the-frame",
-   "says": "The agent writes the code your answers call for, then a report of what it did and what it decided on its own.",
+   "says": "The agent writes the code the answers call for, then a report of what it did and what it decided on its own.",
    "code": [
     "packages/player/reelplanner-player.js#growDetail",
     "packages/player/reelplanner-player.js#syncDetailChip",
@@ -563,7 +599,7 @@
      }
     ]
    },
-   "says": "A second video shows what was built. It stops at what the agent decided without asking. Accept each one, or flag it.",
+   "says": "A second video shows what was built, and stops at what the agent decided without asking. There were ten. Two are here for you to judge. The other eight were accepted.",
    "picks": [
     {
      "id": "a5",
@@ -581,7 +617,8 @@
        "name": "Flag",
        "says": "It goes back to be fixed."
       }
-     ]
+     ],
+     "plain": "Instead of hiding it only until you have answered."
     },
     {
      "id": "a6",
@@ -599,12 +636,13 @@
        "name": "Flag",
        "says": "It goes back to be fixed."
       }
-     ]
+     ],
+     "plain": "Instead of only the new click, with the side panel kept for the others."
     }
    ],
    "each": {
     "of": "judge",
-    "run": "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" verdict $PICK $OPTION && reel record .reelplanner/plans/2026-09-27-details-in-the-frame .reelplanner/inbox/verdict.json >/dev/null && sed -n '/^## Calls to fix/,/^Accepted (now/p;/^Accepted (now/p' $(ls -t .reelplanner/plans/2026-09-27-details-in-the-frame/reviews/walk*.md | head -1) | awk 'NF && !s[$0]++'"
+    "run": "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" verdict $PICKS && reel record .reelplanner/plans/2026-09-27-details-in-the-frame .reelplanner/inbox/verdict.json >/dev/null && sed -n '/^## Calls to fix/,/^Accepted (now/p;/^Accepted (now/p' $(ls -t .reelplanner/plans/2026-09-27-details-in-the-frame/reviews/walk*.md | head -1) | awk 'NF && !s[$0]++'"
    },
    "desk": {
     "areas": [
@@ -676,7 +714,7 @@
      1
     ]
    },
-   "says": "Its page grows out of what you clicked, over the video. That is what you asked for in the first step.",
+   "says": "Its page grows out of what you clicked, over the video, as the real answers said. The request in step 1 now works.",
    "code": [
     "packages/player/reelplanner-player.js#openDetailFrom"
    ]

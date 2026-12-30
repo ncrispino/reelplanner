@@ -10,9 +10,9 @@
 //   (a list: { path, at: "the key it is under", show: ["key"], last: 12 })
 //   desk: { areas: ["web web term", …], rows: [3, 2] },
 //   steps: [{ id, name, when, in: "<pane it acts on>", types: "<terminal that shows its command>", press, run | open, do, film, says, code: ["path#name"], choice }] }
-// A step the person decides in has `picks`: [{ id, real: "<the option the case went on with>", ask, options: [{ id, name, says, open, do }] }], each option
+// A step the person decides in has `picks`: [{ id, real: "<the option the case went on with>", ask, options: [{ id, name, says, open, do, film, at }] }], each option
 // opened on its own so the page can show where it leads. `each: { of: "<step>", run }`, on that step or a later one, runs a
-// command once for every option (its $PICK and $OPTION) on a copy of the machine as it was before the step.
+// command once for every set of answers ($PICKS: "q1=a q2=c") on a copy of the machine as it was before the step.
 // `near` is the part of the page that matters (a selector, or [x, y, width] as shares), shown close up on a phone; `spot` is a
 // selector: what the person presses to take the next step.
 // `then` is done after what is shown. `because: { "path#name": ["<step>", "<pick>"] }` ties code to an answer. A case can carry `tag: { is: "fixed" |
@@ -38,7 +38,10 @@ export const readFlow = (dir, name) => { const f = flowFile(dir, name); return e
 export const readRun = (dir, name) => (existsSync(runFile(dir, name)) ? tried(() => JSON.parse(readFileSync(runFile(dir, name), "utf8"))) : null);
 const of = (v, side) => (v && typeof v === "object" && !Array.isArray(v) ? v[side] : v);
 /** The part of a flow a recording depends on: words can be changed without running it again. */
-export const flowMark = (f) => createHash("sha1").update(JSON.stringify([f.was, f.now, f.old, f.window, f.links, f.bin, f.setup, (f.panes || []).map((p) => [p.id, p.kind, p.path, p.facts, p.alive, p.at, p.show, p.last, ...(p.ends || p.more ? [p.ends, p.more] : [])]), (f.steps || []).map((s) => [s.id, s.run, s.open, s.do, s.film, ...(s.picks || s.each || s.near || s.spot || s.then || s.within ? [(s.picks || []).map((q) => [q.id, q.options.map((o) => [o.id, o.open, o.do])]), s.each, s.near, s.spot, s.then, s.within] : [])])])).digest("hex").slice(0, 10);
+export const flowMark = (f) => createHash("sha1").update(JSON.stringify([f.was, f.now, f.old, f.window, f.links, f.bin, f.setup, (f.panes || []).map((p) => [p.id, p.kind, p.path, p.facts, p.alive, p.at, p.show, p.last, ...(p.ends || p.more ? [p.ends, p.more] : [])]), (f.steps || []).map((s) => [s.id, s.run, s.open, s.do, s.film, ...(s.picks || s.each || s.near || s.spot || s.then || s.within ? [(s.picks || []).map((q) => [q.id, q.options.map((o) => [o.id, o.open, o.do, o.film, o.at])]), s.each, s.near, s.spot, s.then, s.within] : [])])])).digest("hex").slice(0, 10);
+
+/** Every set of answers to a step's questions, one option each: [["a", "b"], …]. */
+export const setsOf = (qs) => qs.reduce((all, q) => all.flatMap((s) => q.options.map((o) => [...s, o.id])), [[]]);
 
 /** What is wrong with a flow: ["…"]. */
 export function checkFlow(f) {
@@ -49,6 +52,7 @@ export function checkFlow(f) {
   if (!(f.steps?.length > 1)) out.push("steps: two or more"); const seen = new Set();
   for (const s of f.steps || []) { if (!s.id || seen.has(s.id)) out.push(`step "${s.id}": an id of its own`); seen.add(s.id); for (const x of new Set([of(s.in, "was"), of(s.in, "now")])) if (!ids.has(x)) out.push(`${s.id}: in "${x}": no such pane`); if (s.types && !ids.has(s.types)) out.push(`${s.id}: types "${s.types}": no such pane`); if (!s.run === !s.open) out.push(`${s.id}: either run (a command) or open (an address)`); for (const side of ["was", "now"]) if (!of(s.says, side)) out.push(`${s.id}: says: what happened${typeof s.says === "object" ? `, ${side} too` : ""}`); if (!s.name) out.push(`${s.id}: a name of two to four words`);
     for (const q of s.picks || []) { if (!q.id || !q.ask || !(q.options?.length > 1)) out.push(`${s.id}: a pick has an id, what is asked, and two options or more`); else if (!q.options.some((o) => o.id === q.real)) out.push(`${s.id}, ${q.id}: real: which option the case went on with`); }
+    if (s.each && setsOf(f.steps.find((x) => x.id === s.each.of)?.picks || []).length > 81) out.push(`${s.id}: each: more than 81 sets of answers to run: ask fewer questions, or give them fewer options`);
     if (s.each && !(s.each.run && f.steps.some((x) => x.id === s.each.of && x.picks))) out.push(`${s.id}: each: { of: "<a step with picks>", run: "<command>" }`); }
   return out;
 }
@@ -99,13 +103,13 @@ async function side(flow, name, put, browser, say, root, alt) {
     let start = look();
     for (const s of flow.steps) {
       const step = { id: s.id };
-      if (s.each) {   // what each answer would have led to, on a copy: the run itself goes on with the real one
-        step.each = {}; const home = join(alt, "home"), work = join(home, basename(at.WORK)), said = (t) => clean(String(t).replaceAll(alt, root));
-        for (const q of flow.steps.find((x) => x.id === s.each.of).picks) for (const o of q.options) {
+      if (s.each) {   // what each set of answers would have led to, on a copy: the run itself goes on with the real ones
+        step.each = {}; const home = join(alt, "home"), work = join(home, basename(at.WORK)), said = (t) => clean(String(t).replaceAll(alt, root)), lists = flow.panes.filter((p) => p.kind === "list"), had = (steps.at(-1)?.panes || start), qs = flow.steps.find((x) => x.id === s.each.of).picks;
+        for (const set of setsOf(qs)) {
           rmSync(alt, { recursive: true, force: true }); mkdirSync(alt, { recursive: true }); execFileSync("cp", ["-a", at.HOME, home]);
-          const r = await sh(s.each.run, { cwd: work, env: { ...env, HOME: home, WORK: work, PICK: q.id, OPTION: o.id } }), had = { ...at }; Object.assign(at, { HOME: home, WORK: work });
-          const v = Object.fromEntries(flow.panes.filter((p) => p.kind === "list").map((p) => [p.id, look()[p.id]])); Object.assign(at, had);
-          step.each[`${q.id}/${o.id}`] = { out: said(r.out).split("\n").filter(Boolean).slice(0, 12), code: r.code, panes: v }; if (r.code) say(`  ${q.id}/${o.id}: ended with ${r.code}: ${said(r.out).slice(-300)}`);
+          const r = await sh(s.each.run, { cwd: work, env: { ...env, HOME: home, WORK: work, PICKS: set.map((o, n) => `${qs[n].id}=${o}`).join(" ") } }), was = { ...at }; Object.assign(at, { HOME: home, WORK: work });
+          const seen = look(), v = Object.fromEntries(lists.map((p) => { const old = new Set((had[p.id]?.rows || []).map((x) => x[0])); return [p.id, (seen[p.id]?.rows || []).filter((x) => !old.has(x[0]))]; })); Object.assign(at, was);
+          step.each[set.join("/")] = { out: said(r.out).split("\n").filter(Boolean).slice(0, 14), code: r.code, added: v }; if (r.code) say(`  ${set.join("/")}: ended with ${r.code}: ${said(r.out).slice(-300)}`);
         } rmSync(alt, { recursive: true, force: true });
       }
       if (s.run) { const cmd = of(s.run, name), r = await sh(cmd, { cwd: at.WORK, env }), lines = clean(r.out).split("\n"); if (lines.at(-1) === "") lines.pop(); Object.assign(step, { cmd: clean(s.shown || cmd), out: lines.slice(0, MAX_OUT), cut: Math.max(0, lines.length - MAX_OUT), code: r.code, ms: r.ms }); }
@@ -124,7 +128,7 @@ async function side(flow, name, put, browser, say, root, alt) {
       }
       if (s.picks?.some((q) => q.options.some((o) => o.open))) {
         step.picks = {}; const other = await browser.newContext({ viewport: flow.window || { width: 820, height: 500 }, deviceScaleFactor: 1.5 });
-        for (const q of s.picks) for (const o of q.options) { if (!o.open) continue; const p2 = await other.newPage(); await p2.goto(fill(o.open), { waitUntil: "load" }); await p2.waitForTimeout(800); await acted(p2, o.do || [], fill); const it = q.crop ? p2.locator(q.crop).first() : p2; step.picks[`${q.id}/${o.id}`] = `data:image/jpeg;base64,${(await it.screenshot({ type: "jpeg", quality: 66 })).toString("base64")}`; await p2.close(); }
+        for (const q of s.picks) for (const o of q.options) { if (!o.open) continue; const p2 = await other.newPage(); await p2.goto(fill(o.open), { waitUntil: "load" }); await p2.waitForTimeout(800); await acted(p2, o.do || [], fill); const clip = q.crop ? await p2.locator(q.crop).first().boundingBox() : undefined, still = async () => `data:image/jpeg;base64,${(await p2.screenshot({ type: "jpeg", quality: 66, clip })).toString("base64")}`; let film; if (o.film) { film = await filmed(p2, { ...o.film, clip, again: true }, root, fill); if (o.at) { await p2.goto(fill(o.open), { waitUntil: "load" }); await p2.waitForTimeout(800); await acted(p2, [...(o.do || []), { wait: o.at }], fill); } } step.picks[`${q.id}/${o.id}`] = { shot: await still(), film }; await p2.close(); }
         await other.close();
       }
       step.panes = look(); steps.push(step); say(`  ${name === "was" ? "before" : "after"}  ${s.id.padEnd(12)} ${s.run ? `exit ${step.code}, ${step.ms} ms` : step.err || `HTTP ${step.status}`}`);
@@ -141,9 +145,9 @@ async function acted(page, list, fill) {
 /** Some seconds of a page as they really went: { press: "selector or key", for: seconds }, one moving picture. */
 async function filmed(page, f, root, fill) {
   const dir = join(root, "film"), fps = 5; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); if (f.press) { if (/^[A-Z]\w*$/.test(f.press)) await page.keyboard.press(f.press); else await page.click(f.press, { timeout: 5000 }); } if (f.after) await page.waitForTimeout(f.after * 1000);
-  const n = Math.min(75, (f.for || 5) * fps), t0 = Date.now(), doing = f.do ? acted(page, f.do, fill) : null; doing?.catch(() => {}); for (let i = 0; i < n; i++) { await page.screenshot({ path: join(dir, `${String(i).padStart(3, "0")}.png`) }); const left = t0 + (i + 1) * (1000 / fps) - Date.now(); if (left > 0) await page.waitForTimeout(left); }
+  const n = Math.min(75, (f.for || 5) * fps), t0 = Date.now(), doing = f.do ? acted(page, f.do, fill) : null; doing?.catch(() => {}); for (let i = 0; i < n; i++) { await page.screenshot({ clip: f.clip, path: join(dir, `${String(i).padStart(3, "0")}.png`) }); const left = t0 + (i + 1) * (1000 / fps) - Date.now(); if (left > 0) await page.waitForTimeout(left); }
   await doing; const real = Math.max(1, n / ((Date.now() - t0) / 1000)), out = join(dir, "film.webp");
-  execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", real.toFixed(2), "-i", join(dir, "%03d.png"), "-vf", "scale=820:-1", "-c:v", "libwebp_anim", "-quality", "62", "-compression_level", "6", "-loop", "1", out]);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", real.toFixed(2), "-i", join(dir, "%03d.png"), "-vf", "scale=820:-1", "-c:v", "libwebp_anim", "-quality", "62", "-compression_level", "6", "-loop", f.again ? "0" : "1", out]);
   return `data:image/webp;base64,${readFileSync(out).toString("base64")}`;
 }
 
