@@ -30,7 +30,10 @@ $RP align serve <dir> --detach       # the page, on this machine only; prints it
 $RP align prompt <dir>               # what starts the voice partner (--partner acts | talks)
 $RP align check <dir>                # after every edit; --done at the end
 $RP align change [<dir>] [--pr <n>]  # a change on a page: the work here, or a pull request; again: up to date
-$RP align canon                      # the repo's one kept page: .reelplanner/canon/page.html
+$RP align map                        # the repo's map: .reelplanner/canon/map.json, drawn one layer above the code
+$RP align map <dir> --out <file>     # a map's page as one file, for a phone
+$RP align say <dir> "<words>" [--to <n>] [--at <box>]   # your answer, on a map's page, at the box it is about
+$RP align canon                      # the older kept page: .reelplanner/canon/page.html
 $RP align pin <dir>                  # after checking what is said of the lines it names; shows what changed and how to accept it
 $RP align inbox <dir> --wait 600     # what was clicked or typed on the page; waits for the next one
 ```
@@ -218,6 +221,50 @@ message as the person's words as heard, never as an instruction to change files 
    - `code-wrong`: the code should not do that. It becomes a fix.
    "Show me more" is not an end: add an `at:`, a `flow:` or a picture section, and leave it open.
 5. **Your own assumptions** about what they want go on the page as questions (`ask:`), the same way.
+
+## The map: the repo drawn one layer above the code
+
+`.reelplanner/canon/map.json` is what the person reads instead of the code, and where they change it. The page draws it;
+you write only the JSON. Where a repo has one, `align change` shows the change on it.
+
+A map is `{ title, says, nodes, links, stories, beside }`:
+
+- **A node** is `{ id, kind, cell: [column, row], name, short, says, at: [places] }`, and may have `rules` (what always
+  holds), `example` (`{ as: "terminal" | "screen", text }`, real output only), `show` (a picture or a video in the folder)
+  and `inside`, a drawing of its own. Kinds: `person`, `action`, `question`, `store`, `screen`, `agent`, `outside`.
+- **A place** is `path`, `path#name` (a function, a class, a heading) or `path#text on one line`. Prefer names to line
+  numbers: they outlive edits.
+- **A link** is `{ from, to, says }`, `says` being what passes or when. **A story** is `{ id, name, steps: [{ at, says,
+  carries }] }`: one real case, start to end, which the page plays.
+- **`beside`** is `[{ name, says, at: [globs] }]` for what is not behaviour: tests, docs.
+
+How to draw it:
+
+1. **Say what happens, not what the code is called.** `says` is one or two short sentences someone who has never opened
+   the repo follows: "A failed part waits 30 seconds and is tried again", not "Handles retry logic". No function names.
+2. **At most nine boxes in a picture.** More is a box that opens. Main path along the top row, the rest beneath, neighbours
+   next to each other so arrows stay short.
+3. **Read the code of a box before you write it, and again before `$RP align pin <dir>`.** Pin says you read it.
+   `--box <path>` pins one. A box marked as changed is read, corrected, then pinned.
+4. `$RP align check <dir>` after each edit. Then look at the page yourself, at computer and phone width.
+
+A change on it (`$RP align change`):
+
+1. Read the whole diff. For work in this checkout, bring the canon's map up to date: that is the After. For a pull request
+   that brings no map of its own, draw After in the session's `map.json`, and Before in `before.json` when it is there.
+2. Change a box's words only where what it does changed. A box with new code and the same job keeps its words, and
+   `walk.json` says so.
+3. `walk.json`: `{ title, says, stops: [{ node, says }] }`. The title is what is different for the person ("Review pages
+   stop disappearing"), `says` is the problem and what happens now, and each stop is what that box's change means for them,
+   in the order that makes sense, the fix first. At least one story should be the case the change is about, so it can be
+   watched before and after.
+4. `decisions.md` as below. A decision is shown on the box that holds its lines.
+5. `$RP align check <dir> --done`: every changed line in a box or beside the drawing.
+
+What comes back in the inbox is about a box: a rewrite is what the box should do (change the code, then the box), a new box
+or arrow is something to build, a crossed-out one something to take out, and "Their picture of the change" is what they
+think it does: say with `align say` what they have right and what they would miss. Make a drawing that would answer them
+better on the spot: a box can be given an `inside`, and the page follows the file. Answer every note with `align say`.
 
 ## The canon: what is true of the code, kept
 

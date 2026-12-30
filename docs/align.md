@@ -200,7 +200,52 @@ has read and showing them beside the drawing.
 An `at` with no line numbers (`<rp-code at="src/upload.js">`, or `- at: src/upload.js`) shows the whole file, up to
 1500 lines, in a box that scrolls.
 
+### The map: the repo, drawn one layer above the code
+
+`reelplanner align map` starts `.reelplanner/canon/map.json`: one drawing of what the code does, committed with the code.
+It is the page to read instead of a diff. This repo's own is there to look at:
+
+```bash
+reelplanner align map                          # start the map (once a repo); the agent then draws it
+reelplanner align serve .reelplanner/canon     # open it
+reelplanner align change --pr 42               # a change, shown on it: before and after
+reelplanner align map <dir> --out page.html    # the same page as one file, to open on a phone or send
+```
+
+**Reading it.** Each box says in a sentence what happens there. Its shape says what it is: a person, an action, a question
+the code asks, something kept, a screen, an agent, something outside the repo. A box with a second edge opens into its own
+drawing, down to the code. "Watch it run" sends one case through the drawing, step by step, with the words read aloud if
+you want them.
+
+**Reading a change.** What changed is in red, on the same drawing. Before and After switch the whole picture, runs
+included, so you can watch the old behaviour and then the new. "Walk me through it" goes from one change to the next and
+says what each means for you. What the agent chose without asking is in yellow on the box it is in, with Keep it and Change
+it. You can first say what you think the change does; the agent compares.
+
+**Changing it.** Everything you do is in blue: draw on the picture, add a box, connect two, rewrite what a box should do,
+cross one out, or comment on a line. The agent gets your words, the box, its code and a picture of a mark. It changes the
+code, then the drawing, and answers on the page at the box it is about (`align say`). You never edit code there, and what
+you write is an instruction, not yet true: it stays blue until the code does it.
+
+**What is worked out, and what is only said.** The words are the agent's. These are not:
+
+- *Every changed line is in one box.* It goes to the smallest box whose code holds it, to a named group beside the drawing
+  (docs, tests), or to "in no box", which the page shows and `align check --done` fails on.
+- *A box whose code changed since it was read* is marked with a question mark, and `align check` fails until the agent
+  has read it again and run `align pin` (`--box <path>` for one box). A place is a name in a file (`src/pay.js#charge`), so
+  lines that only move change nothing.
+- *A box whose code changed and whose words did not* is said, since either the change does the same job or the words are
+  now wrong.
+
+Whether a sentence is true still rests on the agent having read the code, and on you asking. The page of a pull request
+runs only this template: nothing the agent wrote on it is code. The one-file version holds the lines of code it shows, so
+mind who gets it; it has no agent behind it, and gives you your notes to copy instead.
+
+A repo that has a map shows its changes on it. One that has none gets the free page below.
+
 ### The canon: scratch pages, and one page that is kept
+
+The map above is the kept page for new work. This is the older form, a page of statements, and both can be kept.
 
 A session's page is scratch. `reelplanner align canon` makes the page that is kept, one a repo, at
 `.reelplanner/canon/page.html`: what the code does, condensed, as clean as it can be shown. Sessions start from it
@@ -388,6 +433,10 @@ Not there yet: other people's comments on the pull request, a comment on several
 have no checkout of.
 
 ## What is not known
+
+- Whether a voice partner can read the map and draw on it. The boxes are numbered and the pen takes a plain mouse drag so
+  that one can; no session has been run.
+- Whether someone who has not seen the code understands a change from the map alone.
 
 - Whether a voice partner holds back from explaining until you have spoken, and from giving an answer before
   yours.

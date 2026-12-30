@@ -1,0 +1,84 @@
+// The map (lib/align-map.mjs, templates/align/map.html, docs/align.md "The map"), on a scratch repo: places found by name
+// when lines move; every changed line of a change in one box, beside the drawing, or said to be in neither; a box whose
+// code changed since it was read; and in Chromium, a box opened, a run watched, before and after, and what the person
+// draws, rewrites, adds and answers reaching the agent, whose answer comes back on the page.
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { chromium } from "playwright-core";
+import { ROOT, launchOpts } from "../lib/env.mjs";
+import { mapData, spanOf, writeMap } from "../lib/align-map.mjs";
+import { readInbox } from "../lib/align.mjs";
+
+let n = 0; const ok = (c, m, x = "") => { assert.ok(c, `${m}${x ? `\n${x}` : ""}`); n++; console.log(`✓ ${m}`); };
+const SRC = `// takes the money
+export function charge(card) {
+  const fee = 1;
+
+  return bank(card, fee);
+}
+
+function log(x) {
+  print(x);
+}
+`;
+const at = (name, text = SRC) => { const s = spanOf(text, { name }); return s.error || `${s.from}-${s.to}`; };
+ok(at("charge") === "1-6" && at("charge", `let a;\n\n${SRC}`) === "3-8" && at("print(x)") === "9-9", "a place is found by its name wherever it moves to, with the comment over it");
+ok(/on 2 lines/.test(at("fee")) || at("fee") === "3-3", "a name is its definition before it is a word"); ok(/nothing called/.test(at("gone")) && /defined at lines/.test(at("log", SRC + SRC)), "a name that is not there, or is two things, is refused");
+ok(at("Two", "# One\na\n## Two\nb\n### In\nc\n## Three\n") === "3-6" && at("run", "def run(a):\n    x\n\n    y\n\nz = 1\n") === "1-4", "a heading holds what is under it, and a Python function its body");
+
+const tmp = mkdtempSync(join(tmpdir(), "rp-align-map-")), repo = join(tmp, "shop"), dir = join(repo, ".reelplanner/canon"), put = (p, t) => { mkdirSync(dirname(join(repo, p)), { recursive: true }); writeFileSync(join(repo, p), t); };
+const git = (...a) => execFileSync("git", ["-C", repo, "-c", "user.email=a@example.com", "-c", "user.name=a", ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const rp = (...a) => { const r = spawnSync(process.execPath, [join(ROOT, "bin", "reelplanner.mjs"), "align", ...a], { cwd: repo, encoding: "utf8", env: { ...process.env, RP_NO_BROWSER: "1" } }); return { status: r.status, out: r.stdout + r.stderr }; };
+const map = (edit = () => {}) => { const m = { title: "Shop", says: "Sells things.", nodes: [
+  { id: "you", kind: "person", cell: [0, 0], name: "Buyer", says: "Pays." },
+  { id: "pay", kind: "action", cell: [1, 0], name: "Take payment", says: "Charges the card once.", at: ["src/pay.js"], inside: { nodes: [{ id: "charge", kind: "action", cell: [0, 0], name: "Charge", says: "Charges the card, with a fee of 1.", at: ["src/pay.js#charge"] }, { id: "log", kind: "store", cell: [1, 0], name: "Log", says: "Prints it.", at: ["src/pay.js#log"] }], links: [{ from: "charge", to: "log" }] } }],
+  links: [{ from: "you", to: "pay", says: "a card" }], stories: [{ id: "buy", name: "A sale", steps: [{ at: "you", says: "You pay.", carries: "a card" }, { at: "pay", says: "It is charged." }] }], beside: [{ name: "Docs", at: ["**/*.md"] }] }; edit(m); return m; };
+const save = (m) => writeFileSync(join(dir, "map.json"), writeMap(m));
+let browser = null, server = 0;
+try {
+  execFileSync("git", ["init", "-q", "-b", "main", repo]); put("src/pay.js", SRC); put("README.md", "shop\n"); put("src/other.js", "a();\n");
+  ok(rp("map").status === 0 && existsSync(join(dir, "map.json")) && /it was there/.test(rp("map").out) && rp("check", dir).status === 1, "align map starts a map once, and an empty one does not pass");
+  save(map((m) => { m.nodes[0].cell = [1, 0]; m.nodes[1].kind = "thing"; m.links[0].to = "nope"; m.nodes[1].inside.nodes[1].at = ["src/nope.js"]; }));
+  const bad = rp("check", dir).out; ok(["same cell", 'kind "thing"', "no such box in this picture", "no such file"].every((x) => bad.includes(x)), "check names two boxes in one cell, an unknown kind, an arrow to nowhere and a file that is not there", bad);
+  save(map()); git("add", "-A"); git("commit", "-qm", "one");
+  ok(/src\/other\.js/.test(rp("check", dir).out) && JSON.stringify(JSON.parse(writeMap(map()))) === JSON.stringify(map()), "a file in no box is said, and writing a map keeps all of it");
+  rp("pin", dir); put("src/pay.js", `let first;\n${SRC}`); ok(!/pay\/(charge|log): its code changed/.test(rp("check", dir).out), "lines that only moved leave a box as it was");
+  put("src/pay.js", SRC.replace("fee = 1", "fee = 2")); const stale = rp("check", dir); ok(stale.status === 1 && /pay\/charge: its code changed/.test(stale.out) && !/pay\/log: its code/.test(stale.out), "a box whose code changed is said, and no other", stale.out);
+  put("src/pay.js", SRC); rp("pin", dir); git("add", "-A"); git("commit", "-qm", "pinned");
+
+  // ── a change ──
+  git("checkout", "-qb", "fee"); put("src/pay.js", SRC.replace("const fee = 1;", "const fee = 2;\n  if (!card) return;").replace("  print(x);\n", "")); put("README.md", "shop, with fees\n"); put("src/other.js", "a();\nb();\n");
+  save(map((m) => { m.nodes[1].inside.nodes[0].says = "Charges the card, with a fee of 2. No card, no charge."; m.nodes[1].inside.nodes.push({ id: "none", kind: "question", cell: [0, 1], name: "A card?", says: "Stops without one.", at: ["src/pay.js#if (!card)"] }); }));
+  const made = rp("change"), cd = join(repo, ".reelplanner/align", readdirSync(join(repo, ".reelplanner/align"))[0]); ok(made.status === 0 && !existsSync(join(cd, "page.html")) && existsSync(join(cd, "walk.json")), "a change in a repo with a map is shown on the map", made.out);
+  const d = mapData(cd, repo), C = d.change.counts; ok(C["pay/charge"] === 2 && C["pay/none"] === 1 && C["pay/log"] === 1 && d.loose.lines === 1 && d.beside[0].lines === 2 && d.change.total === 7, "each changed line is in the smallest box that holds it, one taken out in the box it was in; the rest is beside, or in neither", JSON.stringify([C, d.loose.lines, d.beside, d.change.total]));
+  const ck = rp("check", cd), cdone = rp("check", cd, "--done"); ok(ck.status === 0 && cdone.status === 1 && /1 changed lines in no box: src\/other\.js:2/.test(cdone.out) && /pay\/log: its code changed and its words did not/.test(cdone.out), "--done fails on a changed line nothing explains", cdone.out);
+  writeFileSync(join(cd, "walk.json"), JSON.stringify({ title: "Fees go up", says: "Two now.", stops: [{ node: "pay/charge", says: "Twice as much." }] }));
+  const D = join(cd, "decisions.md"); writeFileSync(D, readFileSync(D, "utf8").replace("|---|---|---|---|---|---|\n", "|---|---|---|---|---|---|\n| A1 | no card | Says nothing [visible] | an error | Simpler. | `src/pay.js:4` |\n"));
+
+  // ── the page ──
+  const url = /Page: (\S+)/.exec(rp("open", cd).out)[1]; server = JSON.parse(readFileSync(join(cd, "serving.json"), "utf8")).pid;
+  browser = await chromium.launch(launchOpts()); const p = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" }), errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("console", (m) => m.type() === "error" && errs.push(`${m.text()} ${m.location().url}`));
+  await p.goto(url); ok(await p.title() === "Fees go up" && (await p.textContent("#words")).includes("All 7 changed lines, accounted for") && (await p.textContent("#words")).includes("In no box"), "the page opens on the change, and says what no box explains");
+  await p.click('.n[data-p="pay"]'); ok(await p.locator(".n.new").count() === 1 && await p.locator(".n.changed").count() === 1 && await p.locator(".n.code").count() === 1 && (await p.locator('.n[data-p="pay/none"] .k').textContent()).includes("A1"), "a box opens into its parts: new, changed, new code, and the choice on the box it is in");
+  await p.click('[data-side="was"]'); ok(await p.locator('.n[data-p="pay/none"]').count() === 0 && await p.locator(".n").count() === 2, "Before shows it as it was"); await p.click('[data-side="now"]');
+  await p.click('.n[data-p="pay/none"]'); await p.click('[data-ans="adjust"]'); await p.fill("#say", "Say so <b>loudly</b>"); await p.click("#add"); await p.waitForSelector(".dec.ok");
+  ok(readInbox(cd).replies.at(-1).decision?.answer === "adjust" && mapData(cd, repo).decisions[0].state === "adjust", "a choice is changed on its box");
+  await p.click('.n[data-p="pay/charge"]'); await p.click("[data-edit]"); await p.fill("#rewrite", "Charges nothing."); await p.click("[data-rewrite]"); ok(await p.locator('.n.me[data-p="pay/charge"]').count() === 1, "a rewritten box is in the person's own colour");
+  const box = await p.locator('.n[data-p="pay/log"]').boundingBox(); await p.click('[data-tool="pen"]'); await p.mouse.move(box.x + 20, box.y + 20); await p.mouse.down(); await p.mouse.move(box.x + 90, box.y + 60, { steps: 8 }); await p.mouse.move(box.x + 30, box.y + 80, { steps: 8 }); await p.mouse.up();
+  ok((await p.textContent("#about")).includes("your mark on Log"), "a mark knows the box it is on"); await p.fill("#say", "Keep this"); await p.click("#add");
+  await p.click('[data-tool="box"]'); await p.locator(".slot").first().click(); await p.fill("#say", "Refund\nGives it back"); await p.click("#add"); ok((await p.locator(".n.me").allTextContents()).some((t) => t.includes("Refund")), "a new box is drawn where it was put");
+  await p.click('[data-tool="link"]'); await p.click('.n[data-p="pay/log"]'); await p.click('.n[data-p="pay/none"]'); await p.fill("#say", "a line"); await p.click("#add");
+  await p.click("#notes"); await p.click("#send"); await p.waitForFunction(() => /^Sent/.test(document.querySelector("#state").textContent));
+  const got = readInbox(cd).replies.slice(1), v = got.map((r) => r.value).join("\n"); ok(got.length === 4 && /Make "Charge" do this instead: "Charges nothing\."/.test(v) && /Keep this/.test(v) && /Add a box at column \d, row \d of "Take payment": Refund/.test(v) && /Connect log to none/.test(v) && got[1].mark.ink.pts.length > 4 && existsSync(join(cd, "marks", got[1].mark.picture)) && got[0].mark.at === "src/pay.js#charge", "each reaches the agent as words, with its code, and a mark as a picture", v);
+  ok(rp("say", cd, "It prints nothing now.", "--to", "3", "--at", "pay/log").status === 0 && rp("say", cd, "x", "--at", "nope").status === 1, "the agent answers"); await p.waitForSelector("#says:not([hidden])");
+  ok((await p.textContent("#says")).includes("prints nothing") && (await p.textContent("#words h2")) === "Log" && (await p.textContent("#words")).includes("It prints nothing now."), "and the page goes to the box it is about, with the answer under the note");
+  await p.reload(); await p.click('[data-story="buy"]'); await p.click('[data-run="1"]'); ok((await p.textContent("#run p")) === "It is charged." && await p.locator('.n.here[data-p="pay"]').count() === 1, "a run is stepped through");
+  await p.setViewportSize({ width: 380, height: 760 }); await p.waitForTimeout(300); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing is wider than a phone"); ok(await p.evaluate(() => [...document.querySelectorAll(".n")].every((n) => { const b = n.getBoundingClientRect(); return getComputedStyle(n).overflow === "visible" && [...n.querySelectorAll("b,small")].every((t) => { const r = document.createRange(); r.selectNodeContents(t); const q = r.getBoundingClientRect(); return !q.width || (q.top > b.top && q.bottom < b.bottom && q.right <= b.right); }); })), "and a box holds its words"); ok(!errs.length, "with no error on the page", errs.join("\n"));
+
+  // ── a file of its own ──
+  ok(rp("map", cd, "--out", join(tmp, "one.html")).status === 0, "a map is written as one file"); put("src/pay.js", "gone\n"); await p.goto(`file://${join(tmp, "one.html")}`); await p.click('.n[data-p="pay"]'); await p.click('.n[data-p="pay/charge"]'); ok((await p.textContent("#words")).includes("return bank(card, fee)") && await p.locator("#finish").isVisible(), "and holds all it shows");
+  console.log(`\n✓ ${n} checks`);
+} finally { await browser?.close(); if (server) try { process.kill(server); } catch {} rmSync(tmp, { recursive: true, force: true }); }

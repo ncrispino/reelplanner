@@ -148,6 +148,10 @@ npx skills add "$(npm root -g)/reelplanner" --skill align -g -y
 claude "Draw PR 42 for me to review"          # or: "show me what you changed, and what you decided"
 ```
 
+Keep your repo as a picture instead of a pile of files: `reelplanner align map` holds one drawing of what the code does, in
+plain words, that opens box by box. A change is shown on it, before and after, and you can watch either run, draw on it, or
+rewrite a box and have the agent change the code to match ([the map](./docs/align.md#the-map-the-repo-drawn-one-layer-above-the-code)).
+
 Your agent draws the change on a page, the same page you talk code through on ([align](./docs/align.md)). Click a part to
 see its code, draw on it with a pen, an arrow or a box, and ask; the agent answers or redraws it. Its own decisions are
 marked in purple: keep one, or say what to do instead. The page also says which changed lines have no reason given. For a

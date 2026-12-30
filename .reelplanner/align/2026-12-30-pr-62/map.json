@@ -1,0 +1,936 @@
+{
+  "title": "reelplanner",
+  "says": "Lets you understand and steer what a coding agent does by watching and drawing, instead of reading plans and diffs.",
+  "nodes": [
+    {
+      "id": "you",
+      "kind": "person",
+      "cell": [0,0],
+      "name": "You",
+      "short": "Ask for something",
+      "says": "You say what you want, watch what comes back, and decide."
+    },
+    {
+      "id": "plan",
+      "kind": "agent",
+      "cell": [1,0],
+      "name": "The agent plans",
+      "short": "Asks what it can't decide",
+      "says": "Writes the plan, following decisions you already made, and turns what it cannot decide into questions for you.",
+      "at": ["skills/plan-to-video/SKILL.md","scripts/reel.mjs#newPlan","scripts/reel.mjs#check"]
+    },
+    {
+      "id": "video",
+      "kind": "action",
+      "cell": [2,0],
+      "name": "Make the video",
+      "short": "A few minutes long",
+      "says": "Turns the plan into a short narrated video that stops at each choice.",
+      "at": ["scripts/build.mjs"],
+      "inside": {
+        "nodes": [
+          {
+            "id": "board",
+            "kind": "store",
+            "cell": [0,0],
+            "name": "Storyboard and script",
+            "short": "Written by the agent",
+            "says": "What each scene shows and says, and which step of the plan it stands for.",
+            "at": ["skills/plan-to-video/SKILL.md"]
+          },
+          {
+            "id": "words",
+            "kind": "question",
+            "cell": [1,0],
+            "name": "Words clear, length right?",
+            "short": "Before any voice",
+            "says": "Points out words nobody has explained yet. Stops on a quote its source does not hold, or a script far over its length.",
+            "at": [
+              "scripts/check-terms.mjs",
+              "scripts/check-sources.mjs",
+              "scripts/lib/length.mjs",
+              "scripts/lib/jargon.mjs",
+              "scripts/lib/terms.mjs",
+              "scripts/lib/names.mjs",
+              "scripts/lib/depth.mjs",
+              "scripts/terms-index.mjs",
+              "scripts/lib/consistency.mjs",
+              "scripts/numerals.mjs"
+            ]
+          },
+          {
+            "id": "voice",
+            "kind": "action",
+            "cell": [2,0],
+            "name": "Voice it",
+            "short": "Only lines that changed",
+            "says": "Turns the script into sound with a time for every word.",
+            "inside": {
+              "nodes": [
+                {
+                  "id": "script",
+                  "kind": "store",
+                  "cell": [0,0],
+                  "name": "The script",
+                  "short": "A line per scene",
+                  "says": "What will be said, one line for each scene. Written by the agent beside the storyboard.",
+                  "at": ["scripts/lib/narration.mjs#parseScript"]
+                },
+                {
+                  "id": "keep",
+                  "kind": "question",
+                  "cell": [1,0],
+                  "name": "Said before?",
+                  "short": "Text, voice, speed, model",
+                  "says": "A line whose text, voice, speed and model are the same as last time keeps its recording. Only the others are voiced again.",
+                  "at": ["scripts/narrate.mjs","scripts/lib/narration.mjs"]
+                },
+                {
+                  "id": "engine",
+                  "kind": "question",
+                  "cell": [2,0],
+                  "name": "Which voice?",
+                  "short": "This machine, or hosted",
+                  "says": "Reads the repo's settings. With none, the voice runs on this machine and costs nothing. A hosted voice is used when the settings name one.",
+                  "at": ["scripts/lib/narrator.mjs","scripts/lib/local-speed.mjs"]
+                },
+                {
+                  "id": "local",
+                  "kind": "action",
+                  "cell": [3,0],
+                  "name": "Voice on this machine",
+                  "short": "Kokoro and whisper",
+                  "says": "Kokoro speaks the line and whisper finds when each word is said.",
+                  "at": ["scripts/lib/tts-local.mjs","scripts/patch-tts-speed.mjs","scripts/transcribe-missing.mjs"]
+                },
+                {
+                  "id": "hosted",
+                  "kind": "action",
+                  "cell": [2,1],
+                  "name": "Hosted voice",
+                  "short": "Several lines at once",
+                  "says": "Sends lines to a provider and gets back sound and the time of each word.",
+                  "at": ["scripts/lib/narrate-engine.mjs","scripts/lib/tts-api.mjs"]
+                },
+                {
+                  "id": "refused",
+                  "kind": "screen",
+                  "cell": [1,1],
+                  "name": "Key refused",
+                  "short": "Stops at once",
+                  "says": "A refused key is never tried again. The message says it may have expired, and names where to renew it.",
+                  "at": ["scripts/lib/tts-api.mjs#fetchRetry"],
+                  "example": {
+                    "as": "terminal",
+                    "text": "openrouter refused the key in OPENROUTER_API_KEY (HTTP 401) — it may have expired, be wrong, or lack access to this model: renew it where it is set (~/.reelplanner/.env on this machine, or the environment)"
+                  }
+                },
+                {
+                  "id": "tryout",
+                  "kind": "action",
+                  "cell": [0,1],
+                  "name": "Try the voice first",
+                  "short": "One sentence",
+                  "says": "Voices one sentence with the engine picked and says whether it works. A refused key is reported as expired or wrong.",
+                  "at": ["scripts/narration-check.mjs"]
+                },
+                {
+                  "id": "sound",
+                  "kind": "store",
+                  "cell": [3,1],
+                  "name": "Sound, word by word",
+                  "short": "Times for every word",
+                  "says": "The recordings, with when each word is said. Captions and movement are timed to these.",
+                  "at": ["scripts/lib/narration.mjs#RECORD"]
+                }
+              ],
+              "links": [
+                { "from":"script","to":"keep" },
+                { "from":"keep","to":"engine","says":"changed lines" },
+                { "from":"engine","to":"local","says":"no provider" },
+                { "from":"engine","to":"hosted","says":"a provider" },
+                { "from":"local","to":"sound" },
+                { "from":"hosted","to":"sound" },
+                { "from":"hosted","to":"refused","says":"401 or 403" },
+                { "from":"tryout","to":"refused","says":"401 or 403" }
+              ],
+              "stories": [
+                {
+                  "id": "rebuild",
+                  "name": "One line changes",
+                  "steps": [
+                    { "at":"script","says":"You changed one sentence in a three minute video.","carries":"20 lines" },
+                    {
+                      "at": "keep",
+                      "says": "Nineteen lines are the same as last time, so they keep their recordings.",
+                      "carries": "1 line"
+                    },
+                    {
+                      "at": "engine",
+                      "says": "The repo names no provider, so the voice on this machine is used.",
+                      "carries": "1 line"
+                    },
+                    {
+                      "at": "local",
+                      "says": "Kokoro speaks that one line, and whisper times its words.",
+                      "carries": "sound"
+                    },
+                    { "at":"sound","says":"The new recording joins the nineteen that were kept." }
+                  ]
+                },
+                {
+                  "id": "expired",
+                  "name": "A key has expired",
+                  "steps": [
+                    { "at":"script","says":"A video is about to be voiced.","carries":"lines" },
+                    { "at":"keep","says":"These lines are new.","carries":"lines" },
+                    { "at":"engine","says":"The repo names a hosted voice.","carries":"lines" },
+                    { "at":"hosted","says":"The provider answers that the key is refused.","carries":"HTTP 401" },
+                    {
+                      "at": "refused",
+                      "says": "It stops at once, says the key may have expired, and names the file to renew it in.",
+                      "bad": true
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "join",
+            "kind": "action",
+            "cell": [3,0],
+            "name": "Put it together",
+            "short": "Scenes, captions, sound",
+            "says": "Moves each scene's cues onto its words, adds captions and joins the scenes into one video.",
+            "at": [
+              "scripts/finish-project.sh",
+              "scripts/retime-frames.mjs",
+              "scripts/hold-durations.mjs",
+              "scripts/captions-sentences.mjs",
+              "scripts/caption-fades.mjs",
+              "scripts/fix-clip-durations.mjs",
+              "scripts/scale-only-zoom.mjs",
+              "scripts/inject-theme.mjs",
+              "scripts/vendor-gsap.sh",
+              "scripts/plan-map.mjs",
+              "scripts/chapters.mjs",
+              "scripts/lib/timeline.mjs"
+            ]
+          },
+          {
+            "id": "diff",
+            "kind": "action",
+            "cell": [3,1],
+            "name": "Mark what changed",
+            "short": "Against the last build",
+            "says": "Compares each scene with the last committed video, so you are only asked to watch what is different.",
+            "at": ["scripts/plan-diff.mjs","scripts/lib/versions.mjs","scripts/rebuild.mjs"]
+          },
+          {
+            "id": "look",
+            "kind": "question",
+            "cell": [2,1],
+            "name": "Does it read well?",
+            "short": "Checks, then fresh eyes",
+            "says": "Checks the layout of every scene. Then agents who have not seen the plan watch it, and each thing they find must be answered.",
+            "at": [
+              "scripts/verify.sh",
+              "scripts/fresh-eyes.mjs",
+              "scripts/lib/fresh-eyes.mjs",
+              "scripts/frame-lint.mjs",
+              "scripts/frame-check.mjs",
+              "scripts/lib/frame-layout.mjs",
+              "scripts/lib/frame-html.mjs",
+              "scripts/variety.mjs",
+              "scripts/lib/variety.mjs",
+              "scripts/stage-presence.mjs",
+              "scripts/motion-static.mjs",
+              "scripts/snapshot.sh",
+              "scripts/lib/thumbs.mjs"
+            ]
+          },
+          {
+            "id": "guide",
+            "kind": "screen",
+            "cell": [1,1],
+            "name": "The guide",
+            "short": "Detail under the video",
+            "says": "The page under the video: each step's cases, worked examples and the rest of the plan. The build stops if it leaves part of the plan out.",
+            "at": [
+              "scripts/guide.mjs",
+              "scripts/lib/guide-page.mjs",
+              "scripts/lib/plan-md.mjs",
+              "scripts/lib/guide/built.mjs",
+              "scripts/lib/guide/check.mjs",
+              "scripts/lib/guide/depth.mjs",
+              "scripts/lib/guide/diagram.mjs",
+              "scripts/lib/guide/model.mjs",
+              "scripts/lib/guide/page.mjs",
+              "scripts/lib/guide/pictures.mjs",
+              "scripts/lib/guide/reader.mjs",
+              "scripts/lib/guide/revised.mjs",
+              "scripts/detail.mjs",
+              "scripts/lib/details.mjs",
+              "scripts/check-details.mjs",
+              "packages/player/guide-review.js"
+            ]
+          },
+          {
+            "id": "scenes",
+            "kind": "agent",
+            "cell": [0,1],
+            "name": "The agent draws scenes",
+            "short": "From a packet each",
+            "says": "Each scene is drawn from a packet with its words, its look and its timing, starting from a scene that already works.",
+            "at": ["scripts/frame-packet.mjs","scripts/scene.mjs"]
+          }
+        ],
+        "links": [
+          { "from":"board","to":"words" },
+          { "from":"words","to":"voice" },
+          { "from":"voice","to":"join","says":"word times" },
+          { "from":"scenes","to":"words","says":"scenes" },
+          { "from":"board","to":"scenes" },
+          { "from":"join","to":"diff" },
+          { "from":"diff","to":"look" },
+          { "from":"look","to":"guide","says":"its pictures" }
+        ],
+        "rules": ["The first stage that fails stops the build and says why."],
+        "stories": [
+          {
+            "id": "build",
+            "name": "A build",
+            "steps": [
+              { "at":"board","says":"The agent has written what each scene shows and says.","carries":"storyboard" },
+              {
+                "at": "words",
+                "says": "The words are checked first, because fixing a sentence is free until it is voiced.",
+                "carries": "script"
+              },
+              { "at":"voice","says":"Only changed lines are voiced.","carries":"word times" },
+              {
+                "at": "join",
+                "says": "Each movement lands on the word it belongs to, and the scenes become one video.",
+                "carries": "video"
+              },
+              {
+                "at": "diff",
+                "says": "Scenes that are the same as last time are marked, so you can skip them.",
+                "carries": "video"
+              },
+              {
+                "at": "look",
+                "says": "It is checked, then watched by agents who know nothing of the plan.",
+                "carries": "pictures"
+              },
+              { "at":"guide","says":"The page under the video is built, and the video is ready for you." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "review",
+      "kind": "screen",
+      "cell": [3,0],
+      "name": "You review it",
+      "short": "Watch, mark, answer",
+      "says": "You watch in the browser, draw on it and answer its questions. What you say goes back to the agent.",
+      "inside": {
+        "nodes": [
+          {
+            "id": "serve",
+            "kind": "action",
+            "cell": [0,0],
+            "name": "Open the page",
+            "short": "And keep it open",
+            "says": "Packs the video into a page, serves it on your machine and keeps it up after the agent has gone.",
+            "at": ["scripts/review.mjs"],
+            "inside": {
+              "nodes": [
+                {
+                  "id": "ask",
+                  "kind": "agent",
+                  "cell": [0,0],
+                  "name": "The agent opens a review",
+                  "short": "One command",
+                  "says": "When a video is ready the agent runs one command, which leaves the page up after the agent has gone."
+                },
+                {
+                  "id": "up",
+                  "kind": "question",
+                  "cell": [1,0],
+                  "name": "Already up? Page there?",
+                  "short": "Asks the server",
+                  "says": "Finds this repo's server if one is running, and checks that the page it serves still exists.",
+                  "at": [
+                    "scripts/review.mjs#runningServer",
+                    "scripts/review.mjs#serverFile",
+                    "scripts/lib/review-health.mjs"
+                  ]
+                },
+                {
+                  "id": "pack",
+                  "kind": "action",
+                  "cell": [2,0],
+                  "name": "Pack the page",
+                  "short": "Player and videos",
+                  "says": "Copies the player and the videos into one folder. If the old page had gone, it packs it again and says so.",
+                  "at": [
+                    "scripts/bundle-player.mjs",
+                    "scripts/review.mjs#if (args.includes(\"--detach\")) {",
+                    "scripts/lib/review-projects.mjs"
+                  ],
+                  "example": {
+                    "as": "terminal",
+                    "text": "· its page had gone (~/.reelplanner/review/… was cleared under it): bundled again\n✓ review page: http://127.0.0.1:8787/"
+                  }
+                },
+                {
+                  "id": "folder",
+                  "kind": "store",
+                  "cell": [3,0],
+                  "name": "The page's folder",
+                  "short": "In your home folder",
+                  "says": "Kept in your home folder, one for each repo, where the system's cleaning does not reach.",
+                  "at": ["scripts/review.mjs#const out = packedDir"],
+                  "rules": ["The page is not kept in the system's temporary folder."]
+                },
+                {
+                  "id": "request",
+                  "kind": "question",
+                  "cell": [3,1],
+                  "name": "Is the page there?",
+                  "short": "On every visit",
+                  "says": "Sends the page. If its files have gone, it explains that and gives the command that brings them back.",
+                  "at": ["scripts/review.mjs#const server = createServer","scripts/lib/http-file.mjs"]
+                },
+                {
+                  "id": "you",
+                  "kind": "person",
+                  "cell": [2,1],
+                  "name": "You open it",
+                  "short": "Now, or in a week",
+                  "says": "You may come back to a page long after it was made."
+                },
+                {
+                  "id": "gone",
+                  "kind": "screen",
+                  "cell": [1,1],
+                  "name": "It says what happened",
+                  "short": "And how to fix it",
+                  "says": "If the files have gone, you read why and what to run. It does not repair itself.",
+                  "at": ["scripts/review.mjs#// the page itself gone"],
+                  "example": {
+                    "as": "screen",
+                    "text": "This review page's files are gone\n\nThe server is running, but the folder it serves (~/.reelplanner/review/…) no longer holds the page.\n\nPut it back with: reelplanner review <video-dir> --detach, then reload."
+                  }
+                }
+              ],
+              "links": [
+                { "from":"ask","to":"up" },
+                { "from":"up","to":"pack" },
+                { "from":"pack","to":"folder","says":"the page" },
+                { "from":"folder","to":"request" },
+                { "from":"you","to":"request","says":"a visit" },
+                { "from":"request","to":"gone","says":"files gone" }
+              ],
+              "stories": [
+                {
+                  "id": "week",
+                  "name": "You come back a week later",
+                  "steps": [
+                    { "at":"ask","says":"The agent finishes a video and opens the review.","carries":"a video" },
+                    { "at":"up","says":"No server is running for this repo yet.","carries":"a video" },
+                    { "at":"pack","says":"The page is packed.","carries":"the page" },
+                    {
+                      "at": "folder",
+                      "says": "It goes in your home folder. A week passes, and the system's cleaning leaves it alone.",
+                      "carries": "the page"
+                    },
+                    { "at":"request","says":"You come back. The page is still there, so it opens." }
+                  ]
+                },
+                {
+                  "id": "cleared",
+                  "name": "The files have gone anyway",
+                  "steps": [
+                    { "at":"you","says":"You open the page after its folder was deleted.","carries":"a visit" },
+                    {
+                      "at": "request",
+                      "says": "The server is up, but the page it should send is not there.",
+                      "carries": "no page"
+                    },
+                    { "at":"gone","says":"You are told what happened, and given the command that puts it back." }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "tell",
+            "kind": "action",
+            "cell": [1,0],
+            "name": "Tell you",
+            "short": "A notification",
+            "says": "Says the video is ready, how long it is and how many choices it asks of you. It opens where you prefer.",
+            "at": [
+              "scripts/notify.mjs",
+              "scripts/lib/notify.mjs",
+              "scripts/review-open.mjs",
+              "scripts/review-setup.mjs",
+              "scripts/lib/review-pane.mjs",
+              "scripts/lib/review-preferences.mjs",
+              "scripts/lib/presentation.mjs"
+            ]
+          },
+          {
+            "id": "watch",
+            "kind": "screen",
+            "cell": [2,0],
+            "name": "Watch and mark",
+            "short": "The player",
+            "says": "The video stops at each choice. You draw on it, comment, answer, or ask a question in your own words.",
+            "at": ["packages/player/reelplanner-player.js","packages/player/index.html"]
+          },
+          {
+            "id": "send",
+            "kind": "action",
+            "cell": [3,0],
+            "name": "Send it",
+            "short": "To whoever is there",
+            "says": "Saves your review, then hands it to your open session, or an agent on its own, or the next session.",
+            "inside": {
+              "nodes": [
+                {
+                  "id": "arrive",
+                  "kind": "action",
+                  "cell": [0,0],
+                  "name": "Take the review in",
+                  "short": "Only from its own page",
+                  "says": "Accepts a review from its own page and refuses any other site, because a review can start an agent.",
+                  "at": ["scripts/review.mjs#handleApi","scripts/review.mjs#readBody"]
+                },
+                {
+                  "id": "saved",
+                  "kind": "store",
+                  "cell": [1,0],
+                  "name": "Saved first",
+                  "short": "The inbox",
+                  "says": "The review is written to disk before anyone is told, so nothing after this can lose it.",
+                  "at": [
+                    "scripts/lib/inbox.mjs#writeReview",
+                    "scripts/lib/inbox.mjs#rowProblem",
+                    "scripts/lib/inbox.mjs#reviewId"
+                  ]
+                },
+                {
+                  "id": "waiting",
+                  "kind": "question",
+                  "cell": [2,0],
+                  "name": "Who is waiting?",
+                  "says": "Looks for a session waiting on the page, then a connected one, then a command set up to run by itself.",
+                  "at": ["scripts/lib/inbox.mjs#deliverInbox","scripts/lib/inbox.mjs#liveWaiters"]
+                },
+                {
+                  "id": "session",
+                  "kind": "agent",
+                  "cell": [3,0],
+                  "name": "Your open session",
+                  "short": "Told straight away",
+                  "says": "The agent you are working with gets the review and starts on it.",
+                  "at": [
+                    "scripts/lib/inbox.mjs#waitForReview",
+                    "scripts/inbox.mjs",
+                    "scripts/review-hook.mjs",
+                    "scripts/lib/codex-session.mjs",
+                    "scripts/lib/codex-window.mjs",
+                    "scripts/session.mjs"
+                  ]
+                },
+                {
+                  "id": "headless",
+                  "kind": "agent",
+                  "cell": [3,1],
+                  "name": "An agent on its own",
+                  "short": "Only if you set it up",
+                  "says": "With no session open, the command in the repo's settings is started on the review, inside a sandbox where the machine can run one.",
+                  "at": [
+                    "scripts/lib/inbox.mjs#startAgent",
+                    "scripts/lib/sandbox.mjs",
+                    "scripts/lib/agents.mjs",
+                    "scripts/review.mjs#startRun",
+                    "scripts/review.mjs#afterRun"
+                  ]
+                },
+                {
+                  "id": "later",
+                  "kind": "store",
+                  "cell": [2,1],
+                  "name": "Kept for later",
+                  "short": "Next session takes it",
+                  "says": "Nobody is there, so the review waits in the inbox. The page tells you so.",
+                  "at": ["scripts/lib/inbox.mjs#listInbox"]
+                },
+                {
+                  "id": "status",
+                  "kind": "screen",
+                  "cell": [1,1],
+                  "name": "Where it has got to",
+                  "short": "A line above the video",
+                  "says": "The page shows waiting, working, done or stopped, and offers the new version when there is one.",
+                  "at": ["scripts/review.mjs#reviewStatus","scripts/review.mjs#buildFor"]
+                }
+              ],
+              "links": [
+                { "from":"arrive","to":"saved" },
+                { "from":"saved","to":"waiting" },
+                { "from":"waiting","to":"session","says":"a session" },
+                { "from":"waiting","to":"headless","says":"a command" },
+                { "from":"waiting","to":"later","says":"nobody" },
+                { "from":"saved","to":"status" }
+              ],
+              "rules": ["A review is saved before anyone is told about it.","Only one agent works on a review at a time."],
+              "stories": [
+                {
+                  "id": "open",
+                  "name": "A session is open",
+                  "steps": [
+                    { "at":"arrive","says":"You press Send.","carries":"your review" },
+                    { "at":"saved","says":"It is on disk before anything else happens.","carries":"your review" },
+                    { "at":"waiting","says":"Your session is waiting on this page.","carries":"your review" },
+                    { "at":"session","says":"The agent wakes up and starts on what you said." }
+                  ]
+                },
+                {
+                  "id": "nobody",
+                  "name": "Nobody is there",
+                  "steps": [
+                    { "at":"arrive","says":"You press Send.","carries":"your review" },
+                    { "at":"saved","says":"It is on disk before anything else happens.","carries":"your review" },
+                    { "at":"waiting","says":"No session is open, and no command is set up.","carries":"your review" },
+                    { "at":"later","says":"It waits. The next session you open finds it." }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "id": "question",
+            "kind": "action",
+            "cell": [2,1],
+            "name": "Answer a question",
+            "short": "While you watch",
+            "says": "A question typed on the page goes to a waiting session, and the answer comes back beside the video.",
+            "at": [
+              "scripts/review.mjs#handleAsk",
+              "scripts/lib/inbox.mjs#writeQuestion",
+              "scripts/lib/inbox.mjs#answerQuestion",
+              "scripts/lib/inbox.mjs#waitingQuestions"
+            ]
+          },
+          {
+            "id": "hosted",
+            "kind": "outside",
+            "cell": [3,1],
+            "name": "A page on claude.ai",
+            "short": "Away from your machine",
+            "says": "The same page published to a link, for when you are not at the machine with the repo. Its reviews are fetched and filed the same way.",
+            "at": ["scripts/reel-intake.mjs"]
+          }
+        ],
+        "links": [
+          { "from":"serve","to":"tell" },
+          { "from":"tell","to":"watch","says":"a link" },
+          { "from":"watch","to":"send","says":"Finish" },
+          { "from":"watch","to":"question","says":"you ask" },
+          { "from":"question","to":"watch" },
+          { "from":"hosted","to":"send","says":"a review" }
+        ],
+        "rules": ["Your review reaches the agent without you copying anything."]
+      }
+    },
+    {
+      "id": "record",
+      "kind": "action",
+      "cell": [3,1],
+      "name": "Keep your answers",
+      "short": "So they are not asked twice",
+      "says": "Turns your answers into decisions that later plans must follow, and your comments into things to change.",
+      "at": ["scripts/reel.mjs"],
+      "inside": {
+        "nodes": [
+          {
+            "id": "file",
+            "kind": "action",
+            "cell": [0,0],
+            "name": "File the review",
+            "short": "As it was sent",
+            "says": "Keeps every review as sent, with a short list of what to act on.",
+            "at": ["scripts/lib/reviews.mjs","scripts/lib/review-scope.mjs","scripts/migrate-reviews.mjs"]
+          },
+          {
+            "id": "kind",
+            "kind": "question",
+            "cell": [1,0],
+            "name": "An answer, or a comment?",
+            "says": "Your answer to a question becomes a decision, and so does a choice of the agent's that you accept. Comments go to the agent as things to change.",
+            "at": ["scripts/reel.mjs#record"]
+          },
+          {
+            "id": "log",
+            "kind": "store",
+            "cell": [2,0],
+            "name": "Decision log",
+            "short": "Added to, never edited",
+            "says": "Every choice you made, with its reason. A later plan must follow it or say why it changes it.",
+            "at": [
+              ".reelplanner/decisions.md",
+              ".reelplanner/decisions.json",
+              "scripts/lib/ledger.mjs",
+              "scripts/renumber.mjs",
+              "scripts/lib/contributing.mjs"
+            ]
+          },
+          {
+            "id": "scope",
+            "kind": "action",
+            "cell": [1,1],
+            "name": "What to redo",
+            "short": "Only what you touched",
+            "says": "Works out which steps and scenes your words reach, so the rest are left alone.",
+            "at": ["scripts/revise-scope.mjs","scripts/walkthrough-scope.mjs"]
+          },
+          {
+            "id": "memory",
+            "kind": "store",
+            "cell": [2,1],
+            "name": "What it learns of you",
+            "short": "Stays on your machine",
+            "says": "Notes from past reviews, such as what you rewound or answered in your own words, for the agent to read before the next plan.",
+            "at": ["scripts/lib/memory.mjs"]
+          }
+        ],
+        "links": [
+          { "from":"file","to":"kind" },
+          { "from":"kind","to":"log","says":"an answer" },
+          { "from":"kind","to":"scope","says":"a comment" },
+          { "from":"file","to":"memory" }
+        ],
+        "rules": ["The decision log is only added to.","Only an answer is a decision."]
+      }
+    },
+    {
+      "id": "build",
+      "kind": "action",
+      "cell": [2,1],
+      "name": "Build it, show it",
+      "short": "A video of what was built",
+      "says": "Once you approve, the agent writes the code. A second video shows it running, and every choice the agent made alone.",
+      "inside": {
+        "nodes": [
+          {
+            "id": "code",
+            "kind": "agent",
+            "cell": [0,0],
+            "name": "The agent writes the code",
+            "short": "Inside your decisions",
+            "says": "Builds the approved plan, and writes down every choice the plan did not cover as it makes it."
+          },
+          {
+            "id": "check",
+            "kind": "agent",
+            "cell": [1,0],
+            "name": "A second agent checks",
+            "short": "It did not write it",
+            "says": "Reads the change against the plan and your decisions. Every finding has to be answered.",
+            "at": ["scripts/code-check.mjs"]
+          },
+          {
+            "id": "stops",
+            "kind": "question",
+            "cell": [2,0],
+            "name": "Which choices stop you?",
+            "short": "Seen, or hard to undo",
+            "says": "A choice you would notice, could not easily undo, or that leaves the plan stops the video. The rest are one list.",
+            "at": [
+              "scripts/lib/autonomy.mjs",
+              "scripts/lib/call-lines.mjs",
+              "scripts/reel.mjs#stops",
+              "scripts/reel.mjs#audit"
+            ]
+          },
+          {
+            "id": "walk",
+            "kind": "screen",
+            "cell": [3,0],
+            "name": "The walkthrough",
+            "short": "What was built, running",
+            "says": "A second video shows the change working and asks you to accept or flag each choice."
+          },
+          {
+            "id": "pr",
+            "kind": "outside",
+            "cell": [3,1],
+            "name": "A pull request",
+            "short": "A video when it is big",
+            "says": "A large pull request needs a walkthrough video. A small one lists its choices in its text.",
+            "at": ["scripts/pr-check.mjs"]
+          }
+        ],
+        "links": [
+          { "from":"code","to":"check" },
+          { "from":"check","to":"stops" },
+          { "from":"stops","to":"walk" },
+          { "from":"walk","to":"pr" }
+        ],
+        "rules": ["The agent that wrote the code is never the one that checks it."]
+      }
+    },
+    {
+      "id": "explain",
+      "kind": "action",
+      "cell": [0,1],
+      "name": "Explain what is there",
+      "short": "No plan needed",
+      "says": "A video that answers a question about code or work that already exists, from sources it must quote exactly.",
+      "at": ["scripts/explain.mjs","scripts/lib/explainer.mjs"]
+    },
+    {
+      "id": "system",
+      "kind": "store",
+      "cell": [3,2],
+      "name": "The project's folder",
+      "short": "Kept with the code",
+      "says": "What the project is, in words, parts and a video, committed beside the code so the next agent starts from it.",
+      "at": [".reelplanner/spec.md",".reelplanner/system.json"],
+      "inside": {
+        "nodes": [
+          {
+            "id": "setup",
+            "kind": "action",
+            "cell": [0,0],
+            "name": "Set it up",
+            "short": "Once on each machine",
+            "says": "Installs what the videos need, and starts the project's folder in a repo.",
+            "at": [
+              "scripts/setup.sh",
+              "scripts/lib/setup-check.mjs",
+              "scripts/lib/env.mjs",
+              "scripts/lib/node-check.mjs",
+              "scripts/lib/old-names.mjs",
+              "scripts/lib/project-dir.sh",
+              "scripts/hyperframes-skills.mjs",
+              "scripts/reel.mjs#init",
+              "bin/reelplanner.mjs",
+              "bin/reel.mjs",
+              "bin/reelplanning.mjs"
+            ]
+          },
+          {
+            "id": "spec",
+            "kind": "store",
+            "cell": [1,0],
+            "name": "What the project is",
+            "short": "Spec, parts, words",
+            "says": "The project's own description of itself: what it is for, its parts, and one name for each thing.",
+            "at": [".reelplanner/spec.md",".reelplanner/system.json",".reelplanner/glossary.md"]
+          },
+          {
+            "id": "film",
+            "kind": "screen",
+            "cell": [2,0],
+            "name": "The system video",
+            "short": "The whole project",
+            "says": "One video of the whole project, rebuilt only where the description changed.",
+            "at": ["scripts/spec-diff.mjs","scripts/system-review.mjs"]
+          }
+        ],
+        "links": [{"from":"setup","to":"spec","says":"a new folder"},{"from":"spec","to":"film","says":"what changed"}]
+      }
+    }
+  ],
+  "links": [
+    { "from":"you","to":"plan","says":"a request" },
+    { "from":"plan","to":"video","says":"the plan" },
+    { "from":"video","to":"review" },
+    { "from":"review","to":"record","says":"answers" },
+    { "from":"record","to":"build","says":"approved" },
+    { "from":"you","to":"explain","says":"a question" },
+    { "from":"build","to":"system","says":"kept current" }
+  ],
+  "rules": [
+    "You decide. The agent proposes, and says which choices it made alone.",
+    "A decision stands until a later plan replaces it, with the reason."
+  ],
+  "stories": [
+    {
+      "id": "loop",
+      "name": "One change, start to end",
+      "steps": [
+        { "at":"you","says":"You ask for something.","carries":"a request" },
+        {
+          "at": "plan",
+          "says": "The agent writes a plan, and finds two things only you can decide.",
+          "carries": "the plan"
+        },
+        { "at":"video","says":"The plan becomes a three minute video.","carries":"a video" },
+        {
+          "at": "review",
+          "says": "You watch it, answer the two questions and draw on one scene.",
+          "carries": "your answers"
+        },
+        { "at":"record","says":"Your answers become decisions. They will not be asked again.","carries":"approved" },
+        {
+          "at": "build",
+          "says": "The agent builds it, a second agent checks it, and the result is shown running.",
+          "carries": "a video"
+        },
+        { "at":"review","says":"The second video goes to the same review page.","carries":"a video" },
+        { "at":"you","says":"You see it running, and accept it or ask for a change." }
+      ]
+    }
+  ],
+  "beside": [
+    {
+      "name": "Tests",
+      "at": ["scripts/test/**","packages/player/test/**"],
+      "says": "What proves the behaviour in the boxes."
+    },
+    {
+      "name": "Docs",
+      "at": ["*.md","docs/**","llms.txt","LICENSE","NOTICE","skills/**",".github/**",".claude/**"],
+      "says": "The same things in words."
+    },
+    {
+      "name": "Videos and plans made with it",
+      "at": ["videos/**",".reelplanner/**"],
+      "says": "What reelplanner has made about itself."
+    },
+    {
+      "name": "Starting points",
+      "at": [
+        "templates/**",
+        "packages/player/fonts/**",
+        "plugin.json",
+        ".claude-plugin/**",
+        ".gitattributes",
+        "package-lock.json",
+        "packages/player/.reelplanner/**",
+        "package.json",
+        ".codex-plugin/**",
+        ".agents/**",
+        ".gitignore",
+        ".npmignore",
+        "templates/**"
+      ],
+      "says": "Files copied into a new project."
+    },
+    {
+      "name": "Measuring and releasing",
+      "at": ["eval/**","scripts/release/**","scripts/case-study.mjs","scripts/lib/say.mjs","scripts/lib/static-server.mjs"],
+      "says": "Not part of what you use."
+    }
+  ]
+}

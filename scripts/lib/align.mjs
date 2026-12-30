@@ -334,7 +334,7 @@ export function tally(model) {
 }
 
 /** What is wrong with what a change stands on: decisions.md, and what of the change comes under nothing in it. */
-function checkChange({ change, drawn = [], views = [], free, scripts }, { done, out, bad }) {
+export function checkChange({ change, drawn = [], views = [], free, scripts }, { done, out, bad }) {
   const note = (where, msg, hard = done) => out.push({ level: hard ? "✗" : "△", where, msg });
   if (change.error) bad("change.json", change.error);
   const seen = new Set();

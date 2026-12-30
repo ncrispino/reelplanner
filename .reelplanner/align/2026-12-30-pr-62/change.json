@@ -1,0 +1,18 @@
+[
+ {
+  "id": "pr/62",
+  "number": 62,
+  "slug": "ncrispino/reelplanner",
+  "title": "review: keep the bundle out of the OS temp folder; say when a page has gone; a refused key may have expired",
+  "url": "https://github.com/ncrispino/reelplanner/pull/62",
+  "author": "ncrispino",
+  "own": true,
+  "state": "closed",
+  "draft": false,
+  "onto": "main",
+  "branch": "review-bundle-home",
+  "base": "26631acc9d4fe30e251ce94389859e83fe9af71c",
+  "head": "c2a960733453098e109a9c2a3bc850b219cdc9d8",
+  "body": "Issue: Refs #59\n\n## What this PR does\n\n**Review pages that stop working.** A detached review server kept running for five days and then answered a bare 404 on every URL. Earlier, a page came up blank. The likely cause: the bundle lived in the OS temp folder, and macOS clears files there that haven't been read for a few days. The server had no way to notice and went on serving a folder that was gone.\n\n- **The bundle now lives in the machine folder:** `~/.reelplanner/review/<repo-key>/`. It respects `REELPLANNER_HOME`, and `--out` still overrides it.\n- **A server whose page has gone answers with a page that says so** and how to put it back (`reelplanner review <video-dir> --detach`), not a bare \"not found\".\n- **The next `review --detach` notices the page is gone** (\"its page had gone … bundled again\") and bundles the videos again.\n\n**A refused key says it may have expired.** A key refused with 401/403 now says it may have expired, be wrong, or lack access, and where it is set (`~/.reelplanner/.env` on this machine, or the environment). `narration-check`'s advice line says \"set but refused (expired, or wrong)\".\n\nChecked by hand:\n1. Started a detached server in a scratch repo, with a temporary `REELPLANNER_HOME`.\n2. Deleted its bundle. The server answered with the new page.\n3. Ran `--detach` again. It said the page had gone and bundled it back, and the page answered 200.\n\nThe tests pass locally (`npm test`: all 62).\n\n## A video?\n\n- [ ] This PR makes a choice you'd notice or can't easily undo\n- [ ] This PR brings a video\n\nNo video: a bug fix and a message.\n\n## Other choices\n\n- The bundle went to the machine folder, not into the repo's `.reelplanner/`: a quick video's repo gets nothing added, as with its inbox.\n- A gone page is bundled again on the next `--detach`, not by the server on its own: the page that says so is enough to recover, and a server that rebuilt itself could hide a cleanup that keeps recurring.\n\n## Before merging (the maintainer)\n\n- [ ] The other choices above are accepted\n- [ ] The tests passed on the PR's last commit\n- [ ] Over the line: a walkthrough a maintainer accepted, or `no-video`\n- [ ] `spec.md`, `system.json` and `glossary.md` say what changed\n- [ ] `reel pr-check --merge` passes; then `reel pr-check --tidy`, and merge (Create a merge commit, not squash)\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_013hoA3f9a1P9cPKF8iBxLst\n\n"
+ }
+]

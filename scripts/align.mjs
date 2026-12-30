@@ -12,8 +12,10 @@
 //        reelplanner align prompt <dir> [--partner acts|talks] [--page <url>]
 //        reelplanner align check <dir> [--done]
 //        reelplanner align change [<dir>] [--base <ref> | --pr <number | URL>] [--repo <dir>]
+//        reelplanner align map [<dir>] [--out <file.html> | --take <dir>] [--repo <dir>]
+//        reelplanner align say <dir> "<words>" [--to <note number>] [--at <box>]
 //        reelplanner align canon [--repo <dir>]
-//        reelplanner align pin <dir> [--accept <path:from-to>=<code>]…
+//        reelplanner align pin <dir> [--box <box>] [--accept <path:from-to>=<code>]…
 //        reelplanner align inbox <dir> [--wait <seconds>] [--keep]
 //   start   a blank surface, from "let's make a new one" to a page to hand over: makes
 //           .reelplanner/align/<date>-surface/page.html (a free page holding one empty board), serves it as
@@ -41,6 +43,11 @@
 // `- build: planned|building|built`). A file saved in the folder's sketches/ is shown with no line in align.md.
 // new --html makes page.html instead: the page is any HTML the agent writes, with <rp-code at="path:from-to"> read
 // from the repo and data-status, data-build and id="summary" marking where things stand (the file's top says how).
+// map     the repo's map, .reelplanner/canon/map.json: one drawing of what the code does, which a person opens box by box,
+//         watches run, draws on and edits, and which `change` shows a change on, before and after. --out writes a map's
+//         page as one file that opens with no server (it holds the code it shows);
+//         --take makes what was drawn for a change the repo's map, once the change is in this checkout.
+// say     the agent's answer on a map's page: to the note numbered --to, at the box --at.
 // canon makes .reelplanner/canon/page.html: the one page of what is true of this repo's code, kept across sessions
 //         (a session's page is scratch). On it, and on any free page, data-at="path:from-to" on an element names the
 //         lines what it says stands on, and data-step marks the elements to walk through (Play, arrow keys).
@@ -63,7 +70,7 @@
 // The code is never copied into align.md: `- at: <path>:<from>-<to>` names lines and the page reads them from the
 // repo. A key, a password or an email address in those lines is masked on the page.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync, readdirSync, createReadStream } from "node:fs";
-import { join, resolve, relative, basename } from "node:path";
+import { join, resolve, relative, basename, dirname } from "node:path";
 import { createServer } from "node:http";
 import { spawn, execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -71,13 +78,14 @@ import { fileURLToPath } from "node:url";
 import { ROOT, rpDirOf, repoRoot, serverUp, realPath } from "./lib/env.mjs";
 import { slugOf, repoTop } from "./lib/explainer.mjs";
 import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinSession, readInbox, addReply, takeInbox, markRead, MAX_REPLY,
-  startWatch, endWatch, readWatch, markServing, endServing, servingPort, surfaceHtml, BOARD, sessionId } from "./lib/align.mjs";
+  startWatch, endWatch, readWatch, markServing, endServing, servingPort, surfaceHtml, BOARD, sessionId, loadChange } from "./lib/align.mjs";
 import { DECISIONS, decisionsFile, filesIn, isHere, localChange, pullChange, putChange, readChanges, toldBy } from "./lib/align-change.mjs";
 import { TIERS } from "./lib/align-review.mjs";
 import { changeRoutes, cspOf, sentReview } from "./lib/align-routes.mjs";
+import { NEW_MAP, canonMap, checkMap, isMap, loadMap, boxesOf, mapData, mapFiles, mapPage, pinMap, readTalk, sayOn, shownBy } from "./lib/align-map.mjs";
 
 const args = process.argv.slice(2);
-const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept", "--base", "--pr"]);
+const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept", "--base", "--pr", "--box", "--at", "--to", "--out", "--take"]);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const has = (n) => args.includes(`--${n}`);
 const die = (m) => { console.error(`✗ align: ${m}`); process.exit(1); };
@@ -89,7 +97,7 @@ const DEFAULT_PORT = 4747, IDLE_MS = 3 * 60 * 60 * 1000;
 function session() {
   if (!target) die(`usage: reelplanner align ${cmd} <dir>   (the folder \`align new\` made)`);
   const dir = resolve(target);
-  if (!existsSync(join(dir, "align.md")) && !existsSync(join(dir, "page.html"))) die(`${target}: no align.md or page.html there (reelplanner align new "<topic>" makes one)`);
+  if (!existsSync(join(dir, "align.md")) && !existsSync(join(dir, "page.html")) && !isMap(dir)) die(`${target}: no align.md or page.html there (reelplanner align new "<topic>" makes one)`);
   return { dir, repo: repoRoot(dir) };
 }
 
@@ -207,14 +215,23 @@ if (cmd === "change") {
     const date = new Date().toISOString().slice(0, 10), base = join(rpDirOf(repo), "align"), slug = change.number ? `pr-${change.number}` : slugOf(change.branch || "change") || "change";
     let name = `${date}-${slug}`; for (let i = 2; existsSync(join(base, name)); i++) name = `${date}-${slug}-${i}`;
     dir = join(base, name); mkdirSync(dir, { recursive: true });
+    // a repo that has a map shows its changes on it (lib/align-map.mjs)
+    const onMap = has("map") || existsSync(canonMap(repo));
     const esc = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-    writeFileSync(join(dir, "page.html"), freeHead(dir) + `<header><p class="eye">${change.number ? `Pull request ${change.number} · by ${esc(change.author)}` : "A change"}</p><h1>${esc(change.title || change.branch || "What changed here")}</h1></header>
+    if (!onMap) writeFileSync(join(dir, "page.html"), freeHead(dir) + `<header><p class="eye">${change.number ? `Pull request ${change.number} · by ${esc(change.author)}` : "A change"}</p><h1>${esc(change.title || change.branch || "What changed here")}</h1></header>
 <rp-decisions></rp-decisions>
 `);
   }
   // what was built here and then opened as a pull request is one change, not two
   putChange(dir, change, { replaces: change.number && isHere(repo, change) ? "here" : null });
   if (!existsSync(decisionsFile(dir))) writeFileSync(decisionsFile(dir), DECISIONS);
+  if (isMap(dir)) {
+    // the map as the change leaves it: the change's own when it brings one, else the agent draws it from this copy
+    const { map, before } = loadMap(dir, repo), canon = canonMap(repo), brings = change.number && map && before && JSON.stringify(map) !== JSON.stringify(before);
+    if (change.number && !brings && !existsSync(join(dir, "map.json"))) writeFileSync(join(dir, "map.json"), before ? JSON.stringify(before, null, 1) : existsSync(canon) ? readFileSync(canon) : NEW_MAP(change.title));
+    if (!before && !existsSync(join(dir, "before.json"))) writeFileSync(join(dir, "before.json"), existsSync(canon) ? readFileSync(canon) : NEW_MAP(change.title));
+    if (!existsSync(join(dir, "walk.json"))) writeFileSync(join(dir, "walk.json"), `${JSON.stringify({ says: "", stops: [] }, null, 2)}\n`);
+  }
   const files = filesIn(repo, change), told = toldBy(repo, change), n = (k) => files.reduce((t, f) => t + f[k], 0);
   console.log(`✓ ${rel(dir)}: ${change.number ? `pull request ${change.number}, ${JSON.stringify(change.title)}, at ${change.head.slice(0, 12)}` : `the work here since ${change.base.slice(0, 12)}`} · ${files.length} files, +${n("add")} -${n("del")}`);
   for (const t of [1, 2, 3]) {
@@ -224,7 +241,7 @@ if (cmd === "change") {
   if (told.length) console.log(`\nChoices it tells of itself (there are always more):\n${told.map((t) => `  - ${t}`).join("\n")}`);
   console.log(`
   its code on the page: ${change.number ? `<rp-code at="@pr/${change.number}:path:3-9">, and @pr/${change.number}/base:path:3-9 for how it was` : `<rp-code at="path:3-9">, and @${change.base.slice(0, 12)}:path:3-9 for how it was`}
-  next: write ${rel(decisionsFile(dir))}, draw the change in page.html, then reelplanner align check ${rel(dir)}
+  next: write ${rel(decisionsFile(dir))}, ${isMap(dir) ? `draw the change in ${change.number ? "map.json (and before.json as it was, when it is there)" : rel(canonMap(repo))}, say in walk.json what each box's change means` : "draw the change in page.html"}, then reelplanner align check ${rel(dir)}
         reelplanner align open ${rel(dir)}     the page`);
   process.exit(0);
 }
@@ -260,6 +277,40 @@ under a drawing of the path (<svg class="dg">; the classes are listed at the top
   process.exit(0);
 }
 
+if (cmd === "map") {
+  // the repo's canonical page: one drawing of what its code does
+  const repo = repoTop(resolve(flag("repo") || process.cwd())) || die("not inside a git repo"), file = canonMap(repo), dir = dirname(file);
+  if (flag("out")) {
+    // a map, or a change on it, as one file to open anywhere
+    const from = target ? session().dir : dir; if (!isMap(from)) die(`${rel(from)}: no map there`);
+    const page = mapPage(readFileSync(join(ROOT, "templates", "align", "map.html"), "utf8"), from, repo, { alone: true });
+    writeFileSync(resolve(flag("out")), page); console.log(`✓ ${flag("out")}   ${Math.round(page.length / 1024)} KB: it holds code from this repo, so mind who gets it`); process.exit(0);
+  }
+  if (flag("take")) {
+    // a change that has landed: what was drawn for it is now what is so
+    const from = resolve(flag("take")), { map, change } = loadMap(from, repo); if (!existsSync(join(from, "map.json")) || !map) die(`${flag("take")}: no map.json there to take`);
+    const code = mapData(from, repo).code, off = boxesOf(map).flatMap((b) => (code[b.path] || []).filter((c) => !c.error && !existsSync(join(repo, c.file))).map((c) => c.file));
+    if (change && off.length) die(`this checkout has no ${[...new Set(off)].slice(0, 3).join(", ")}: take a change's map once the change is here`);
+    mkdirSync(dir, { recursive: true }); writeFileSync(file, readFileSync(join(from, "map.json")));
+    console.log(`✓ ${rel(file)}: as drawn in ${flag("take")}\n  next: reelplanner align check ${rel(dir)}`); process.exit(0);
+  }
+  const had = existsSync(file); if (!had) { mkdirSync(dir, { recursive: true }); writeFileSync(file, NEW_MAP(basename(repo))); }
+  console.log(`✓ ${rel(file)}${had ? "   (it was there)" : ""}
+  next: draw it (the format is in skills/align/SKILL.md, "The map"), then reelplanner align check ${rel(dir)}
+        reelplanner align open ${rel(dir)}     the page`);
+  process.exit(0);
+}
+
+if (cmd === "say") {
+  // the agent, on the page: an answer to a note, or the next box to look at
+  const { dir, repo } = session(), says = args.filter((a, i) => !a.startsWith("--") && !VALUED.has(args[i - 1]))[2];
+  if (!isMap(dir)) die(`${target}: only a map's page shows what you say; on another page, write it in the page`);
+  if (!says) die('usage: reelplanner align say <dir> "<words>" [--to <note number>] [--at <box>]');
+  if (flag("at") && !boxesOf(loadMap(dir, repo).map).some((b) => b.path === flag("at"))) die(`--at ${flag("at")}: no such box`);
+  if (flag("to") && !readInbox(dir).replies.some((r) => r.n === Number(flag("to")))) die(`--to ${flag("to")}: no note with that number`);
+  sayOn(dir, { says, to: Number(flag("to")) || null, at: flag("at") }); console.log("✓ on the page"); process.exit(0);
+}
+
 if (cmd === "inbox") {
   // what was clicked or typed on the page since the agent last read: printed once, then counted as read
   const { dir } = session(), wait = has("wait") ? Number(flag("wait")) || 0 : 0, until = Date.now() + wait * 1000;
@@ -293,7 +344,7 @@ if (cmd === "open") {
   let dir = target ? session().dir : null;
   if (!dir) {
     const repo = repoTop(resolve(flag("repo") || process.cwd())) || die("not inside a git repo");
-    const base = join(rpDirOf(repo), "align"), when = (d) => Math.max(...["page.html", "align.md"].map((f) => { try { return statSync(join(base, d, f)).mtimeMs; } catch { return 0; } }));
+    const base = join(rpDirOf(repo), "align"), when = (d) => Math.max(...["page.html", "align.md", "map.json", "change.json"].map((f) => { try { return statSync(join(base, d, f)).mtimeMs; } catch { return 0; } }));
     const all = existsSync(base) ? readdirSync(base).filter((d) => when(d) > 0).sort((a, b) => when(b) - when(a)) : [];
     if (!all.length) die('no session in this repo yet: reelplanner align start   makes a blank one');
     dir = join(base, all[0]);
@@ -309,6 +360,11 @@ if (cmd === "pin") {
   const { dir, repo } = session();
   const accept = args.flatMap((a, i) => a === "--accept" ? [args[i + 1] || ""] : a.startsWith("--accept=") ? [a.slice(9)] : []).map((a) => { const m = /^(.+)=([0-9a-f]{6})$/.exec(a); return m ? { ref: m[1], code: m[2] } : die(`--accept ${a}: <path>:<from>-<to>=<code>, as \`align pin ${rel(dir)}\` shows it`); });
   if (has("changed")) die("there is no --changed: `align pin <dir>` shows each place that changed and how to accept it");
+  if (isMap(dir)) {
+    if (readChanges(dir).length) die("a change's map is not pinned: `align map --take <dir>` makes it the repo's once the change is in, and that one is");
+    const p = pinMap(dir, repo, { only: flag("box") }); for (const m of p.cannot) console.log(`△ ${m}`);
+    console.log(`✓ ${rel(dir)}: ${p.seen} places read${flag("box") ? ` in ${flag("box")}` : ""}`); process.exit(0);
+  }
   const p = pinSession(dir, repo, { accept }), show = (r) => r.error ? `      (${r.error})` : r.lines.map((l, i) => `      ${String(r.from + i).padStart(5)}  ${l}`).slice(0, 40).join("\n") + (r.covered ? "\n      (part of this is masked here: read the file itself)" : "");
   for (const m of p.moved) console.log(`· ${m}`);
   for (const { r, owner } of p.accepted) console.log(`! accepted: ${r.ref}, for ${owner}, is now pinned to\n${show(r)}`);
@@ -321,6 +377,12 @@ if (cmd === "pin") {
 
 if (cmd === "check") {
   const { dir, repo } = session(), done = has("done");
+  if (isMap(dir)) {
+    const problems = checkMap(dir, repo, { done }), failed = problems.filter((p) => p.level === "✗").length, d = mapData(dir, repo);
+    for (const p of problems) console.log(`${p.level} ${p.where}: ${p.msg}`);
+    const beside = d.beside.reduce((n, b) => n + b.lines, 0), state = `${boxesOf(d.map).length} boxes${d.change ? ` · ${d.change.total} changed lines: ${d.drawn} in the drawing, ${beside} beside it, ${d.loose.lines} in neither` : ""}`;
+    console.log(failed ? `✗ ${rel(dir)}: ${failed} to fix · ${state}` : `✓ ${rel(dir)}: ${state}${done ? " · done" : ""}`); process.exit(failed ? 1 : 0);
+  }
   const model = loadAlign(dir, repo), problems = checkAlign(model, { done }), t = tally(model);
   for (const p of problems) console.log(`${p.level} ${p.where}: ${p.msg}`);
   const failed = problems.filter((p) => p.level === "✗").length;
@@ -330,7 +392,7 @@ if (cmd === "check") {
 }
 
 if (cmd === "prompt") {
-  const { dir, repo } = session(), model = loadAlign(dir, repo), partner = flag("partner");
+  const { dir, repo } = session(), model = isMap(dir) ? { topic: loadMap(dir, repo).map?.title } : loadAlign(dir, repo), partner = flag("partner");
   if (partner && !["acts", "talks"].includes(partner)) die(`--partner ${partner}: acts (it can use the computer) or talks (it only sees and speaks)`);
   const relay = {
     acts: "Type it into the terminal where the agent is, then wait for the page to change before you go on: the agent can take a minute.",
@@ -356,8 +418,9 @@ if (cmd === "serve") {
     process.exit(0);
   }
   const template = readFileSync(join(ROOT, "templates", "align", "page.html"), "utf8");
-  const canonDir = join(rpDirOf(repo), "canon"), hasCanon = () => resolve(here) !== resolve(canonDir) && existsSync(join(canonDir, "page.html"));
+  const canonDir = join(rpDirOf(repo), "canon"), hasCanon = () => resolve(here) !== resolve(canonDir) && (existsSync(join(canonDir, "page.html")) || isMap(canonDir));
   const modelIn = (dir) => { try { return loadAlign(dir, repo); } catch (e) { return { topic: "align.md cannot be read", meta: {}, sections: [], sketches: [], files: [join(dir, "align.md"), join(dir, "page.html")], error: e.message }; } };
+  const mapHtml = readFileSync(join(ROOT, "templates", "align", "map.html"), "utf8");
   const routes = changeRoutes(here, repo);
   const clients = new Set(), served = sessionId(here, { make: true });
   // the folder can be deleted, and another made in its place, while this runs: it is then not this session any more
@@ -404,6 +467,13 @@ if (cmd === "serve") {
       if (path.startsWith("/canon/")) { dir = canonDir; path = path.slice(6); nav = { href: "../", text: "← The session" }; }
       else nav = { href: "canon/", text: "The canon →" };
     }
+    if (isMap(dir) && !path.startsWith("/events")) {
+      const nonce = randomBytes(12).toString("base64"), canon = dir === canonDir && dir !== here;
+      if (path === "/" || path === "/main") { res.setHeader("content-security-policy", cspOf(nonce)); return res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }).end(req.method === "HEAD" ? undefined : mapPage(mapHtml.replaceAll("<script>", `<script nonce="${nonce}">`), dir, repo, { served: canon ? "" : served, nav })); }
+      if (path === "/map.json") return json(200, { ...mapData(dir, repo), talk: readTalk(dir) });
+      if (path === "/model.json") return json(200, { map: true, topic: loadMap(dir, repo).map?.title || "", problems: checkMap(dir, repo), dir: realPath(here) });
+      if (path.startsWith("/files/") && !shownBy(dir, repo).has(decodeURIComponent(path.slice(7)))) return json(404, { error: "not found" });
+    }
     const model = () => ({ ...modelIn(dir), nav, name: basename(dir), served, canon: dir === canonDir, saved: ["page.html", "align.md"].map((f) => { try { return Math.round(statSync(join(dir, f)).mtimeMs); } catch { return 0; } }).find(Boolean) || 0 });
     const send = (type, body) => res.writeHead(200, { "content-type": type, "cache-control": "no-store" }).end(req.method === "HEAD" ? undefined : body);
     if (path === "/") {
@@ -418,7 +488,7 @@ if (cmd === "serve") {
       // a drawing a show: names, or one in sketches/: nothing else in the folder, and nothing outside it
       let x = null; try { x = readShown(dir, decodeURIComponent(path.slice(7))); } catch {}
       const m = x && !x.error ? model() : null, range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
-      if (!m || ![...m.sections.flatMap((s) => s.shown), ...m.sketches, ...(m.shown || [])].some((y) => y.path === x.path)) res.writeHead(404, { "content-type": "text/plain" }).end("not found");
+      if (!m || ![...m.sections.flatMap((s) => s.shown), ...m.sketches, ...(m.shown || [])].some((y) => y.path === x.path) && !isMap(dir)) res.writeHead(404, { "content-type": "text/plain" }).end("not found");
       else if (range && x.type.startsWith("video/")) {
         // a player asks for a video in parts
         const from = Number(range[1]), to = Math.min(range[2] ? Number(range[2]) : x.size - 1, x.size - 1);
@@ -434,7 +504,7 @@ if (cmd === "serve") {
     } else res.writeHead(404, { "content-type": "text/plain" }).end("not found");
   });
   // what the page is made from: align.md and each file an at: names. Looked at twice a second; a change tells the page.
-  const stamp = () => { const m = modelIn(here); return [...m.files, join(here, "page.html"), ...(hasCanon() ? modelIn(canonDir).files : [join(canonDir, "page.html")])].map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}|${m.change?.at || ""}`; };
+  const stamp = () => { const m = isMap(here) ? { files: mapFiles(here, repo), change: loadChange(here, repo) } : modelIn(here); return [...m.files, join(here, "page.html"), ...(hasCanon() ? modelIn(canonDir).files : [join(canonDir, "page.html")])].map((f) => { try { const s = statSync(f); return `${f}:${s.mtimeMs}:${s.size}`; } catch { return `${f}:gone`; } }).join("|") + `|${(m.sketches || []).length}|${m.change?.at || ""}`; };
   const inboxStamp = () => { const b = readInbox(here); return `${b.replies.length}:${b.read}:${readWatch(here).live}`; };
   let seen = stamp(), boxSeen = inboxStamp(), changedAt = Date.now();
   const tick = setInterval(() => {
@@ -451,7 +521,7 @@ if (cmd === "serve") {
   const port = want || await freePort(DEFAULT_PORT);
   server.on("error", (e) => die(`port ${port}: ${e.message}`));
   server.listen(port, "127.0.0.1", () => { markServing(here, port); console.log(`✓ http://127.0.0.1:${port}/   the page for ${rel(here)} (Ctrl-C stops it)`); });
-} else if (!["new", "start", "open", "change", "check", "prompt", "canon", "pin", "inbox"].includes(cmd)) {
+} else if (!["new", "start", "open", "change", "check", "prompt", "canon", "map", "say", "pin", "inbox"].includes(cmd)) {
   die(`usage: reelplanner align start ["<topic>"] | open [<dir>] | new "<topic>" [--html] | change [<dir>] [--pr <n>] | canon | serve <dir> [--detach] | prompt <dir> [--partner acts|talks] | check <dir> [--done] | pin <dir> [--accept <place>=<code>] | inbox <dir> [--wait <s>]   (--help says more)`);
 }
 
