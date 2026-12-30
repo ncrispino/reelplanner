@@ -10,6 +10,9 @@
   shown as unexplained. `align record` runs the code before and after a change and the page opens on what really happened:
   the real page, terminal, folders and files, step by step. `align map <dir> --out <file>` makes one file that opens on a phone. This repo's own map is in
   `.reelplanner/canon/` ([docs/align.md](docs/align.md)).
+- **A review server from before an update no longer puts pages back in the temporary folder.** `review --detach` starts the
+  repo's server again, at the same address, on `~/.reelplanner/review/`, where nothing clears the page, and says so. A
+  folder given with `--out` is left alone, and so is a server whose agent is working on a review.
 - **A change on an align page, and what the agent decided in it** (#69). `reelplanner align change` puts the work in
   your checkout on a page, and `align change --pr <number or URL>` a pull request, on a new page or one you have open.
   The agent draws it; click a part for its code, draw on the picture, switch before and after, and ask. What the agent

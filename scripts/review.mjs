@@ -41,7 +41,8 @@
 // the page then outlives the session, so a Send after it ended still lands, for the next session).
 // A second `--detach` reuses the running server: it bundles the
 // videos asked for into that server's folder (it serves from disk, so a rebuilt video is current) and
-// prints the URL; there is one server per repo. `--stop` stops it.
+// prints the URL; there is one server per repo. `--stop` stops it. One started before the pages left the system's
+// temporary folder is started again on the folder they are kept in now, at its address and with its videos.
 //
 // usage: reelplanner review [<video-dir> …] [--out <dir>] [--port <n>] [--no-open] [--no-notify] [--detach]
 //        reelplanner review --stop                      stop the detached server
@@ -77,7 +78,7 @@
 //                    the build signature of the review's video as served here (its plan map's changes.at, else its frames,
 //                    as the player's buildSig()), so the page can tell a rebuilt video from the one it was sent from
 import { createServer } from "node:http";
-import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync } from "node:fs";
+import { cpSync, readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync } from "node:fs";
 import { resolve, join, dirname, basename, extname, normalize, relative } from "node:path";
 import { hostname } from "node:os";
 import { execFileSync, spawn } from "node:child_process";
@@ -133,6 +134,12 @@ async function runningServer(r) {
   try { const res = await fetch(new URL("api/review", s.base), { signal: AbortSignal.timeout(15000) }); if (res.ok && (await res.json()).ok) return { ...s, gone: !!s.out && !existsSync(join(s.out, "index.html")) }; } catch {}
   return null;
 }
+async function stopServer(r, s) {
+  try { process.kill(s.pid, "SIGTERM"); } catch {}
+  for (let i = 0; i < 50 && alive(s.pid); i++) await new Promise((ok) => setTimeout(ok, 100));
+  if (alive(s.pid)) try { process.kill(s.pid, "SIGKILL"); } catch {}
+  try { unlinkSync(serverFile(r)); } catch {}
+}
 if (args.includes("--stop")) {
   // the repo's server, and one started before `reel init` set it up (recorded in the machine's inbox for the repo)
   const from = projects[0] || process.cwd();
@@ -142,10 +149,7 @@ if (args.includes("--stop")) {
     // have gone to something else
     const s = await runningServer(r);
     if (!s) { try { unlinkSync(serverFile(r)); } catch {} continue; }
-    try { process.kill(s.pid, "SIGTERM"); } catch {}
-    for (let i = 0; i < 50 && alive(s.pid); i++) await new Promise((ok) => setTimeout(ok, 100));
-    if (alive(s.pid)) try { process.kill(s.pid, "SIGKILL"); } catch {}
-    try { unlinkSync(serverFile(r)); } catch {}
+    await stopServer(r, s);
     console.log(`✓ stopped the review server (pid ${s.pid}, ${s.base})`); stopped++;
   }
   if (!stopped) console.log("· no review server running");
@@ -290,7 +294,21 @@ if (args.includes("--detach")) {
     process.exit(0);
   }
   // (with no set-up .reelplanner/, it is recorded in the machine's inbox for the repo: nothing is added to the repo)
-  const running = await runningServer(BOX);
+  let running = await runningServer(BOX), moved = null;
+  // A server from before the pages left the system's temporary folder still serves from there, and would lose this
+  // page as it lost the others: this repo's own server is started again on the folder pages are kept in now, with what
+  // it had. Only the old default is moved (its folder's names say it is that one), never a folder given with --out.
+  if (running && !packedDir && /^reelplann(?:er|ing)-review$/.test(basename(dirname(running.out || ""))) && basename(running.out) === repoKey(REPO)) {
+    const to = resolve(flag("out", join(machineDir(), "review", repoKey(REPO))));
+    if (to === resolve(running.out)) { /* asked for by --out */ }
+    else if (listInbox(BOX).some((x) => x.claim?.runPid && claimLive(x.claim))) console.log(`△ the review server (pid ${running.pid}) still keeps its page in the system's temporary folder, which can be cleared: an agent it started is working on a review, so it is left as it is. Run this again when that is done`);
+    else {
+      await stopServer(BOX, running);
+      if (!running.gone) cpSync(running.out, to, { recursive: true });
+      moved = running; running = null;
+      console.log(`· the review server (pid ${moved.pid}) kept its page in the system's temporary folder, which can be cleared: started again, with the page in ${shownPath(to)}`);
+    }
+  }
   if (running && packedDir) { console.error(`✗ the review server already running (pid ${running.pid}) serves its own folder; a packed folder needs a server of its own: \`reelplanner review --stop\`, then this again (or run it without --detach)`); process.exit(1); }
   if (running) {
     // one server per repo: put these videos in the folder it serves, and point at them
@@ -310,7 +328,9 @@ if (args.includes("--detach")) {
   catch (e) { console.error(`✗ cannot write ${shownPath(INBOX)} (${e.code}): the review server keeps its state there. An agent's sandbox can make it read-only: run this outside the sandbox`); process.exit(1); }
   try { unlinkSync(serverFile(BOX)); } catch {}
   const log = join(INBOX, "server.log"), fd = openSync(log, "a");
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args.filter((a) => a !== "--detach")], { cwd: process.cwd(), detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, REELPLANNER_REVIEW_DETACHED: "1" } });
+  // one started again keeps its address, and the videos it had after the ones named now
+  const again = moved ? [...(rp ? [] : (moved.projects || []).map((p) => realPath(resolve(REPO, p))).filter((p) => !projects.includes(p) && existsSync(join(p, "index.html")))), ...(flag("port") ? [] : ["--port", String(moved.port)])] : [];
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args.filter((a) => a !== "--detach"), ...again], { cwd: process.cwd(), detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, REELPLANNER_REVIEW_DETACHED: "1" } });
   child.unref(); closeSync(fd);
   let s = null;
   for (let i = 0; i < 1200 && !s; i++) {
