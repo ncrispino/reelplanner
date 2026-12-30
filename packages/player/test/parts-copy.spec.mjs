@@ -34,8 +34,8 @@ const seekPause = (p, t) => p.evaluate((t) => { const el = document.querySelecto
 const R = (p, fn, arg) => p.evaluate(fn, arg);
 // a seek landed and the video is still there
 const seekStill = async (p, t) => { await seekPause(p, t); await seeked(p, t); await still(p); };
-// the record pulled up (or put away), drawn
-const pulled = async (p, on = true) => { await until(p, (on) => document.querySelector("#rp").shadowRoot.querySelector(".wrap").classList.contains("pulled") === on, on); await frames(p); };
+// the record pulled up (or put away), and done sliding: a row pointed at on the way moves out from under the pointer
+const pulled = async (p, on = true) => { await until(p, (on) => document.querySelector("#rp").shadowRoot.querySelector(".wrap").classList.contains("pulled") === on, on); await frames(p); await until(p, () => !document.querySelector("#rp").shadowRoot.querySelector(".side").getAnimations().some((a) => a.playState === "running" || a.pending)); };
 // an element's transitions (a copy button fading in on hover or focus) have run to their end
 const shown = (loc) => loc.evaluate((x) => new Promise((r) => { const f = () => (x.getAnimations().some((a) => a.playState === "running") ? requestAnimationFrame(f) : r()); requestAnimationFrame(f); }));
 // a copy button pressed: its line has reached the clipboard (a stub here), and the button says so
