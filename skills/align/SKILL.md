@@ -32,7 +32,7 @@ $RP align check <dir>                # after every edit; --done at the end
 $RP align change [<dir>] [--pr <n>]  # a change on a page: the work here, or a pull request; again: up to date
 $RP align map                        # the repo's map: .reelplanner/canon/map.json, drawn one layer above the code
 $RP align map <dir> --out <file>     # a map's page as one file, for a phone
-$RP align record <dir>               # runs flow.json before and after the change, and keeps what really happened
+$RP align record <dir> [--case <n>]  # runs flow.json before and after the change, and keeps what really happened
 $RP align say <dir> "<words>" [--to <n>] [--at <box>]   # your answer, on a map's page, at the box it is about
 $RP align canon                      # the older kept page: .reelplanner/canon/page.html
 $RP align pin <dir>                  # after checking what is said of the lines it names; shows what changed and how to accept it
@@ -296,16 +296,22 @@ what differs between two recorded steps, so nothing on it is invented. For examp
 
 - Choose the case a person would meet: how the trouble starts, what they see, what they do next, how it ends. Six to nine
   steps. Watch only what the case turns on: the thing that goes wrong, and where the cause can be seen as it happens.
-- `panes`: `{ id, kind, name }` with `kind` `terminal`, `page` (a browser), `files` (`path`: a folder) or `facts` (`path`: a JSON
-  file, one `*` allowed; `facts`: `{ key: "what it means" }`; `alive`: the key of a process id). `choice: "A1"` marks the part
+- `panes`: `{ id, kind, name }` with `kind` `terminal`, `page` (a browser), `files` (`path`: a folder; `ages: 3`: say how long
+  each file has gone unread, marked from 3 days), `facts` (`path`: a JSON file, one `*` allowed; `facts`: `{ key: "what it
+  means" }`; `alive`: the key of a process id) or `list` (`path`: a JSON file; `at`: the list's key; `show`: its keys to show). `choice: "A1"` marks the part
   a choice of yours is about.
 - `desk`: `{ areas, rows }`, as CSS grid areas. What matters most is the biggest, and a cause sits beside what it does.
 - `steps`: `{ id, name, when, in, press, says }`, with `run` (a shell command) or `open` (an address), and `code`
   (`path#name`: the lines that did it). `press` is the button that takes the step, worded as what the person does. `film:
-  { press: "<selector>", after: 2, for: 6 }` films a page that moves. `says`, `press`, `run`, `open` and `code` can be
-  `{ was, now }`.
+  { press: "<selector>", after: 2, for: 6 }` films a page that moves. `do: [{ click }, { type, in }, { key }, { go }, { wait }]` is what the person does on
+  the page first. `says`, `press`, `run`, `open`, `code` and `in` can be `{ was, now }`.
 - Commands run in `$WORK`, with `$HOME`, `$TMPDIR` and `$CODE` of their own. `setup` runs before, `end` after (stop your
   servers), `bin` gives commands names, `links` are folders lent from the checkout, such as `node_modules`.
+- One session can hold several cases: `flow-<name>.json` beside `flow.json`, recorded alone with `--case <name>`. Add the
+  ones that would surprise the person: an older version still running, half of it missing. Say so where the change does
+  not help. A case can name its own commits, `was` and `now` (with `sides: { was, now }` for what to call them), and a
+  third, `old`, whose code is at `$OLD`.
+- With no change to show, such as for the canon, one side is run: the code as it is.
 - Say in `note` what stands in for something, such as time moved by hand. `shown` is the part of a long command that is shown.
 - Then read `run.json` against your words. A sentence the recording does not bear out is wrong: change the sentence.
 - It runs the change's code on this machine. Read a stranger's pull request before you record it, and ask the person.

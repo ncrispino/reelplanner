@@ -13,7 +13,7 @@
 //        reelplanner align check <dir> [--done]
 //        reelplanner align change [<dir>] [--base <ref> | --pr <number | URL>] [--repo <dir>]
 //        reelplanner align map [<dir>] [--out <file.html> | --take <dir> | --quiz <file.html> [--at <box>]] [--repo <dir>]
-//        reelplanner align record <dir>
+//        reelplanner align record <dir> [--case <name>]
 //        reelplanner align say <dir> "<words>" [--to <note number>] [--at <box>]
 //        reelplanner align canon [--repo <dir>]
 //        reelplanner align pin <dir> [--box <box>] [--accept <path:from-to>=<code>]…
@@ -50,7 +50,8 @@
 //         --take makes what was drawn for a change the repo's map, once the change is in this checkout.
 // record  runs what the session's flow.json says, on the code before its change and after it (or on the code as it is), each
 //         from an empty home folder of its own, and keeps what really happened in run.json: what was printed, the files on
-//         disk, what a browser showed. The page then shows that run (docs/align.md, "A real run"). It runs the change's own
+//         disk, what a browser showed. The page then shows that run (docs/align.md, "A real run"). flow-<name>.json is
+//         another case; --case runs one of them. It runs the change's own
 //         code on this machine, so for a pull request from someone else, read it first.
 // say     the agent's answer on a map's page: to the note numbered --to, at the box --at.
 // canon makes .reelplanner/canon/page.html: the one page of what is true of this repo's code, kept across sessions
@@ -84,14 +85,14 @@ import { ROOT, rpDirOf, repoRoot, serverUp, realPath } from "./lib/env.mjs";
 import { slugOf, repoTop } from "./lib/explainer.mjs";
 import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinSession, readInbox, addReply, takeInbox, markRead, MAX_REPLY,
   startWatch, endWatch, readWatch, markServing, endServing, servingPort, surfaceHtml, BOARD, sessionId, loadChange } from "./lib/align.mjs";
-import { record, runFile } from "./lib/align-run.mjs";
+import { casesIn, readFlow, record, runFile } from "./lib/align-run.mjs";
 import { DECISIONS, decisionsFile, filesIn, isHere, localChange, pullChange, putChange, readChanges, toldBy } from "./lib/align-change.mjs";
 import { TIERS } from "./lib/align-review.mjs";
 import { changeRoutes, cspOf, sentReview } from "./lib/align-routes.mjs";
 import { NEW_MAP, canonMap, checkMap, isMap, loadMap, boxesOf, mapData, mapFiles, mapPage, pinMap, readTalk, sayOn, shownBy, quiz } from "./lib/align-map.mjs";
 
 const args = process.argv.slice(2);
-const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept", "--base", "--pr", "--box", "--at", "--to", "--out", "--take", "--quiz"]);
+const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept", "--base", "--pr", "--box", "--at", "--to", "--out", "--take", "--quiz", "--case"]);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const has = (n) => args.includes(`--${n}`);
 const die = (m) => { console.error(`✗ align: ${m}`); process.exit(1); };
@@ -287,8 +288,9 @@ if (cmd === "record") {
   // what the code really does, before and after: run, and kept
   if (!target) die("which one? reelplanner align record <dir>"); const { dir, repo } = session(); if (!isMap(dir)) die(`${rel(dir)}: no map there: a run is shown on a map's page (\`align map\`, \`align change\`)`);
   const change = readChanges(dir)[0] || null; console.log(`running ${change ? "the code before the change, then the code after it" : "the code as it is"}`);
-  try { await record(dir, repo, change, { say: console.log }); } catch (e) { die(e.message); }
-  console.log(`✓ ${rel(runFile(dir))}   ${Math.round(statSync(runFile(dir)).size / 1024)} KB\n  read what each step did against what flow.json says of it, then: reelplanner align check ${rel(dir)}`); process.exit(0);
+  const all = casesIn(dir), only = flag("case") ? all.filter((n) => n === flag("case")) : all; if (!only.length) die(flag("case") ? `no flow-${flag("case")}.json in ${rel(dir)}` : `${rel(dir)}: no flow.json: say what to run and what to watch (docs/align.md, "A real run")`);
+  for (const name of only) { if (all.length > 1) console.log(readFlow(dir, name).title || name); try { await record(dir, repo, change, { say: console.log, name }); } catch (e) { die(e.message); } console.log(`✓ ${rel(runFile(dir, name))}   ${Math.round(statSync(runFile(dir, name)).size / 1024)} KB`); }
+  console.log(`  read what each step did against what flow.json says of it, then: reelplanner align check ${rel(dir)}`); process.exit(0);
 }
 
 if (cmd === "map") {

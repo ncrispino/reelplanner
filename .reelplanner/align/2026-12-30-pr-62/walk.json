@@ -1,6 +1,6 @@
 {
   "title": "Review pages stop disappearing",
-  "says": "A review page left open for a few days used to turn into \"not found\". Now the page is kept where nothing cleans it up, and if it does go missing you are told how to get it back. A refused voice key also says it may have expired.",
+  "says": "A review page left open for a few days used to turn into \"not found\", with nothing to say why. Now the page is kept in a folder the system doesn't tidy, and if it does go missing the page says how to get it back. A refused voice key also says it may have expired.",
   "stops": [
     {
       "node": "review/serve/folder",

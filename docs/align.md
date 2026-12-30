@@ -234,7 +234,9 @@ what happened in `run.json`. You take each step by pressing its button on the th
 went, and a page says "not found" because it did. Open any folder or file for what was in it, switch to Before or After at the
 same step, and draw on any of it. Parts that differ between the two are marked; that is worked out, not written. The drawing
 is one press away, under "The code". What stands in for something real, such as a week that was not waited for, is said on
-the page. Recording runs the change's own code on your machine, so read a stranger's pull request first.
+the page. A session can hold more than one case (`flow-<name>.json`), such as an older version still running, picked above the
+picture. The repo's own map can open on one too: this repo's follows one idea from a comment on a video to the feature in
+use. Recording runs the change's own code on your machine, so read a stranger's pull request first.
 
 **Changing it.** Everything you do is in blue: draw on the picture, add a box, connect two, rewrite what a box should do,
 cross one out, or comment on a line. The agent gets your words, the box, its code and a picture of a mark. It changes the

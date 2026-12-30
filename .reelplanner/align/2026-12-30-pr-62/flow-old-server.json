@@ -1,0 +1,148 @@
+{
+ "title": "An older server was still running",
+ "note": "The first server was started by reelplanner from before pull request 62. The fix for this case was added later, in pull request 70. The week was made by hand: every file was marked as last read seven days ago, then files nobody had read for three days were deleted, which is what macOS does to its temporary folder.",
+ "sides": {
+  "was": "PR 62 alone",
+  "now": "With the later fix"
+ },
+ "was": "c2a960733453098e109a9c2a3bc850b219cdc9d8",
+ "now": "58ccd3a",
+ "old": "26631acc9d4fe30e251ce94389859e83fe9af71c",
+ "work": "my-app",
+ "links": [
+  "node_modules"
+ ],
+ "bin": {
+  "reelplanner": "node \"$CODE/bin/reelplanner.mjs\"",
+  "reel": "node \"$CODE/bin/reel.mjs\""
+ },
+ "setup": [
+  "git init -q && mkdir videos && cp -r \"$CODE/videos/l1-upload-resume\" videos/upload-resume",
+  "reel init . --name my-app --kind brownfield",
+  "git add -A && git commit -qm start"
+ ],
+ "end": [
+  "reelplanner review --stop"
+ ],
+ "panes": [
+  {
+   "id": "web",
+   "kind": "page",
+   "name": "Your browser"
+  },
+  {
+   "id": "term",
+   "kind": "terminal",
+   "name": "Terminal",
+   "says": "You or the agent run these"
+  },
+  {
+   "id": "serv",
+   "kind": "facts",
+   "name": "Server",
+   "path": "$WORK/.reelplanner/inbox/.server.json",
+   "alive": "pid",
+   "facts": {
+    "out": "sends the page from"
+   }
+  },
+  {
+   "id": "temp",
+   "kind": "files",
+   "name": "Temporary folder",
+   "path": "$TMPDIR",
+   "ages": 3
+  },
+  {
+   "id": "home",
+   "kind": "files",
+   "name": "reelplanner's own folder",
+   "path": "$HOME/.reelplanner/review",
+   "ages": 3
+  }
+ ],
+ "desk": {
+  "areas": [
+   "web web web term term",
+   "web web web term term",
+   "web web web serv serv",
+   "temp temp home home home"
+  ],
+  "rows": [
+   3,
+   1.4,
+   3.9,
+   4.7
+  ]
+ },
+ "steps": [
+  {
+   "id": "before",
+   "name": "Opened before the update",
+   "when": "Before",
+   "in": "term",
+   "press": "Run it",
+   "run": "node \"$OLD/bin/reelplanner.mjs\" review videos/upload-resume --detach --no-open --no-notify",
+   "shown": "reelplanner review videos/upload-resume --detach --no-open --no-notify",
+   "says": "A page was opened with the version from before pull request 62. Its server keeps running, and sends the page from the temporary folder."
+  },
+  {
+   "id": "update",
+   "name": "You update, and run it",
+   "when": "After updating",
+   "in": "term",
+   "press": "Update, then run it again",
+   "run": "reelplanner review videos/upload-resume --detach --no-open --no-notify",
+   "says": {
+    "was": "The new version finds the server that is already running, and puts the page back in that server's folder: the temporary one.",
+    "now": "The new version finds the older server, moves its page to the folder that is kept, and starts it again at the same address. It says so."
+   },
+   "code": {
+    "was": [
+     "scripts/review.mjs#if (running) {"
+    ],
+    "now": [
+     "scripts/review.mjs#if (running && !packedDir && /^"
+    ]
+   }
+  },
+  {
+   "id": "week",
+   "name": "A week passes",
+   "when": "A week later",
+   "in": {
+    "was": "temp",
+    "now": "home"
+   },
+   "press": "Let a week pass",
+   "run": "find \"$HOME/.reelplanner/review\" \"$TMPDIR\" -type f -exec touch -a -d '7 days ago' {} + 2>/dev/null; true",
+   "says": "Nobody opens the page for a week."
+  },
+  {
+   "id": "clean",
+   "name": "macOS tidies up",
+   "in": {
+    "was": "temp",
+    "now": "home"
+   },
+   "press": "Let macOS tidy up",
+   "run": "find \"$TMPDIR\" -type f -atime +3 -delete; find \"$TMPDIR\" -mindepth 1 -type d -empty -delete",
+   "shown": "find \"$TMPDIR\" -type f -atime +3 -delete",
+   "says": {
+    "was": "The page was in the temporary folder, so it goes, as it did before pull request 62.",
+    "now": "The page isn't in there any more, so it stays. The old copy goes, and nothing needs it."
+   }
+  },
+  {
+   "id": "back",
+   "name": "You come back",
+   "in": "web",
+   "press": "Reload the page",
+   "open": "http://127.0.0.1:8787/?project=upload-resume",
+   "says": {
+    "was": "\"not found\", the very thing pull request 62 was for. The old server doesn't know the new explanation either.",
+    "now": "The page is there."
+   }
+  }
+ ]
+}

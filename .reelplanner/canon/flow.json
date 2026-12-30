@@ -1,0 +1,345 @@
+{
+ "title": "One idea, from a comment to a feature you can use",
+ "note": "The plan, the videos' scenes and the report were written by the agent in September 2026 and are put back here from this repo's record, as is your comment. The commands are run, and the pages are used, for real, by today's reelplanner. The videos have no sound here: their voices aren't kept in the repo.",
+ "work": "reelplanner",
+ "links": [
+  "node_modules"
+ ],
+ "window": {
+  "width": 900,
+  "height": 600
+ },
+ "bin": {
+  "reelplanner": "node \"$CODE/bin/reelplanner.mjs\"",
+  "reel": "node \"$CODE/bin/reel.mjs\""
+ },
+ "setup": [
+  "git init -q",
+  "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" start",
+  "git add -A && git commit -qm start",
+  "reelplanner review .reelplanner/plans/2026-09-26-better-visuals/walkthrough-video --detach --no-open --no-notify"
+ ],
+ "end": [
+  "reelplanner review --stop"
+ ],
+ "panes": [
+  {
+   "id": "web",
+   "kind": "page",
+   "name": "What you see"
+  },
+  {
+   "id": "plan",
+   "kind": "files",
+   "name": "The plan's folder",
+   "path": "$WORK/.reelplanner/plans/2026-09-27-details-in-the-frame"
+  },
+  {
+   "id": "log",
+   "kind": "list",
+   "name": "Decision log",
+   "path": "$WORK/.reelplanner/decisions.json",
+   "at": "decisions",
+   "show": [
+    "id",
+    "question",
+    "chosen"
+   ],
+   "last": 14
+  },
+  {
+   "id": "term",
+   "kind": "terminal",
+   "name": "Terminal",
+   "says": "The agent runs these"
+  }
+ ],
+ "desk": {
+  "areas": [
+   "web web web plan plan",
+   "web web web log log",
+   "term term term log log"
+  ],
+  "rows": [
+   6,
+   3,
+   3
+  ]
+ },
+ "steps": [
+  {
+   "id": "ask",
+   "name": "You ask",
+   "in": "web",
+   "press": "Say it",
+   "open": "http://127.0.0.1:8787/?project=2026-09-26-better-visuals--walkthrough&t=281&checks=off",
+   "do": [
+    {
+     "click": "[data-act=poster-play]"
+    },
+    {
+     "wait": 0.6
+    },
+    {
+     "click": "[data-act=play]"
+    },
+    {
+     "click": "textarea[title^='Jump in']"
+    }
+   ],
+   "film": {
+    "for": 9.5,
+    "do": [
+     {
+      "wait": 0.3
+     },
+     {
+      "type": "we might want to work the detail pages more into the video so we dont just click a bar on the side, we instead click within the video",
+      "in": "textarea[title^='Jump in']",
+      "delay": 32
+     },
+     {
+      "wait": 0.4
+     },
+     {
+      "click": "[data-act=post]"
+     },
+     {
+      "wait": 0.4
+     },
+     {
+      "click": "[data-act=pull]"
+     },
+     {
+      "wait": 1
+     }
+    ]
+   },
+   "says": "You are watching the video of the last thing the agent built. You stop it and say what you'd like next."
+  },
+  {
+   "id": "plan",
+   "name": "The agent plans it",
+   "in": "plan",
+   "press": "Have it planned",
+   "run": "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" plan.md && reel check .reelplanner/plans/2026-09-27-details-in-the-frame",
+   "shown": "reel check .reelplanner/plans/2026-09-27-details-in-the-frame",
+   "says": "The agent writes a plan, with three questions it won't decide alone, and checks it against what you decided before.",
+   "types": "term",
+   "code": [
+    "scripts/reel.mjs#check"
+   ]
+  },
+  {
+   "id": "film",
+   "name": "It becomes a video",
+   "in": "plan",
+   "press": "Make the video",
+   "run": "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" video && reelplanner review .reelplanner/plans/2026-09-27-details-in-the-frame/video --detach --no-open --no-notify",
+   "shown": "reelplanner review .reelplanner/plans/2026-09-27-details-in-the-frame/video",
+   "says": "Each part of the plan becomes a scene. The scenes are packed into a page for you to open.",
+   "types": "term"
+  },
+  {
+   "id": "watch",
+   "name": "You watch",
+   "in": "web",
+   "press": "Open it",
+   "open": "http://127.0.0.1:8787/?project=2026-09-27-details-in-the-frame&t=68.6&checks=off",
+   "do": [
+    {
+     "click": "[data-act=poster-play]"
+    },
+    {
+     "wait": 1
+    }
+   ],
+   "film": {
+    "for": 7
+   },
+   "says": "The video shows what the agent wants to do, on the real screen it would change."
+  },
+  {
+   "id": "choose",
+   "name": "It stops for you",
+   "in": "web",
+   "press": "Watch until it asks",
+   "open": "http://127.0.0.1:8787/?project=2026-09-27-details-in-the-frame&t=161&checks=off",
+   "do": [
+    {
+     "click": "[data-act=poster-play]"
+    },
+    {
+     "wait": 0.2
+    }
+   ],
+   "film": {
+    "for": 9,
+    "do": [
+     {
+      "wait": 5
+     },
+     {
+      "click": "[data-hit=a]"
+     }
+    ]
+   },
+   "says": "At a question the video stops. You pick a card, and it shows what your answer leads to.",
+   "code": [
+    "packages/player/reelplanner-player.js#answerOnFrame"
+   ]
+  },
+  {
+   "id": "send",
+   "name": "You approve",
+   "in": "web",
+   "press": "Answer the rest and approve",
+   "open": "http://127.0.0.1:8787/?project=2026-09-27-details-in-the-frame&t=223&checks=off",
+   "do": [
+    {
+     "click": "[data-act=poster-play]"
+    },
+    {
+     "wait": 3.4
+    },
+    {
+     "click": "[data-hit=b]"
+    },
+    {
+     "wait": 0.6
+    },
+    {
+     "go": "http://127.0.0.1:8787/?project=2026-09-27-details-in-the-frame&t=285&checks=off"
+    },
+    {
+     "wait": 1
+    },
+    {
+     "click": "[data-act=poster-play]"
+    },
+    {
+     "wait": 3.2
+    },
+    {
+     "click": "[data-hit=b]"
+    },
+    {
+     "wait": 0.6
+    },
+    {
+     "click": "[data-act=finish]"
+    },
+    {
+     "wait": 1.2
+    }
+   ],
+   "film": {
+    "for": 5,
+    "do": [
+     {
+      "wait": 2
+     },
+     {
+      "click": "[data-act=send-local]"
+     }
+    ]
+   },
+   "says": "Three questions answered. You send your approval, and it goes to the agent.",
+   "code": [
+    "scripts/lib/inbox.mjs#writeReview"
+   ]
+  },
+  {
+   "id": "kept",
+   "name": "Your answers are kept",
+   "in": "log",
+   "press": "Write my answers down",
+   "run": "reel record .reelplanner/plans/2026-09-27-details-in-the-frame $(ls -t .reelplanner/inbox/*.json | grep -v '/\\.' | head -1)",
+   "shown": "reel record .reelplanner/plans/2026-09-27-details-in-the-frame <your review>",
+   "says": "Your three answers go into the decision log. The next plan has to follow them, or say why not.",
+   "types": "term",
+   "code": [
+    "scripts/reel.mjs#record"
+   ]
+  },
+  {
+   "id": "built",
+   "name": "The agent builds it",
+   "in": "plan",
+   "press": "Have it built",
+   "run": "node \"$CODE/.reelplanner/canon/flow-setup.mjs\" built && reel audit .reelplanner/plans/2026-09-27-details-in-the-frame && reelplanner review .reelplanner/plans/2026-09-27-details-in-the-frame/walkthrough-video --detach --no-open --no-notify",
+   "shown": "reel audit .reelplanner/plans/2026-09-27-details-in-the-frame",
+   "says": "The agent writes the code, then a report of what it did and what it decided on its own. A check makes sure the report covers every step and every answer.",
+   "code": [
+    "scripts/reel.mjs#audit"
+   ],
+   "types": "term"
+  },
+  {
+   "id": "judge",
+   "name": "You judge its choices",
+   "in": "web",
+   "press": "See what it built",
+   "open": "http://127.0.0.1:8787/?project=2026-09-27-details-in-the-frame--walkthrough&t=105&checks=off",
+   "do": [
+    {
+     "click": "[data-act=poster-play]"
+    },
+    {
+     "wait": 0.2
+    }
+   ],
+   "film": {
+    "for": 9,
+    "do": [
+     {
+      "wait": 5
+     },
+     {
+      "click": "[data-sverdict='a3:accept']"
+     },
+     {
+      "wait": 1
+     },
+     {
+      "click": "[data-sverdict='a5:accept']"
+     }
+    ]
+   },
+   "says": "A second video shows what was built. It stops at what the agent decided without asking, and you accept or flag each one."
+  },
+  {
+   "id": "use",
+   "name": "You use it",
+   "in": "web",
+   "press": "Try the new thing",
+   "open": "http://127.0.0.1:8787/?project=2026-09-27-details-in-the-frame--walkthrough&t=49&checks=off",
+   "do": [
+    {
+     "click": "[data-act=poster-play]"
+    },
+    {
+     "wait": 1.5
+    }
+   ],
+   "film": {
+    "for": 7,
+    "do": [
+     {
+      "wait": 2
+     },
+     {
+      "click": "[data-act=dmark-open]"
+     },
+     {
+      "wait": 3.5
+     }
+    ]
+   },
+   "says": "What you asked for works: you click the thing inside the video, and its page opens right there.",
+   "code": [
+    "packages/player/reelplanner-player.js#openDetailFrom"
+   ]
+  }
+ ]
+}

@@ -261,8 +261,8 @@ function crumbs() {
   $("crumbs").innerHTML = parts.length ? [`<button type="button" data-go="">${esc(title)}</button>`, ...parts.map((_, i) => { const p = parts.slice(0, i + 1).join("/"); return i === parts.length - 1 ? `<h1>${esc(nameOf(p))}</h1>` : `<button type="button" data-go="${esc(p)}">${esc(nameOf(p))}</button>`; })].slice(narrow() ? -2 : 0).join("<i>›</i>") : `<h1>${esc(title)}</h1>`;
 }
 function top() {
-  const both = live() ? D.run.was : D.change && D.before && (sceneOf(S.at, "was") || !S.at), tools = [["pen", "Draw"], ...(live() ? [] : [["box", "Add a box"], ["link", "Connect"]])];
-  $("top").innerHTML = `${S.at ? `<button type="button" class="b" data-go="${esc(up(S.at))}">← Back out</button>` : ""}${both ? `<div class="seg" role="group" aria-label="Which side of the change"><button type="button" data-side="was" aria-pressed="${S.side === "was"}">Before</button><button type="button" data-side="now" aria-pressed="${S.side === "now"}">After</button></div>` : ""}<span class="gap"></span>${D.run ? `<div class="seg view" role="group" aria-label="What to look at"><button type="button" data-desk aria-pressed="${live()}">What happens</button><button type="button" data-map aria-pressed="${!live()}">The code</button></div>` : ""}${tools.map(([k, t]) => `<button type="button" class="b" data-tool="${k}" aria-pressed="${S.tool === k}">${t}</button>`).join("")}${!S.at && (D.walk?.says || D.map.says) ? `<p class="lead">${esc(D.walk?.says || D.map.says)}</p>` : ""}`;
+  const both = live() ? R().was : D.change && D.before && (sceneOf(S.at, "was") || !S.at), tools = [["pen", "Draw"], ...(live() ? [] : [["box", "Add a box"], ["link", "Connect"]])];
+  $("top").innerHTML = `${S.at ? `<button type="button" class="b" data-go="${esc(up(S.at))}">← Back out</button>` : ""}${both ? `<div class="seg" role="group" aria-label="Which side of the change">${live() ? sides_() : `<button type="button" data-side="was" aria-pressed="${S.side === "was"}">Before</button><button type="button" data-side="now" aria-pressed="${S.side === "now"}">After</button>`}</div>` : ""}<span class="gap"></span>${D.runs?.length ? `<div class="seg view" role="group" aria-label="What to look at"><button type="button" data-desk aria-pressed="${live()}">What happens</button><button type="button" data-map aria-pressed="${!live()}">The code</button></div>` : ""}${tools.map(([k, t]) => `<button type="button" class="b" data-tool="${k}" aria-pressed="${S.tool === k}">${t}</button>`).join("")}${live() && D.runs.length > 1 ? `<div class="cases" role="group" aria-label="The case shown">${D.runs.map((r, k) => `<button type="button" data-case="${k}" aria-pressed="${k === S.case}">${esc(r.flow.title)}</button>`).join("")}</div>` : ""}${!S.at && (D.walk?.says || D.map.says) ? `<p class="lead">${esc(D.walk?.says || D.map.says)}</p>` : ""}`;
 }
 
 // ── watching it run ──
@@ -343,7 +343,7 @@ ${D.decisions.some((d) => d.stops) ? `<h3>${todo.length ? `${plural(todo.length,
 }
 function ideaHtml() {
   if (idea) { const r = sent.find((x) => /^Their picture of the change/.test(x.about || "")), said = r && D.talk.find((t) => t.to === r.n); return `<div class="mynote"><p class="q">What you thought it does</p><p>${esc(idea)}</p>${said ? `<div class="ag"><p class="q">The agent</p><p>${md(said.says)}</p></div>` : ""}</div>`; }
-  return `<h3>What do you think it does?</h3><textarea id="idea" class="big" maxlength="1500" placeholder="A rough guess is fine. Comparing it with what it really does is the quickest way to see what you'd miss."></textarea><div class="row" style="margin-top:8px"><button type="button" class="b me" id="said">Compare it</button></div>`;
+  return `<h3>What do you think it does?</h3><textarea id="idea" class="big" maxlength="1500" placeholder="A rough guess is fine. Comparing it with what it really does is the quickest way to see what you'd miss."></textarea><div class="row" style="margin-top:8px"><button type="button" class="b me" id="said">${D.alone ? "Keep it with my notes" : "Compare it"}</button></div>`;
 }
 function sceneHtml() {
   if (S.at) return `${boxHtml(S.at)}<h3>What happens in it</h3><ol class="stops calm">${(sceneOf(S.at)?.nodes || []).map((n) => `<li><button type="button" data-box="${esc(child(S.at, n.id))}"><span><b>${esc(n.name)}</b><small>${md(n.says || "")}</small></span></button></li>`).join("")}</ol>`;
@@ -400,7 +400,7 @@ function add(x) { N.push({ id: Date.now().toString(36) + N.length, ...x }); save
 async function addNote() {
   const text = $("say").value.trim(), t = S.target || {}; if (!text && t.kind !== "cut") return $("say").focus();
   const p = t.p !== undefined ? t.p : S.sel || S.at || null, base = { at: S.at, p, text, about: t.label || (p ? nameOf(p) : live() && S.told ? stepName() : "the whole picture") };
-  const x = { ...base, ...t, kind: t.kind || "note", text }; delete x.label; if (live() && (S.told || S.ink)) x.step = D.run.flow.steps[S.i].id + "/" + rside(); if (S.ink) { x.ink = S.ink; if (!D.alone) try { x.png = x.step ? await deskPhoto(x) : photo(x); } catch {} } add(x);
+  const x = { ...base, ...t, kind: t.kind || "note", text }; delete x.label; if (live() && (S.told || S.ink)) x.step = stepKey(); if (S.ink) { x.ink = S.ink; if (!D.alone) try { x.png = x.step ? await deskPhoto(x) : photo(x); } catch {} } add(x);
   $("say").value = ""; S.ink = null; S.target = null; S.tool = null; $("say").blur(); render(); if (narrow() && (x.ink || x.cell || x.to)) $("view").scrollIntoView({ block: "nearest" }); $("state").textContent = D.alone ? "Added. Copy your notes when you're done." : "Added. Send your notes when you're done.";
 }
 function plainText() {
@@ -416,6 +416,7 @@ const words_ = () => { const y = $("words").scrollTop; words(); $("words").scrol
 
 /*RUN_JS*/
 document.addEventListener("click", async (e) => {
+  if (narrow() && live() && !e.target.closest("button")) { const h = e.target.closest(".pane>h3"); if (h) return h.parentElement.classList.toggle("shut"); }
   const t = e.target.closest("button,summary,a"); if (!t) return; const d = t.dataset;
   if (onDesk(t, d)) return; if (d.go !== undefined) return go(d.go);
   if (d.again !== undefined) return act(t.querySelector(".lk"));
@@ -441,7 +442,7 @@ document.addEventListener("click", async (e) => {
   if (d.cut) { S.target = { kind: "cut", p: d.cut, label: `taking out ${nameOf(d.cut)}` }; foot(); $("state").textContent = "Why? You can leave it empty."; return $("say").focus(); }
   if (d.line) { S.target = { kind: "line", line: d.line, old: !!d.old, label: d.line.split("/").pop() }; foot(); return $("say").focus(); }
   if (d.del) { N = N.filter((x) => x.id !== d.del); save(); draw(); return words_(); }
-  if (d.see) { const x = N.find((q) => q.id === d.see); if (x.step && D.run) { const [id, side] = x.step.split("/"); S.side = side; S.live = true; S.at = ""; S.sel = null; S.page = null; S.told = true; S.i = Math.max(0, D.run.flow.steps.findIndex((q) => q.id === id)); return render(); } return go(x.at, { sel: x.p && x.p !== x.at ? x.p : null }); }
+  if (d.see) { const x = N.find((q) => q.id === d.see); if (x.step && D.runs?.length) { Object.assign(S, atStep(x.step), { live: true, at: "", sel: null, page: null, told: true }); return render(); } return go(x.at, { sel: x.p && x.p !== x.at ? x.p : null }); }
   if (d.ans) { const c = D.decisions.find((q) => q.id === t.closest("[data-d]").dataset.d); if (d.ans === "keep") return answer(c, "keep"); S.target = { decision: c, p: null, label: `changing ${c.id}` }; foot(); $("state").textContent = "What should it do instead?"; return $("say").focus(); }
   if (t.id === "said") { const v = $("idea").value.trim(); if (!v) return $("idea").focus(); idea = v; save(); if (!D.alone && D.served) { try { await post("reply", { kind: "text", about: "Their picture of the change, before seeing it", value: v }); await hear(); } catch (x) { $("state").textContent = `Not sent: ${x.message}`; } } return words_(); }
   if (t.id === "notes") { S.page = S.page === "notes" ? null : "notes"; words(); foot(); if (narrow()) $("words").scrollIntoView(); return; }

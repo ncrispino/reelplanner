@@ -1,5 +1,5 @@
 {
- "title": "A review page, left open for a week",
+ "title": "Left open for a week",
  "work": "my-app",
  "links": [
   "node_modules"
@@ -26,7 +26,7 @@
    "id": "term",
    "kind": "terminal",
    "name": "Terminal",
-   "says": "The agent runs these"
+   "says": "You or the agent run these"
   },
   {
    "id": "serv",
@@ -42,14 +42,15 @@
    "id": "temp",
    "kind": "files",
    "name": "Temporary folder",
-   "path": "$TMPDIR"
+   "path": "$TMPDIR",
+   "ages": 3
   },
   {
    "id": "home",
    "kind": "files",
    "name": "reelplanner's own folder",
    "path": "$HOME/.reelplanner/review",
-   "choice": "A2"
+   "ages": 3
   }
  ],
  "desk": {
@@ -61,9 +62,9 @@
   ],
   "rows": [
    3,
-   2,
-   3,
-   5
+   1.4,
+   3.9,
+   4.7
   ]
  },
  "steps": [
@@ -91,7 +92,7 @@
    "film": {
     "press": "[data-act=poster-play]",
     "after": 2,
-    "for": 6
+    "for": 3
    },
    "says": "You open the page, and the video plays."
   },
@@ -99,13 +100,31 @@
    "id": "week",
    "name": "A week passes",
    "when": "A week later",
-   "in": "temp",
+   "in": {
+    "was": "temp",
+    "now": "home"
+   },
    "press": "Let a week pass",
-   "run": "find \"$HOME/.reelplanner/review\" \"$TMPDIR\" -type f -exec touch -a -d '7 days ago' {} + 2>/dev/null; find \"$TMPDIR\" -type f -atime +3 -delete; find \"$TMPDIR\" -mindepth 1 -type d -empty -delete",
-   "shown": "find \"$TMPDIR\" -type f -atime +3 -delete",
+   "run": "find \"$HOME/.reelplanner/review\" \"$TMPDIR\" -type f -exec touch -a -d '7 days ago' {} + 2>/dev/null; true",
    "says": {
-    "was": "macOS clears temporary files nobody has read for a few days. The page goes with them, and the server doesn't notice.",
-    "now": "macOS clears temporary files nobody has read for a few days. There is nothing of ours in there, so the page stays."
+    "was": "Nobody opens the page for a week, so nobody reads its files. They sit in the folder the system tidies.",
+    "now": "Nobody opens the page for a week, so nobody reads its files. They sit in a folder of their own."
+   }
+  },
+  {
+   "id": "clean",
+   "name": "macOS tidies up",
+   "in": {
+    "was": "temp",
+    "now": "home"
+   },
+   "press": "Let macOS tidy up",
+   "run": "find \"$TMPDIR\" -type f -atime +3 -delete; find \"$TMPDIR\" -mindepth 1 -type d -empty -delete",
+   "shown": "find \"$TMPDIR\" -type f -atime +3 -delete",
+   "choice": "A2",
+   "says": {
+    "was": "macOS deletes temporary files nobody has read for three days. All 50 go, and the server doesn't notice.",
+    "now": "macOS deletes temporary files nobody has read for three days. Ours aren't in there, so the page stays. Nothing else tidies its folder either."
    }
   },
   {
@@ -118,11 +137,11 @@
     "now": {
      "press": "[data-act=poster-play]",
      "after": 2,
-     "for": 6
+     "for": 3
     }
    },
    "says": {
-    "was": "The server is still running, so it answers. It has nothing to send, so you get two words.",
+    "was": "The server is still running, so it answers. It has nothing to send, so all you get is \"not found\".",
     "now": "The page is still there, and it plays."
    },
    "code": [
@@ -134,11 +153,14 @@
    "name": "The folder is deleted",
    "when": "Later",
    "in": "home",
-   "press": "Delete the page's folder",
+   "press": {
+    "was": "Carry on",
+    "now": "Delete the page's folder"
+   },
    "run": "rm -rf \"$HOME/.reelplanner/review\" \"$TMPDIR/reelplanner-review\"",
    "says": {
-    "was": "Now suppose the page's folder is deleted some other way. Here it had already gone.",
-    "now": "Now suppose the page's folder is deleted some other way. The server is still running, over nothing."
+    "was": "What if the page's folder is deleted by someone? Here it has already gone, so there is nothing to delete.",
+    "now": "What if someone deletes that folder by hand? The server is still running, with nothing to send."
    }
   },
   {
@@ -149,7 +171,7 @@
    "choice": "A1",
    "open": "http://127.0.0.1:8787/?project=upload-resume",
    "says": {
-    "was": "Still two words. Nothing says what happened, or what to do about it.",
+    "was": "Still \"not found\". Nothing says what happened, or what to do about it.",
     "now": "This time the page says what happened, and gives the command that puts it back."
    },
    "code": [
