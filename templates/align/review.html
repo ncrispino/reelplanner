@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pull request review</title>
+<style>
+/* The files of a pull request on an align page, and its review (scripts/lib/align-routes.mjs). The align page's colours. */
+:root{--paper:#FAF9F5;--tile:#EFE9DE;--ink:#141413;--ink-2:#3D3B37;--ink-3:#5C5953;--line:rgba(20,20,19,.14);--accent:#B8552E;--accent-text:#9C4524;--wash:rgba(184,85,46,.09);--add:#E3EFDF;--del:#F7E0DA;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#141310;--tile:#232120;--ink:#F2EFE8;--ink-2:#CFCAC1;--ink-3:#A6A196;--line:rgba(242,239,232,.16);--accent:#D2693F;--accent-text:#E3A184;--wash:rgba(210,105,63,.14);--add:#1D3322;--del:#43221B;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font:16px/1.5 var(--sans)}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 12px}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent-text)}
+[hidden]{display:none!important}
+#top{position:sticky;top:0;z-index:5;display:flex;gap:6px 14px;align-items:center;min-height:56px;padding:8px 20px;background:var(--paper);border-bottom:1px solid var(--line)}
+#top b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#top [role=tab]{border-color:transparent}#top [role=tab][aria-selected=true]{background:var(--tile);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);width:min(560px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:rgba(20,20,19,.4)}
+#app{display:grid;grid-template-columns:300px minmax(0,1fr);max-width:1500px;margin:0 auto}
+nav{position:sticky;top:57px;height:calc(100vh - 57px);overflow:auto;padding:24px 8px 24px 20px;border-right:1px solid var(--line);font-size:14px}
+nav h2{font-size:13px;margin:20px 0 6px;color:var(--ink-3)}
+nav a{display:flex;gap:8px;padding:4px 8px;border-radius:6px;color:var(--ink);text-decoration:none}
+nav a:hover{background:var(--tile)}nav a.now{background:var(--wash)}
+nav a span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav a.done span:first-child{color:var(--ink-3);text-decoration:line-through}
+nav small{color:var(--ink-3)}
+main{padding:28px 28px 60px;min-width:0}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;overflow-wrap:anywhere}
+.meta{margin:0 0 4px;color:var(--ink-3);font-size:14px;overflow-wrap:anywhere}.bad{color:var(--accent-text);font-weight:600}
+.said{margin:18px 0;max-width:80ch;overflow-wrap:anywhere}
+.said h4{margin:14px 0 4px;font-size:16px}.said p,.said ul{margin:0 0 8px}.said ul{padding-left:20px}
+.said pre{background:var(--tile);padding:10px;border-radius:8px;overflow:auto;font:13px/1.5 var(--mono)}
+details>summary{cursor:pointer}
+code{font:.9em var(--mono);background:var(--tile);padding:1px 4px;border-radius:4px}
+.tier{margin:36px 0 10px;font-size:20px}
+.file{border:1px solid var(--line);border-radius:10px;margin:0 0 14px;scroll-margin-top:66px}
+.file>header{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:10px 12px;position:sticky;top:57px;background:var(--paper);border-radius:10px;z-index:2}
+.file .path{flex:1;min-width:200px;font:600 14px/1.4 var(--mono);overflow-wrap:anywhere;text-align:left;border:0;padding:0;background:none}
+.file .count{font:13px var(--mono);color:var(--ink-3)}
+.file .why{flex-basis:100%;font-size:14px;color:var(--accent-text)}
+.file.done{opacity:.65}
+.file .body{border-top:1px solid var(--line);overflow-x:auto;border-radius:0 0 10px 10px}
+.file .body>p{margin:12px}
+table{border-collapse:collapse;width:100%;font:13px/1.55 var(--mono)}
+td{padding:0 10px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+td.n{width:1%;white-space:nowrap;color:var(--ink-3);text-align:right;padding:0 6px;user-select:none}
+tr.l td.c{cursor:pointer}tr.l:hover td.n{color:var(--ink);font-weight:700}
+tr.add{background:var(--add)}tr.del{background:var(--del)}
+tr.hunk td{color:var(--ink-3);background:var(--tile);padding:3px 10px}
+tr.box td{font:15px/1.5 var(--sans);padding:8px 12px;white-space:normal}
+.sig{font:12px var(--sans);color:var(--accent-text);border:1px solid var(--accent);border-radius:999px;padding:0 7px;margin-left:10px;white-space:nowrap}
+.comment{border:1px solid var(--ink-3);border-radius:8px;padding:8px 12px;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+textarea{width:100%;min-height:72px;padding:8px 10px;border:1px solid var(--ink-3);border-radius:8px;background:var(--paper);resize:vertical}
+#finish h2{margin:0 0 6px}#finish .meta{margin:10px 0}
+#finish label{display:inline-flex;gap:6px;align-items:center;margin-right:18px;cursor:pointer}
+.know{margin:12px 0;padding-left:20px;font-size:14px;color:var(--ink-2)}
+fieldset{border:0;padding:0;margin:0 0 12px}
+#say{min-height:24px;margin:10px 0 0}
+@media (max-width:860px){#top{flex-wrap:wrap}#top b{flex-basis:100%}#app{display:block}nav{position:static;height:auto;max-height:40vh;border:0;border-bottom:1px solid var(--line);padding:14px}main{padding:18px 12px 50px}.file>header{position:static}td.n.o{display:none}td{padding:0 6px}}
+</style>
+</head>
+<body>
+<div id="top" hidden><a href="../../">← The page</a><b></b><button type="button" class="main" id="fin">Finish review</button></div>
+<dialog id="done" aria-label="Finish the review"></dialog>
+<div id="app"><nav aria-label="Files"></nav><main><p>Reading the pull request from GitHub…</p></main></div>
+<script>
+"use strict";
+// Everything from the pull request, from the agent and from the person is put in as text (textContent), never as HTML.
+const $ = (s, at = document) => at.querySelector(s);
+function el(tag, props = {}, ...kids) { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids.filter((x) => x != null && x !== false)); return e; }
+let D, S, cards = new Map();
+
+/** Enough Markdown to read a description: headings, bullets, fenced code, `code`, **bold** and links. */
+function said(md) {
+  const box = el("div", { className: "said" }), lines = md.replace(/<!--[\s\S]*?-->/g, "").replace(/\r/g, "").split("\n");
+  const inline = (t) => { const out = []; let at = 0; for (const m of t.matchAll(/`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g)) { out.push(t.slice(at, m.index)); out.push(m[1] ? el("code", {}, m[1]) : m[2] ? el("b", {}, m[2]) : el("a", { href: m[4], target: "_blank", rel: "noreferrer" }, m[3])); at = m.index + m[0].length; } out.push(t.slice(at)); return out; };
+  let p = [], ul = null; const flush = () => { if (p.length) box.append(el("p", {}, ...inline(p.join(" ")))); p = []; };
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], f = /^\s*(`{3,}|~{3,})/.exec(l), h = /^#{1,6}\s+(.*)/.exec(l), b = /^\s*[-*]\s+(.*)/.exec(l);
+    if (f) { flush(); ul = null; const code = []; while (++i < lines.length && !lines[i].trim().startsWith(f[1])) code.push(lines[i]); box.append(el("pre", {}, code.join("\n"))); }
+    else if (h) { flush(); ul = null; box.append(el("h4", {}, ...inline(h[1]))); }
+    else if (b) { flush(); if (!ul) box.append(ul = el("ul")); ul.append(el("li", {}, ...inline(b[1]))); }
+    else if (!l.trim()) { flush(); ul = null; }
+    else if (ul && /^\s+/.test(l)) ul.lastChild.append(" ", ...inline(l.trim()));
+    else { ul = null; p.push(l.trim()); }
+  }
+  flush(); return box;
+}
+const post = (path, x) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...x, session: served }) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `error ${r.status}`); return j; }, () => { throw new Error("reelplanner is not running any more: start pr-review again, then reload"); });
+const note2 = (t) => { const b = $("#top b"); b.textContent = t; b.className = "bad"; setTimeout(() => { b.textContent = D.pr.title; b.className = ""; }, 5000); };
+const tell = (t, bad) => { const s = $("#say"); s.textContent = t; s.className = bad ? "bad" : ""; };
+let saving = Promise.resolve(), timer, served = ""; const drop = [];
+const saveNow = () => { clearTimeout(timer); return (saving = saving.then(() => post("state", { state: S, drop })).then(() => true, (e) => { tell(`Not saved: ${e.message}`, true); return false; })); };
+const save = () => { clearTimeout(timer); timer = setTimeout(saveNow, 300); };
+
+const done = (f) => S.looked[f.path] === f.hash;
+const numOf = (l, side) => (side === "LEFT" ? l.o : l.n);
+const at = (c, f, l) => c.path === f.path && !c.lost && (c.side === "LEFT" ? l.t === "-" : l.t !== "-") && c.line === numOf(l, c.side);
+
+/** A comment being written under `root`: brought back into focus, so that redrawing the file never drops it. */
+const writing = (root) => { const t = [...root.querySelectorAll("textarea")].find((x) => x.value.trim() && !x.closest("#finish")); t?.focus(); return !!t; };
+function writer(value, onkeep, oncancel, onremove) {
+  const t = el("textarea", { value, ariaLabel: "Comment" });
+  const keep = () => { if (t.value.trim()) onkeep(t.value.trim()); };
+  t.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) keep(); if (e.key === "Escape") oncancel(); });
+  return el("div", {}, t, el("div", { className: "row" }, el("button", { className: "main", type: "button", onclick: keep }, "Keep comment"), el("button", { type: "button", onclick: oncancel }, "Cancel"), onremove && el("button", { type: "button", onclick: onremove }, "Delete")));
+}
+function commentBox(c, redraw) {
+  const box = el("div"), show = () => box.replaceChildren(el("div", { className: "comment" }, c.body), el("div", { className: "row" }, el("button", { type: "button", onclick: edit }, "Edit")));
+  const edit = () => { if (writing(box.closest("table") || box)) return; box.replaceChildren(writer(c.body, (v) => { c.body = v; save(); show(); }, show, () => { S.comments = S.comments.filter((x) => x !== c); save(); redraw(); })); $("textarea", box).focus(); };
+  show(); return box;
+}
+
+/** Lines of `f` as a table; a click on one the diff shows writes a comment on it. */
+function code(f, hunks, redraw) {
+  const body = el("tbody"), row = (kid) => el("tr", { className: "box" }, el("td", { colSpan: 3 }, kid));
+  for (const h of hunks) {
+    if (h.head != null) body.append(el("tr", { className: "hunk" }, el("td", { colSpan: 3 }, h.head || "…")));
+    for (const l of h.lines) {
+      const side = l.t === "-" ? "LEFT" : "RIGHT", num = numOf(l, side), cells = (o, n) => [el("td", { className: "n o" }, o), el("td", { className: "n" }, n)], says = [`${l.t} ${l.s}`, l.why && el("span", { className: "sig" }, l.why)].filter(Boolean);
+      if (l.inDiff === false) { body.append(el("tr", {}, ...cells("", String(num)), el("td", { className: "c" }, ...says))); continue; }
+      const open = () => {
+        if (getSelection().toString()) return;   // selecting text to copy is not a click
+        if (writing(tr.closest("table"))) return;
+        if (tr.nextSibling?.dataset?.writing) return $("textarea", tr.nextSibling).focus();
+        const w = row(writer("", (v) => { S.comments.push({ path: f.path, side, line: num, text: l.s.slice(0, 4000), body: v }); save(); redraw(); }, () => w.remove()));
+        w.dataset.writing = "1"; tr.after(w); $("textarea", w).focus();
+      };
+      const add = el("button", { type: "button", title: "Comment on this line", ariaLabel: `Comment on line ${num}`, style: "all:unset;cursor:pointer", onclick: (e) => { e.stopPropagation(); open(); } }, String(num));
+      const tr = el("tr", { className: `l ${l.t === "+" ? "add" : l.t === "-" ? "del" : ""}` }, ...cells(side === "LEFT" ? add : String(l.o ?? ""), side === "LEFT" ? "" : add), el("td", { className: "c", onclick: open }, ...says));
+      body.append(tr);
+      for (const c of S.comments) if (at(c, f, l)) body.append(row(commentBox(c, redraw)));
+    }
+  }
+  return el("table", {}, body);
+}
+
+function card(f) {
+  let open = !done(f) && f.tier < 3 && f.add + f.del <= 400 || S.comments.some((c) => c.path === f.path);
+  const root = el("section", { className: "file" });
+  const draw = () => {
+    root.classList.toggle("done", done(f));
+    const changed = S.looked[f.path] && !done(f);
+    root.replaceChildren(el("header", {},
+      el("button", { type: "button", className: "path", ariaExpanded: String(open), onclick: () => { if (writing(root)) return; open = !open; draw(); } }, `${open ? "▾" : "▸"} ${f.from ? `${f.from} → ` : ""}${f.path}`),
+      el("span", { className: "count" }, `${f.status === "added" ? "new " : f.status === "removed" ? "deleted " : ""}+${f.add} −${f.del}`),
+      el("button", { type: "button", ariaPressed: String(done(f)), onclick: () => look(f) }, done(f) ? "✓ Looked at" : "Looks fine"),
+      (f.why.length || changed) && el("div", { className: "why" }, [changed && "Changed since you looked at it", ...f.why.map((w) => `${w.half === "silent" ? "Silent if wrong" : "Costly if wrong"}: ${w.says}`)].filter(Boolean).join(" · "))));
+    if (open) {
+      const box = el("div", { className: "body" });
+      for (const c of S.comments) if (c.path === f.path && c.lost) box.append(el("p", {}, el("b", {}, "The line this was on has changed: "), el("code", {}, c.text.trim())), el("p", {}, commentBox(c, draw)));
+      if (f.hidden) box.append(el("p", {}, "GitHub shows no diff for this file (it is binary, or too large). ", el("a", { href: `${D.pr.url}/files`, target: "_blank", rel: "noreferrer" }, "See it on GitHub")));
+      else if (!f.hunks.length) box.append(el("p", {}, "Renamed, with nothing in it changed."));
+      else box.append(code(f, f.hunks, draw));
+      root.append(box);
+    }
+  };
+  draw();
+  return { f, root, draw, set: (v) => { open = v; draw(); } };
+}
+function look(f, on = !done(f)) {
+  const c = cards.get(f.path); if (writing(c.root)) return;
+  if (on) S.looked[f.path] = f.hash; else delete S.looked[f.path];
+  c.set(!on); save(); side();
+  if (on) go(D.pr.files.find((x, i) => i > D.pr.files.indexOf(f) && !done(x)));
+}
+let now = null;
+function go(f) { if (!f) return; now = f; cards.get(f.path).root.scrollIntoView({ block: "start" }); side(); }
+function side() {
+  const n = $("nav"), files = D.pr.files, seen = files.filter(done).length;
+  n.replaceChildren(el("b", {}, `${seen} of ${files.length} looked at`));
+  for (const t of [1, 2, 3]) {
+    const fs = files.filter((f) => f.tier === t); if (!fs.length) continue;
+    n.append(el("h2", {}, D.tiers[t]));
+    for (const f of fs) n.append(el("a", { href: "#", title: f.path, className: `${done(f) ? "done" : ""} ${f === now ? "now" : ""}`, onclick: (e) => { e.preventDefault(); if (!done(f)) cards.get(f.path).set(true); go(f); } }, el("span", {}, f.path.split("/").pop()), el("small", {}, `+${f.add} −${f.del}`)));
+  }
+}
+
+function finish() {
+  const pr = D.pr, note = el("textarea", { value: S.note, placeholder: "Anything to say about the whole change", ariaLabel: "About the whole change", oninput: (e) => { S.note = e.target.value; save(); } });
+  const names = { approve: "Approve", changes: "Ask for changes", comment: "Just comments" };
+  const buttons = [["agent", "Send to the agent"], ["github", "Post to GitHub"]].map(([to, label]) => el("button", { type: "button", className: to === "agent" ? "main" : "", onclick: () => send(to) }, label));
+  async function send(to) {
+    if (!S.verdict) return tell("Choose one of the three first.", true);
+    const w = $("main"); if (writing(w)) { $("#done").close(); writing(w); return note2("A comment is still being written: keep it or cancel it first."); }
+    buttons.forEach((b) => (b.disabled = true)); tell("Sending…");
+    clearTimeout(timer); await saving;
+    try {
+      const r = await post("send", { to, head: pr.head, state: S, drop });
+      document.querySelectorAll("#app button,#app textarea,#finish button,#finish textarea,#finish input,#fin").forEach((b) => (b.disabled = true));
+      tell(r.posted ? "Posted to GitHub, and saved for the agent. " : "Saved for the agent. If it isn't watching the page, tell it to look."); if (r.posted) $("#say").append(el("a", { href: r.posted, target: "_blank", rel: "noreferrer" }, "See it there"));
+    } catch (e) { buttons.forEach((b) => (b.disabled = false)); tell(e.message, true); }
+  }
+  const n = S.comments.length + S.marks.length, eyes = pr.files.filter((f) => f.tier === 1 && !done(f)), ink = S.marks.filter((m) => m.ink).length, d = D.decisions;
+  // what the person might not expect of what they are about to send
+  const know = [eyes.length && `You haven't marked ${eyes.length === 1 ? "this risky file" : `these ${eyes.length} risky files`} as looked at: ${eyes.slice(0, 6).map((f) => f.path).join(", ")}${eyes.length > 6 ? `, and ${eyes.length - 6} more` : ""}.`,
+    d.open.length && `${d.open.length} of the agent's decisions ${d.open.length === 1 ? "has" : "have"} no answer from you: ${d.open.join(", ")}.`, D.gaps && `${D.gaps} changed lines have no reason given.`,
+    (d.keep || d.adjust) && `Your answers to the decisions go with it: ${[d.keep && `${d.keep} kept`, d.adjust && `${d.adjust} to change`].filter(Boolean).join(", ")}.`,
+    ink && `GitHub gets ${ink === 1 ? "your drawing" : `your ${ink} drawings`} as words only, without the picture. The agent gets the picture.`, "What you asked the agent on the page is not posted to GitHub."].filter(Boolean);
+  return el("section", { id: "finish" }, el("h2", {}, "Finish the review"), el("p", { className: "meta" }, `${n} comment${n === 1 ? "" : "s"} kept · ${pr.files.filter(done).length} of ${pr.files.length} files looked at`),
+    el("fieldset", {}, ...Object.entries(names).map(([v, label]) => el("label", {}, el("input", { type: "radio", name: "verdict", value: v, checked: S.verdict === v, onchange: () => { S.verdict = v; save(); tell(""); } }), label))),
+    note, el("ul", { className: "know" }, ...know.map((t) => el("li", {}, t))), el("div", { className: "row" }, ...buttons, el("button", { type: "button", onclick: () => $("#done").close() }, "Not yet")), pr.own && el("p", { className: "meta" }, "This is your own pull request. GitHub takes only comments on those, so an approval or a request for changes is posted as a comment that says so."), el("p", { id: "say", role: "status" }));
+}
+
+/** What was kept on the drawings for this review, each with a way to take it off again. */
+function kept() {
+  if (!S.marks.length) return null;
+  const about = (m) => (m.ink ? `${{ pen: "A pen mark", arrow: "An arrow", box: "A box" }[m.ink.shape]}${m.part ? `: ${m.part}` : ""}` : m.part || m.title || "The whole change");
+  return el("section", { id: "kept" }, el("h2", { className: "tier" }, "Kept from the page"), ...S.marks.map((m) => { const c = el("div", { className: "comment", style: "margin:0 0 10px" }, el("p", { className: "meta" }, about(m)), m.body, el("div", { className: "row" }, el("button", { type: "button", onclick: async () => { drop.push(JSON.stringify(m)); if (await saveNow()) { S.marks = S.marks.filter((x) => x !== m); c.remove(); } } }, "Remove"))); return c; }));
+}
+
+(async () => {
+  const r = await fetch("data").catch(() => null), j = r && await r.json().catch(() => null);
+  served = r?.headers.get("x-align-session") || "";
+  if (!r?.ok) { $("main").replaceChildren(el("p", { className: "bad" }, j?.error || "The page's server has stopped: ask the agent to open it again, then reload.")); return; }
+  D = j; S = D.state; const pr = D.pr;
+  document.title = `#${pr.number} ${pr.title}`;
+  const parts = [el("h1", {}, pr.title), el("p", { className: "meta" }, el("a", { href: pr.url, target: "_blank", rel: "noreferrer" }, `${pr.slug}#${pr.number}`), ` by ${pr.author} · ${pr.branch} into ${pr.base} · ${pr.files.length} files, +${pr.add} −${pr.del}${pr.draft ? " · draft" : ""}${pr.state !== "open" ? ` · ${pr.state}` : ""}`),
+    pr.body.trim() ? el("details", { open: pr.body.length < 1500 }, el("summary", {}, "The pull request's description"), said(pr.body)) : null].filter(Boolean);
+  const gone = S.comments.filter((x) => !pr.files.some((f) => f.path === x.path));
+  if (gone.length) parts.push(el("div", {}, el("p", {}, el("b", {}, "Comments on files this pull request no longer changes")), ...gone.map((x) => { const w = el("div", {}, el("p", {}, el("code", {}, x.path))); w.append(commentBox(x, () => w.remove())); return w; })));
+  for (const t of [1, 2, 3]) { const fs = pr.files.filter((f) => f.tier === t); if (!fs.length) continue; parts.push(el("h2", { className: "tier" }, D.tiers[t])); for (const f of fs) { const k = card(f); cards.set(f.path, k); parts.push(k.root); } }
+  const k = kept(); if (k) parts.splice(1, 0, k);
+  $("main").replaceChildren(...parts); side(); $("#top").hidden = false; $("#top b").textContent = pr.title; $("#top b").title = `${pr.slug}#${pr.number}`;
+  $("#fin").addEventListener("click", () => { $("#done").replaceChildren(finish()); $("#done").showModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || $("#app").hidden || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
+    const i = now ? pr.files.indexOf(now) : -1;
+    if (e.key === "j") go(pr.files[Math.min(i + 1, pr.files.length - 1)]); else if (e.key === "k") go(pr.files[Math.max(i - 1, 0)]); else if (e.key === "e" && now) look(now);
+  });
+})();
+</script>
+</body>
+</html>

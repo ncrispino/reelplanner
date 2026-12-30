@@ -1,0 +1,114 @@
+{
+ "title": "One file goes missing",
+ "note": "One file was deleted by hand. Pull request 62 didn't change this, so it is the same before and after, and only the code after it was run.",
+ "work": "my-app",
+ "links": [
+  "node_modules"
+ ],
+ "bin": {
+  "reelplanner": "node \"$CODE/bin/reelplanner.mjs\"",
+  "reel": "node \"$CODE/bin/reel.mjs\""
+ },
+ "setup": [
+  "git init -q && mkdir videos && cp -r \"$CODE/videos/l1-upload-resume\" videos/upload-resume",
+  "reel init . --name my-app --kind brownfield",
+  "git add -A && git commit -qm start"
+ ],
+ "end": [
+  "reelplanner review --stop"
+ ],
+ "panes": [
+  {
+   "id": "web",
+   "kind": "page",
+   "name": "Your browser"
+  },
+  {
+   "id": "term",
+   "kind": "terminal",
+   "name": "Terminal",
+   "says": "You or the agent run these"
+  },
+  {
+   "id": "serv",
+   "kind": "facts",
+   "name": "Server",
+   "path": "$WORK/.reelplanner/inbox/.server.json",
+   "alive": "pid",
+   "facts": {
+    "out": "sends the page from"
+   }
+  },
+  {
+   "id": "temp",
+   "kind": "files",
+   "name": "Temporary folder",
+   "path": "$TMPDIR"
+  },
+  {
+   "id": "home",
+   "kind": "files",
+   "name": "reelplanner's own folder",
+   "path": "$HOME/.reelplanner/review"
+  }
+ ],
+ "desk": {
+  "areas": [
+   "web web web term term",
+   "web web web term term",
+   "web web web serv serv",
+   "temp temp home home home"
+  ],
+  "rows": [
+   3,
+   1.4,
+   3.9,
+   4.7
+  ]
+ },
+ "steps": [
+  {
+   "id": "open",
+   "name": "The review is opened",
+   "in": "term",
+   "press": "Run it",
+   "run": "reelplanner review videos/upload-resume --detach --no-open --no-notify",
+   "says": "A review is opened, as usual."
+  },
+  {
+   "id": "gone",
+   "name": "One file is deleted",
+   "in": "home",
+   "press": "Delete the video's own page",
+   "run": "rm $(find \"$HOME/.reelplanner/review\" \"$TMPDIR\" -path '*/upload-resume/index.html' 2>/dev/null)",
+   "shown": "rm …/upload-resume/index.html",
+   "says": "One file goes: index.html, the video's own page. The review page around it is still there.",
+   "look": {
+    "home": "upload-resume"
+   }
+  },
+  {
+   "id": "see",
+   "name": "You open it",
+   "in": "web",
+   "press": "Open the page",
+   "open": "http://127.0.0.1:8787/?project=upload-resume",
+   "do": [
+    {
+     "click": "[data-act=poster-play]"
+    },
+    {
+     "wait": 1.5
+    }
+   ],
+   "says": "The review page opens as if all were well, with no video in it. The explanation is only for when the whole page has gone, so nothing tells you what is wrong.",
+   "within": true,
+   "near": ".stage"
+  }
+ ],
+ "tag": {
+  "is": "broken",
+  "says": "Still broken"
+ },
+ "same": true
+}

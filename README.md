@@ -138,6 +138,28 @@ The agent writes it as `depth:` in the video's `BRIEF.md`; ask for another depth
 Ways 2 and 3 add a `.reelplanner/` folder to the repo (commit it). The first time in a repo, the agent asks
 which way you want, unless you said "quick". To move to a fuller way later, ask the agent. [How it fits together](./docs/lifecycle.md).
 
+## Review a change, or a pull request
+
+See what a change does, and what the agent decided in it without asking you, instead of reading its files. Add the
+skill once, then ask your agent:
+
+```bash
+npx skills add "$(npm root -g)/reelplanner" --skill align -g -y
+claude "Draw PR 42 for me to review"          # or: "show me what you changed, and what you decided"
+```
+
+Keep your repo as a picture instead of a pile of files: `reelplanner align map` holds one drawing of what the code does, in
+plain words, that opens box by box. A change is shown on it, before and after, and you can watch either run, draw on it, or
+rewrite a box and have the agent change the code to match ([the map](./docs/align.md#the-map-the-repo-drawn-one-layer-above-the-code)).
+
+Your agent draws the change on a page, the same page you talk code through on ([align](./docs/align.md)). Click a part to
+see its code, draw on it with a pen, an arrow or a box, and ask; the agent answers or redraws it. Its own decisions are
+marked in purple: keep one, or say what to do instead. The page also says which changed lines have no reason given. For a
+pull request, what you keep becomes a review, sent to the agent or posted to GitHub.
+
+A pull request needs the [GitHub CLI](https://cli.github.com), signed in, and a checkout of its repo. No video, no plan
+and no setup. [More](./docs/align.md#a-change-and-what-the-agent-decided-in-it).
+
 ## Review beside your agent in the terminal
 
 <img src="docs/media/terminal-review.gif" alt="Codex in a terminal opens a plan video's review in a split beside it; the reviewer answers the questions and presses Send; the split closes, Codex wakes with the review, rebuilds the video and opens the new version beside it." width="100%">
@@ -283,6 +305,9 @@ As agents grow more capable, people will read less and less of the code agents w
 and more: understanding reliably what is happening, and giving feedback with as little friction as possible.
 
 Video is our first step on both. We plan to keep improving each.
+
+An experiment in the second: [align](./docs/align.md), where you talk a part of the code through with a voice model
+that sees your screen, while your agent keeps a page of where your picture and the code differ.
 
 ## License
 

@@ -1,5 +1,62 @@
 # Changelog
 
+## Unreleased
+
+- **The map: a repo drawn one layer above its code, and changes shown on it.** `reelplanner align map` keeps one drawing in
+  `.reelplanner/canon/map.json`: steps drawn as small moving scenes of what each one does, no two alike, which open into
+  their parts and play a real case step by step. `align change` shows a change or a pull request on it as before and after, walks through what each part
+  means, and marks what the agent chose on its own. You draw on it, add, connect, rewrite or cross out boxes, and the
+  agent changes the code and answers on the page (`align say`). Every changed line is in a box, beside the drawing or
+  shown as unexplained. `align record` runs the code before and after a change and the page opens on what really happened:
+  the real page, terminal, folders and files, step by step, in one case or several. Where the person decided something in
+  the case, the reader decides it too, and sees what each answer led to. `align map <dir> --out <file>` makes one file that opens on a phone. This repo's own map is in
+  `.reelplanner/canon/` ([docs/align.md](docs/align.md)).
+- **A review server from before an update no longer puts pages back in the temporary folder.** `review --detach` starts the
+  repo's server again, at the same address, on `~/.reelplanner/review/`, where nothing clears the page, and says so. A
+  folder given with `--out` is left alone, and so is a server whose agent is working on a review.
+- **A change on an align page, and what the agent decided in it** (#69). `reelplanner align change` puts the work in
+  your checkout on a page, and `align change --pr <number or URL>` a pull request, on a new page or one you have open.
+  The agent draws it; click a part for its code, draw on the picture, switch before and after, and ask. What the agent
+  chose without asking you is marked on the drawing and listed, each with Keep, Adjust and Ask, and one that changes
+  after you answered is asked again. The page says how many changed lines were asked for, decided or routine, and which
+  have no reason given. A pull request also gets its files, riskiest first, and a review you send to the agent or post
+  to GitHub.
+- **`reelplanner align`, experimental** (#57): talk a part of the code through with a voice partner, a model that hears
+  you and sees your screen, while the coding agent keeps one live page of each question, what you said, what the code
+  does and how each difference was settled. `align new`, `serve`, `prompt` and `check`; the page reads the lines an
+  `at:` names from the repo, so `align.md` holds no code. A skill of its own, `skills/align/`
+  ([docs/align.md](docs/align.md)). No session with a real voice partner has been run yet.
+  - A section can show a drawing (`show:` an `.svg`, an image or an `.html` in the session's folder), marked with the
+    lines it is drawn from or as an unchecked sketch; a file dropped in `sketches/` appears with no line in `align.md`.
+  - `align new --html`: the page is one free HTML page the agent writes (`page.html`), with code still read from the
+    repo (`<rp-code at="…">`) and the state still marked (`data-status`, `data-build`, `id="summary"`).
+  - `align canon` and `align pin`: one kept page a repo (`.reelplanner/canon/page.html`) of what the code does, each
+    statement naming its lines (`data-at`) and pinned to them, so a statement whose lines change is marked and fails
+    `check`. A pin (on a statement, an `<rp-code>` or an `at:`) follows the same code when it moves in its file, and
+    fails when it changed or cannot be told from a copy; `check --done` needs every name pinned, and `pin --accept
+    <path:lines>=<code>` accepts one place that changed, as it was shown, once it has been read again; `data-step`
+    makes a page something to play through; a video in the folder plays on the page.
+  - An `at` with no line numbers shows the whole file.
+  - Replies from the page: a button with `data-reply`, or the box under the page, sends a choice or a typed direction
+    to the session's `inbox.jsonl`; `align inbox <dir> [--wait <s>]` gives them to the agent, and the page shows each
+    as sent, then read.
+  - `align start ["<topic>"]`: a blank surface in one command. It makes a free page holding an empty board (a grid
+    numbered every 100, so a sketch can be said aloud and rebuilt as shapes), serves it, opens it in the browser and
+    prints the line that hands it to the coding agent (`Align: take <dir>`), which the page shows above the board, in
+    sight when it opens. `align open [<dir>]` shows a session's
+    page again, on the server it already has or a new one.
+  - Replies are answered from a bar at the bottom of the window, which stays put when the agent writes to the page:
+    the last question's buttons, a box for a direction (with text selected, a comment on that text), every reply
+    sent and whether the inbox command has printed it. `align inbox --wait` marks the inbox as watched while it
+    waits, so the bar says "Inbox watched" or "Inbox not watched: tell the agent in its chat", and after a minute
+    unread tells the person to say it in chat. It never says the agent saw a reply. A tab whose address has since
+    been given to another session says so, keeps its own page and sends nothing to the other: every
+    reply names its session (`session.id` in its folder), and one that does not is refused.
+  - `align inbox --wait` ends, taking nothing, when the command that started it has gone, and marks a reply read only
+    once it has been written out: a watch an app has stopped can no longer show a reply as read that reached no one.
+  - A change the person asks for is a section (`want:`, `build: planned | building | built`), aligned on before it is
+    built and said back after.
+
 ## 0.5.0 (2026-11-19)
 
 - **Narration is an explanation, not a memo** (#46, style guide §4). Five patterns to read every script line for

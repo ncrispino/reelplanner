@@ -1,0 +1,2101 @@
+{
+  "tts_provider": "kokoro",
+  "voice_id": "am_michael",
+  "bgm": null,
+  "bgm_pending": false,
+  "bgm_provider": null,
+  "bgm_pid": null,
+  "bgm_log": null,
+  "bgm_mode": null,
+  "bgm_target_duration_s": null,
+  "bgm_seed_duration_s": null,
+  "bgm_loop_count": null,
+  "voices": [
+    {
+      "id": "01",
+      "path": "assets/voice/01.wav",
+      "duration_s": 9.771,
+      "words": [
+        {
+          "id": "w0",
+          "text": "You",
+          "start": 0.04,
+          "end": 0.17
+        },
+        {
+          "id": "w1",
+          "text": "and",
+          "start": 0.17,
+          "end": 0.34
+        },
+        {
+          "id": "w2",
+          "text": "your",
+          "start": 0.34,
+          "end": 0.57
+        },
+        {
+          "id": "w3",
+          "text": "coding",
+          "start": 0.57,
+          "end": 0.92
+        },
+        {
+          "id": "w4",
+          "text": "agent",
+          "start": 0.92,
+          "end": 1.23
+        },
+        {
+          "id": "w5",
+          "text": "can",
+          "start": 1.27,
+          "end": 1.4
+        },
+        {
+          "id": "w6",
+          "text": "build",
+          "start": 1.4,
+          "end": 1.68
+        },
+        {
+          "id": "w7",
+          "text": "software",
+          "start": 1.68,
+          "end": 2.16
+        },
+        {
+          "id": "w8",
+          "text": "by",
+          "start": 2.2,
+          "end": 2.29
+        },
+        {
+          "id": "w9",
+          "text": "talking",
+          "start": 2.29,
+          "end": 2.77
+        },
+        {
+          "id": "w10",
+          "text": "it",
+          "start": 2.77,
+          "end": 2.9
+        },
+        {
+          "id": "w11",
+          "text": "through",
+          "start": 2.9,
+          "end": 3.34
+        },
+        {
+          "id": "w12",
+          "text": "on",
+          "start": 3.43,
+          "end": 3.58
+        },
+        {
+          "id": "w13",
+          "text": "one",
+          "start": 3.59,
+          "end": 3.87
+        },
+        {
+          "id": "w14",
+          "text": "page",
+          "start": 3.87,
+          "end": 4.26
+        },
+        {
+          "id": "w15",
+          "text": "that",
+          "start": 4.26,
+          "end": 4.42
+        },
+        {
+          "id": "w16",
+          "text": "shows",
+          "start": 4.42,
+          "end": 4.8
+        },
+        {
+          "id": "w17",
+          "text": "whatever",
+          "start": 4.84,
+          "end": 5.21
+        },
+        {
+          "id": "w18",
+          "text": "makes",
+          "start": 5.29,
+          "end": 5.58
+        },
+        {
+          "id": "w19",
+          "text": "things",
+          "start": 5.58,
+          "end": 5.94
+        },
+        {
+          "id": "w20",
+          "text": "clear.",
+          "start": 5.94,
+          "end": 6.43
+        },
+        {
+          "id": "w21",
+          "text": "Here",
+          "start": 6.48,
+          "end": 6.72
+        },
+        {
+          "id": "w22",
+          "text": "are",
+          "start": 6.72,
+          "end": 6.85
+        },
+        {
+          "id": "w23",
+          "text": "three",
+          "start": 6.93,
+          "end": 7.27
+        },
+        {
+          "id": "w24",
+          "text": "ways",
+          "start": 7.27,
+          "end": 7.55
+        },
+        {
+          "id": "w25",
+          "text": "a",
+          "start": 7.55,
+          "end": 7.62
+        },
+        {
+          "id": "w26",
+          "text": "session",
+          "start": 7.62,
+          "end": 8.1
+        },
+        {
+          "id": "w27",
+          "text": "can",
+          "start": 8.1,
+          "end": 8.31
+        },
+        {
+          "id": "w28",
+          "text": "go.",
+          "start": 8.31,
+          "end": 8.68
+        },
+        {
+          "id": "w29",
+          "text": "All",
+          "start": 8.72,
+          "end": 8.88
+        },
+        {
+          "id": "w30",
+          "text": "of",
+          "start": 8.88,
+          "end": 9.01
+        },
+        {
+          "id": "w31",
+          "text": "it",
+          "start": 9.01,
+          "end": 9.09
+        },
+        {
+          "id": "w32",
+          "text": "is",
+          "start": 9.17,
+          "end": 9.27
+        },
+        {
+          "id": "w33",
+          "text": "made",
+          "start": 9.27,
+          "end": 9.54
+        },
+        {
+          "id": "w34",
+          "text": "up.",
+          "start": 9.54,
+          "end": 9.86
+        }
+      ]
+    },
+    {
+      "id": "02",
+      "path": "assets/voice/02.wav",
+      "duration_s": 10.773,
+      "words": [
+        {
+          "id": "w0",
+          "text": "This",
+          "start": 0.05,
+          "end": 0.28
+        },
+        {
+          "id": "w1",
+          "text": "is",
+          "start": 0.28,
+          "end": 0.42
+        },
+        {
+          "id": "w2",
+          "text": "your",
+          "start": 0.42,
+          "end": 0.7
+        },
+        {
+          "id": "w3",
+          "text": "screen,",
+          "start": 0.7,
+          "end": 1.28
+        },
+        {
+          "id": "w4",
+          "text": "on",
+          "start": 1.29,
+          "end": 1.42
+        },
+        {
+          "id": "w5",
+          "text": "the",
+          "start": 1.42,
+          "end": 1.64
+        },
+        {
+          "id": "w6",
+          "text": "left",
+          "start": 1.64,
+          "end": 1.86
+        },
+        {
+          "id": "w7",
+          "text": "a",
+          "start": 1.95,
+          "end": 1.99
+        },
+        {
+          "id": "w8",
+          "text": "page",
+          "start": 2.03,
+          "end": 2.32
+        },
+        {
+          "id": "w9",
+          "text": "in",
+          "start": 2.32,
+          "end": 2.46
+        },
+        {
+          "id": "w10",
+          "text": "your",
+          "start": 2.46,
+          "end": 2.75
+        },
+        {
+          "id": "w11",
+          "text": "browser,",
+          "start": 2.75,
+          "end": 3.3
+        },
+        {
+          "id": "w12",
+          "text": "on",
+          "start": 3.34,
+          "end": 3.38
+        },
+        {
+          "id": "w13",
+          "text": "the",
+          "start": 3.38,
+          "end": 3.51
+        },
+        {
+          "id": "w14",
+          "text": "right",
+          "start": 3.51,
+          "end": 3.73
+        },
+        {
+          "id": "w15",
+          "text": "your",
+          "start": 3.73,
+          "end": 3.92
+        },
+        {
+          "id": "w16",
+          "text": "coding",
+          "start": 3.92,
+          "end": 4.32
+        },
+        {
+          "id": "w17",
+          "text": "agent.",
+          "start": 4.32,
+          "end": 5.22
+        },
+        {
+          "id": "w18",
+          "text": "The",
+          "start": 5.27,
+          "end": 5.4
+        },
+        {
+          "id": "w19",
+          "text": "dot",
+          "start": 5.41,
+          "end": 5.6
+        },
+        {
+          "id": "w20",
+          "text": "is",
+          "start": 5.6,
+          "end": 5.73
+        },
+        {
+          "id": "w21",
+          "text": "a",
+          "start": 5.73,
+          "end": 5.76
+        },
+        {
+          "id": "w22",
+          "text": "voice",
+          "start": 5.84,
+          "end": 6.05
+        },
+        {
+          "id": "w23",
+          "text": "partner,",
+          "start": 6.51,
+          "end": 6.69
+        },
+        {
+          "id": "w24",
+          "text": "a",
+          "start": 6.69,
+          "end": 6.74
+        },
+        {
+          "id": "w25",
+          "text": "model",
+          "start": 6.74,
+          "end": 7.07
+        },
+        {
+          "id": "w26",
+          "text": "that",
+          "start": 7.07,
+          "end": 7.33
+        },
+        {
+          "id": "w27",
+          "text": "hears",
+          "start": 7.33,
+          "end": 7.65
+        },
+        {
+          "id": "w28",
+          "text": "you",
+          "start": 7.65,
+          "end": 7.84
+        },
+        {
+          "id": "w29",
+          "text": "and",
+          "start": 7.84,
+          "end": 8.03
+        },
+        {
+          "id": "w30",
+          "text": "sees",
+          "start": 8.03,
+          "end": 8.17
+        },
+        {
+          "id": "w31",
+          "text": "the",
+          "start": 8.17,
+          "end": 8.56
+        },
+        {
+          "id": "w32",
+          "text": "screen.",
+          "start": 8.56,
+          "end": 9.15
+        },
+        {
+          "id": "w33",
+          "text": "You",
+          "start": 9.21,
+          "end": 9.33
+        },
+        {
+          "id": "w34",
+          "text": "talk",
+          "start": 9.33,
+          "end": 9.56
+        },
+        {
+          "id": "w35",
+          "text": "and",
+          "start": 9.56,
+          "end": 9.7
+        },
+        {
+          "id": "w36",
+          "text": "the",
+          "start": 9.78,
+          "end": 9.9
+        },
+        {
+          "id": "w37",
+          "text": "page",
+          "start": 9.9,
+          "end": 10.01
+        },
+        {
+          "id": "w38",
+          "text": "changes.",
+          "start": 10.45,
+          "end": 10.76
+        }
+      ]
+    },
+    {
+      "id": "03",
+      "path": "assets/voice/03.wav",
+      "duration_s": 13.952,
+      "words": [
+        {
+          "id": "w0",
+          "text": "Start",
+          "start": 0.07,
+          "end": 0.3
+        },
+        {
+          "id": "w1",
+          "text": "with",
+          "start": 0.31,
+          "end": 0.55
+        },
+        {
+          "id": "w2",
+          "text": "nothing,",
+          "start": 0.55,
+          "end": 1.1
+        },
+        {
+          "id": "w3",
+          "text": "you",
+          "start": 1.1,
+          "end": 1.28
+        },
+        {
+          "id": "w4",
+          "text": "say.",
+          "start": 1.28,
+          "end": 1.68
+        },
+        {
+          "id": "w5",
+          "text": "I",
+          "start": 1.68,
+          "end": 1.75
+        },
+        {
+          "id": "w6",
+          "text": "want",
+          "start": 1.75,
+          "end": 2.01
+        },
+        {
+          "id": "w7",
+          "text": "an",
+          "start": 2.01,
+          "end": 2.14
+        },
+        {
+          "id": "w8",
+          "text": "uploader",
+          "start": 2.14,
+          "end": 2.68
+        },
+        {
+          "id": "w9",
+          "text": "that",
+          "start": 2.68,
+          "end": 2.95
+        },
+        {
+          "id": "w10",
+          "text": "sends",
+          "start": 2.95,
+          "end": 3.05
+        },
+        {
+          "id": "w11",
+          "text": "a",
+          "start": 3.05,
+          "end": 3.41
+        },
+        {
+          "id": "w12",
+          "text": "file",
+          "start": 3.41,
+          "end": 3.62
+        },
+        {
+          "id": "w13",
+          "text": "in",
+          "start": 3.62,
+          "end": 3.75
+        },
+        {
+          "id": "w14",
+          "text": "parts.",
+          "start": 3.75,
+          "end": 4.38
+        },
+        {
+          "id": "w15",
+          "text": "The",
+          "start": 4.45,
+          "end": 4.57
+        },
+        {
+          "id": "w16",
+          "text": "agent",
+          "start": 4.57,
+          "end": 4.89
+        },
+        {
+          "id": "w17",
+          "text": "draws",
+          "start": 4.89,
+          "end": 5.07
+        },
+        {
+          "id": "w18",
+          "text": "the",
+          "start": 5.36,
+          "end": 5.4
+        },
+        {
+          "id": "w19",
+          "text": "plan",
+          "start": 5.4,
+          "end": 5.66
+        },
+        {
+          "id": "w20",
+          "text": "on",
+          "start": 5.66,
+          "end": 5.73
+        },
+        {
+          "id": "w21",
+          "text": "the",
+          "start": 5.73,
+          "end": 6.11
+        },
+        {
+          "id": "w22",
+          "text": "page",
+          "start": 6.11,
+          "end": 6.28
+        },
+        {
+          "id": "w23",
+          "text": "and",
+          "start": 6.35,
+          "end": 6.44
+        },
+        {
+          "id": "w24",
+          "text": "asks",
+          "start": 6.44,
+          "end": 6.64
+        },
+        {
+          "id": "w25",
+          "text": "what",
+          "start": 6.71,
+          "end": 6.85
+        },
+        {
+          "id": "w26",
+          "text": "it",
+          "start": 6.93,
+          "end": 6.97
+        },
+        {
+          "id": "w27",
+          "text": "would",
+          "start": 6.98,
+          "end": 7.03
+        },
+        {
+          "id": "w28",
+          "text": "otherwise",
+          "start": 7.26,
+          "end": 7.64
+        },
+        {
+          "id": "w29",
+          "text": "assume.",
+          "start": 8.01,
+          "end": 8.28
+        },
+        {
+          "id": "w30",
+          "text": "How",
+          "start": 8.35,
+          "end": 8.47
+        },
+        {
+          "id": "w31",
+          "text": "many",
+          "start": 8.47,
+          "end": 8.64
+        },
+        {
+          "id": "w32",
+          "text": "tries",
+          "start": 8.71,
+          "end": 8.97
+        },
+        {
+          "id": "w33",
+          "text": "before",
+          "start": 9.26,
+          "end": 9.42
+        },
+        {
+          "id": "w34",
+          "text": "giving",
+          "start": 9.42,
+          "end": 9.63
+        },
+        {
+          "id": "w35",
+          "text": "up?",
+          "start": 9.92,
+          "end": 10.16
+        },
+        {
+          "id": "w36",
+          "text": "You",
+          "start": 10.23,
+          "end": 10.42
+        },
+        {
+          "id": "w37",
+          "text": "say",
+          "start": 10.43,
+          "end": 10.7
+        },
+        {
+          "id": "w38",
+          "text": "three.",
+          "start": 10.7,
+          "end": 11.44
+        },
+        {
+          "id": "w39",
+          "text": "Then",
+          "start": 11.51,
+          "end": 11.65
+        },
+        {
+          "id": "w40",
+          "text": "it",
+          "start": 11.65,
+          "end": 11.74
+        },
+        {
+          "id": "w41",
+          "text": "builds",
+          "start": 11.75,
+          "end": 12.01
+        },
+        {
+          "id": "w42",
+          "text": "in",
+          "start": 12.09,
+          "end": 12.13
+        },
+        {
+          "id": "w43",
+          "text": "the",
+          "start": 12.17,
+          "end": 12.2
+        },
+        {
+          "id": "w44",
+          "text": "background",
+          "start": 12.42,
+          "end": 12.8
+        },
+        {
+          "id": "w45",
+          "text": "while",
+          "start": 13.17,
+          "end": 13.22
+        },
+        {
+          "id": "w46",
+          "text": "you",
+          "start": 13.22,
+          "end": 13.4
+        },
+        {
+          "id": "w47",
+          "text": "keep",
+          "start": 13.4,
+          "end": 13.56
+        },
+        {
+          "id": "w48",
+          "text": "talking.",
+          "start": 13.64,
+          "end": 14.28
+        }
+      ]
+    },
+    {
+      "id": "04",
+      "path": "assets/voice/04.wav",
+      "duration_s": 10.389,
+      "words": [
+        {
+          "id": "w0",
+          "text": "When",
+          "start": 0.05,
+          "end": 0.22
+        },
+        {
+          "id": "w1",
+          "text": "it",
+          "start": 0.22,
+          "end": 0.32
+        },
+        {
+          "id": "w2",
+          "text": "is",
+          "start": 0.43,
+          "end": 0.44
+        },
+        {
+          "id": "w3",
+          "text": "built,",
+          "start": 0.44,
+          "end": 0.82
+        },
+        {
+          "id": "w4",
+          "text": "the",
+          "start": 0.87,
+          "end": 1.02
+        },
+        {
+          "id": "w5",
+          "text": "page",
+          "start": 1.02,
+          "end": 1.26
+        },
+        {
+          "id": "w6",
+          "text": "shows",
+          "start": 1.26,
+          "end": 1.5
+        },
+        {
+          "id": "w7",
+          "text": "the",
+          "start": 1.57,
+          "end": 1.78
+        },
+        {
+          "id": "w8",
+          "text": "real",
+          "start": 1.78,
+          "end": 2.07
+        },
+        {
+          "id": "w9",
+          "text": "lines",
+          "start": 2.07,
+          "end": 2.41
+        },
+        {
+          "id": "w10",
+          "text": "from",
+          "start": 2.49,
+          "end": 2.66
+        },
+        {
+          "id": "w11",
+          "text": "your",
+          "start": 2.66,
+          "end": 2.88
+        },
+        {
+          "id": "w12",
+          "text": "repo",
+          "start": 2.88,
+          "end": 3.02
+        },
+        {
+          "id": "w13",
+          "text": "under",
+          "start": 3.2,
+          "end": 3.38
+        },
+        {
+          "id": "w14",
+          "text": "the",
+          "start": 3.38,
+          "end": 3.54
+        },
+        {
+          "id": "w15",
+          "text": "drawing.",
+          "start": 3.54,
+          "end": 4.12
+        },
+        {
+          "id": "w16",
+          "text": "You",
+          "start": 4.17,
+          "end": 4.32
+        },
+        {
+          "id": "w17",
+          "text": "say",
+          "start": 4.32,
+          "end": 4.44
+        },
+        {
+          "id": "w18",
+          "text": "back",
+          "start": 4.54,
+          "end": 4.7
+        },
+        {
+          "id": "w19",
+          "text": "what",
+          "start": 4.88,
+          "end": 5.06
+        },
+        {
+          "id": "w20",
+          "text": "they",
+          "start": 5.06,
+          "end": 5.33
+        },
+        {
+          "id": "w21",
+          "text": "do.",
+          "start": 5.33,
+          "end": 5.72
+        },
+        {
+          "id": "w22",
+          "text": "Where",
+          "start": 5.77,
+          "end": 5.98
+        },
+        {
+          "id": "w23",
+          "text": "you",
+          "start": 5.98,
+          "end": 6.04
+        },
+        {
+          "id": "w24",
+          "text": "and",
+          "start": 6.14,
+          "end": 6.28
+        },
+        {
+          "id": "w25",
+          "text": "the",
+          "start": 6.28,
+          "end": 6.3
+        },
+        {
+          "id": "w26",
+          "text": "code",
+          "start": 6.48,
+          "end": 6.64
+        },
+        {
+          "id": "w27",
+          "text": "agree,",
+          "start": 6.64,
+          "end": 7.03
+        },
+        {
+          "id": "w28",
+          "text": "it",
+          "start": 7.04,
+          "end": 7.17
+        },
+        {
+          "id": "w29",
+          "text": "is",
+          "start": 7.17,
+          "end": 7.3
+        },
+        {
+          "id": "w30",
+          "text": "marked",
+          "start": 7.3,
+          "end": 7.71
+        },
+        {
+          "id": "w31",
+          "text": "matched.",
+          "start": 7.71,
+          "end": 8.42
+        },
+        {
+          "id": "w32",
+          "text": "Where",
+          "start": 8.47,
+          "end": 8.71
+        },
+        {
+          "id": "w33",
+          "text": "you",
+          "start": 8.71,
+          "end": 8.89
+        },
+        {
+          "id": "w34",
+          "text": "don't,",
+          "start": 8.89,
+          "end": 9.23
+        },
+        {
+          "id": "w35",
+          "text": "you",
+          "start": 9.29,
+          "end": 9.47
+        },
+        {
+          "id": "w36",
+          "text": "talk",
+          "start": 9.47,
+          "end": 9.71
+        },
+        {
+          "id": "w37",
+          "text": "until",
+          "start": 9.71,
+          "end": 10
+        },
+        {
+          "id": "w38",
+          "text": "you",
+          "start": 10,
+          "end": 10.18
+        },
+        {
+          "id": "w39",
+          "text": "do.",
+          "start": 10.18,
+          "end": 10.52
+        }
+      ]
+    },
+    {
+      "id": "05",
+      "path": "assets/voice/05.wav",
+      "duration_s": 15.275,
+      "words": [
+        {
+          "id": "w0",
+          "text": "or",
+          "start": 0.03,
+          "end": 0.14
+        },
+        {
+          "id": "w1",
+          "text": "start",
+          "start": 0.14,
+          "end": 0.38
+        },
+        {
+          "id": "w2",
+          "text": "from",
+          "start": 0.5,
+          "end": 0.77
+        },
+        {
+          "id": "w3",
+          "text": "code",
+          "start": 0.77,
+          "end": 1.05
+        },
+        {
+          "id": "w4",
+          "text": "you",
+          "start": 1.05,
+          "end": 1.26
+        },
+        {
+          "id": "w5",
+          "text": "already",
+          "start": 1.26,
+          "end": 1.65
+        },
+        {
+          "id": "w6",
+          "text": "have.",
+          "start": 1.65,
+          "end": 2.11
+        },
+        {
+          "id": "w7",
+          "text": "You",
+          "start": 2.11,
+          "end": 2.37
+        },
+        {
+          "id": "w8",
+          "text": "say,",
+          "start": 2.37,
+          "end": 2.9
+        },
+        {
+          "id": "w9",
+          "text": "walk",
+          "start": 2.9,
+          "end": 3.13
+        },
+        {
+          "id": "w10",
+          "text": "me",
+          "start": 3.13,
+          "end": 3.24
+        },
+        {
+          "id": "w11",
+          "text": "through",
+          "start": 3.24,
+          "end": 3.64
+        },
+        {
+          "id": "w12",
+          "text": "how",
+          "start": 3.64,
+          "end": 3.72
+        },
+        {
+          "id": "w13",
+          "text": "a",
+          "start": 3.8,
+          "end": 3.85
+        },
+        {
+          "id": "w14",
+          "text": "failed",
+          "start": 4.15,
+          "end": 4.2
+        },
+        {
+          "id": "w15",
+          "text": "part",
+          "start": 4.2,
+          "end": 4.43
+        },
+        {
+          "id": "w16",
+          "text": "is",
+          "start": 4.43,
+          "end": 4.5
+        },
+        {
+          "id": "w17",
+          "text": "retried.",
+          "start": 4.71,
+          "end": 5.07
+        },
+        {
+          "id": "w18",
+          "text": "You",
+          "start": 5.21,
+          "end": 5.34
+        },
+        {
+          "id": "w19",
+          "text": "think",
+          "start": 5.34,
+          "end": 5.54
+        },
+        {
+          "id": "w20",
+          "text": "it",
+          "start": 5.66,
+          "end": 5.76
+        },
+        {
+          "id": "w21",
+          "text": "waits",
+          "start": 5.76,
+          "end": 6.06
+        },
+        {
+          "id": "w22",
+          "text": "30",
+          "start": 6.06,
+          "end": 6.42
+        },
+        {
+          "id": "w23",
+          "text": "seconds",
+          "start": 6.42,
+          "end": 6.79
+        },
+        {
+          "id": "w24",
+          "text": "each",
+          "start": 6.84,
+          "end": 6.87
+        },
+        {
+          "id": "w25",
+          "text": "time.",
+          "start": 7.26,
+          "end": 7.54
+        },
+        {
+          "id": "w26",
+          "text": "The",
+          "start": 7.59,
+          "end": 7.72
+        },
+        {
+          "id": "w27",
+          "text": "page",
+          "start": 7.78,
+          "end": 7.92
+        },
+        {
+          "id": "w28",
+          "text": "shows",
+          "start": 8.04,
+          "end": 8.3
+        },
+        {
+          "id": "w29",
+          "text": "the",
+          "start": 8.3,
+          "end": 8.48
+        },
+        {
+          "id": "w30",
+          "text": "wait",
+          "start": 8.48,
+          "end": 8.74
+        },
+        {
+          "id": "w31",
+          "text": "doubles.",
+          "start": 8.74,
+          "end": 9.23
+        },
+        {
+          "id": "w32",
+          "text": "You",
+          "start": 9.47,
+          "end": 9.6
+        },
+        {
+          "id": "w33",
+          "text": "say,",
+          "start": 9.66,
+          "end": 10
+        },
+        {
+          "id": "w34",
+          "text": "got",
+          "start": 10,
+          "end": 10.22
+        },
+        {
+          "id": "w35",
+          "text": "it.",
+          "start": 10.22,
+          "end": 10.6
+        },
+        {
+          "id": "w36",
+          "text": "Then,",
+          "start": 10.65,
+          "end": 10.98
+        },
+        {
+          "id": "w37",
+          "text": "skip",
+          "start": 11.1,
+          "end": 11.37
+        },
+        {
+          "id": "w38",
+          "text": "the",
+          "start": 11.37,
+          "end": 11.6
+        },
+        {
+          "id": "w39",
+          "text": "retry",
+          "start": 11.6,
+          "end": 11.98
+        },
+        {
+          "id": "w40",
+          "text": "on",
+          "start": 11.98,
+          "end": 12.13
+        },
+        {
+          "id": "w41",
+          "text": "a",
+          "start": 12.13,
+          "end": 12.2
+        },
+        {
+          "id": "w42",
+          "text": "bad",
+          "start": 12.2,
+          "end": 12.28
+        },
+        {
+          "id": "w43",
+          "text": "request.",
+          "start": 12.7,
+          "end": 13.04
+        },
+        {
+          "id": "w44",
+          "text": "That",
+          "start": 13.29,
+          "end": 13.42
+        },
+        {
+          "id": "w45",
+          "text": "becomes",
+          "start": 13.48,
+          "end": 13.85
+        },
+        {
+          "id": "w46",
+          "text": "a",
+          "start": 13.9,
+          "end": 13.92
+        },
+        {
+          "id": "w47",
+          "text": "change",
+          "start": 13.92,
+          "end": 14.26
+        },
+        {
+          "id": "w48",
+          "text": "and",
+          "start": 14.26,
+          "end": 14.43
+        },
+        {
+          "id": "w49",
+          "text": "the",
+          "start": 14.43,
+          "end": 14.6
+        },
+        {
+          "id": "w50",
+          "text": "agent",
+          "start": 14.6,
+          "end": 14.87
+        },
+        {
+          "id": "w51",
+          "text": "builds",
+          "start": 14.87,
+          "end": 14.93
+        },
+        {
+          "id": "w52",
+          "text": "it.",
+          "start": 15.33,
+          "end": 15.54
+        }
+      ]
+    },
+    {
+      "id": "06",
+      "path": "assets/voice/06.wav",
+      "duration_s": 13.269,
+      "words": [
+        {
+          "id": "w0",
+          "text": "or",
+          "start": 0.04,
+          "end": 0.24
+        },
+        {
+          "id": "w1",
+          "text": "say",
+          "start": 0.24,
+          "end": 0.59
+        },
+        {
+          "id": "w2",
+          "text": "quiz",
+          "start": 0.59,
+          "end": 0.85
+        },
+        {
+          "id": "w3",
+          "text": "me.",
+          "start": 0.85,
+          "end": 1.36
+        },
+        {
+          "id": "w4",
+          "text": "The",
+          "start": 1.36,
+          "end": 1.52
+        },
+        {
+          "id": "w5",
+          "text": "page",
+          "start": 1.52,
+          "end": 1.72
+        },
+        {
+          "id": "w6",
+          "text": "shows",
+          "start": 1.81,
+          "end": 2.12
+        },
+        {
+          "id": "w7",
+          "text": "a",
+          "start": 2.12,
+          "end": 2.17
+        },
+        {
+          "id": "w8",
+          "text": "question",
+          "start": 2.21,
+          "end": 2.72
+        },
+        {
+          "id": "w9",
+          "text": "with",
+          "start": 2.72,
+          "end": 2.99
+        },
+        {
+          "id": "w10",
+          "text": "no",
+          "start": 2.99,
+          "end": 3.12
+        },
+        {
+          "id": "w11",
+          "text": "answer.",
+          "start": 3.12,
+          "end": 3.76
+        },
+        {
+          "id": "w12",
+          "text": "What",
+          "start": 3.8,
+          "end": 3.97
+        },
+        {
+          "id": "w13",
+          "text": "happens",
+          "start": 3.97,
+          "end": 4.35
+        },
+        {
+          "id": "w14",
+          "text": "to",
+          "start": 4.35,
+          "end": 4.45
+        },
+        {
+          "id": "w15",
+          "text": "sent",
+          "start": 4.45,
+          "end": 4.59
+        },
+        {
+          "id": "w16",
+          "text": "parts",
+          "start": 4.63,
+          "end": 4.69
+        },
+        {
+          "id": "w17",
+          "text": "when",
+          "start": 5.11,
+          "end": 5.17
+        },
+        {
+          "id": "w18",
+          "text": "you",
+          "start": 5.21,
+          "end": 5.32
+        },
+        {
+          "id": "w19",
+          "text": "cancel?",
+          "start": 5.32,
+          "end": 5.8
+        },
+        {
+          "id": "w20",
+          "text": "You",
+          "start": 5.84,
+          "end": 6.02
+        },
+        {
+          "id": "w21",
+          "text": "guess,",
+          "start": 6.02,
+          "end": 6.55
+        },
+        {
+          "id": "w22",
+          "text": "deleted.",
+          "start": 6.55,
+          "end": 7.32
+        },
+        {
+          "id": "w23",
+          "text": "The",
+          "start": 7.36,
+          "end": 7.54
+        },
+        {
+          "id": "w24",
+          "text": "answer",
+          "start": 7.54,
+          "end": 7.99
+        },
+        {
+          "id": "w25",
+          "text": "appears",
+          "start": 7.99,
+          "end": 8.17
+        },
+        {
+          "id": "w26",
+          "text": "kept",
+          "start": 8.67,
+          "end": 8.81
+        },
+        {
+          "id": "w27",
+          "text": "for",
+          "start": 8.81,
+          "end": 9.01
+        },
+        {
+          "id": "w28",
+          "text": "a",
+          "start": 9.05,
+          "end": 9.1
+        },
+        {
+          "id": "w29",
+          "text": "day.",
+          "start": 9.1,
+          "end": 9.36
+        },
+        {
+          "id": "w30",
+          "text": "Because",
+          "start": 9.4,
+          "end": 9.65
+        },
+        {
+          "id": "w31",
+          "text": "you",
+          "start": 9.65,
+          "end": 9.76
+        },
+        {
+          "id": "w32",
+          "text": "missed",
+          "start": 9.85,
+          "end": 10.02
+        },
+        {
+          "id": "w33",
+          "text": "it,",
+          "start": 10.02,
+          "end": 10.19
+        },
+        {
+          "id": "w34",
+          "text": "the",
+          "start": 10.19,
+          "end": 10.28
+        },
+        {
+          "id": "w35",
+          "text": "agent",
+          "start": 10.71,
+          "end": 10.76
+        },
+        {
+          "id": "w36",
+          "text": "draws",
+          "start": 10.76,
+          "end": 11.12
+        },
+        {
+          "id": "w37",
+          "text": "that",
+          "start": 11.12,
+          "end": 11.4
+        },
+        {
+          "id": "w38",
+          "text": "part",
+          "start": 11.4,
+          "end": 11.68
+        },
+        {
+          "id": "w39",
+          "text": "and",
+          "start": 11.72,
+          "end": 11.85
+        },
+        {
+          "id": "w40",
+          "text": "asks",
+          "start": 11.85,
+          "end": 12.07
+        },
+        {
+          "id": "w41",
+          "text": "the",
+          "start": 12.07,
+          "end": 12.17
+        },
+        {
+          "id": "w42",
+          "text": "next",
+          "start": 12.24,
+          "end": 12.46
+        },
+        {
+          "id": "w43",
+          "text": "question",
+          "start": 12.46,
+          "end": 12.6
+        },
+        {
+          "id": "w44",
+          "text": "there.",
+          "start": 13.04,
+          "end": 13.37
+        }
+      ]
+    },
+    {
+      "id": "07",
+      "path": "assets/voice/07.wav",
+      "duration_s": 13.419,
+      "words": [
+        {
+          "id": "w0",
+          "text": "What",
+          "start": 0.05,
+          "end": 0.24
+        },
+        {
+          "id": "w1",
+          "text": "you",
+          "start": 0.24,
+          "end": 0.42
+        },
+        {
+          "id": "w2",
+          "text": "settle",
+          "start": 0.42,
+          "end": 0.78
+        },
+        {
+          "id": "w3",
+          "text": "goes",
+          "start": 0.78,
+          "end": 1.02
+        },
+        {
+          "id": "w4",
+          "text": "into",
+          "start": 1.02,
+          "end": 1.26
+        },
+        {
+          "id": "w5",
+          "text": "the",
+          "start": 1.26,
+          "end": 1.42
+        },
+        {
+          "id": "w6",
+          "text": "canon.",
+          "start": 1.42,
+          "end": 1.82
+        },
+        {
+          "id": "w7",
+          "text": "One",
+          "start": 1.87,
+          "end": 2.03
+        },
+        {
+          "id": "w8",
+          "text": "page",
+          "start": 2.03,
+          "end": 2.3
+        },
+        {
+          "id": "w9",
+          "text": "of",
+          "start": 2.3,
+          "end": 2.43
+        },
+        {
+          "id": "w10",
+          "text": "what",
+          "start": 2.43,
+          "end": 2.71
+        },
+        {
+          "id": "w11",
+          "text": "the",
+          "start": 2.71,
+          "end": 2.92
+        },
+        {
+          "id": "w12",
+          "text": "code",
+          "start": 2.92,
+          "end": 3.18
+        },
+        {
+          "id": "w13",
+          "text": "does",
+          "start": 3.18,
+          "end": 3.3
+        },
+        {
+          "id": "w14",
+          "text": "kept",
+          "start": 3.68,
+          "end": 3.78
+        },
+        {
+          "id": "w15",
+          "text": "between",
+          "start": 3.78,
+          "end": 4.27
+        },
+        {
+          "id": "w16",
+          "text": "sessions.",
+          "start": 4.27,
+          "end": 5.06
+        },
+        {
+          "id": "w17",
+          "text": "Each",
+          "start": 5.11,
+          "end": 5.36
+        },
+        {
+          "id": "w18",
+          "text": "statement",
+          "start": 5.36,
+          "end": 6.03
+        },
+        {
+          "id": "w19",
+          "text": "is",
+          "start": 6.03,
+          "end": 6.17
+        },
+        {
+          "id": "w20",
+          "text": "tied",
+          "start": 6.21,
+          "end": 6.46
+        },
+        {
+          "id": "w21",
+          "text": "to",
+          "start": 6.47,
+          "end": 6.55
+        },
+        {
+          "id": "w22",
+          "text": "its",
+          "start": 6.55,
+          "end": 6.92
+        },
+        {
+          "id": "w23",
+          "text": "lines.",
+          "start": 6.92,
+          "end": 7.46
+        },
+        {
+          "id": "w24",
+          "text": "You",
+          "start": 7.51,
+          "end": 7.68
+        },
+        {
+          "id": "w25",
+          "text": "can",
+          "start": 7.68,
+          "end": 7.9
+        },
+        {
+          "id": "w26",
+          "text": "play",
+          "start": 7.9,
+          "end": 8.2
+        },
+        {
+          "id": "w27",
+          "text": "through",
+          "start": 8.2,
+          "end": 8.73
+        },
+        {
+          "id": "w28",
+          "text": "it",
+          "start": 8.73,
+          "end": 8.86
+        },
+        {
+          "id": "w29",
+          "text": "step",
+          "start": 8.87,
+          "end": 8.95
+        },
+        {
+          "id": "w30",
+          "text": "by",
+          "start": 9.32,
+          "end": 9.33
+        },
+        {
+          "id": "w31",
+          "text": "step.",
+          "start": 9.33,
+          "end": 9.7
+        },
+        {
+          "id": "w32",
+          "text": "And",
+          "start": 9.75,
+          "end": 9.89
+        },
+        {
+          "id": "w33",
+          "text": "when",
+          "start": 9.89,
+          "end": 10.14
+        },
+        {
+          "id": "w34",
+          "text": "those",
+          "start": 10.14,
+          "end": 10.45
+        },
+        {
+          "id": "w35",
+          "text": "lines",
+          "start": 10.45,
+          "end": 10.72
+        },
+        {
+          "id": "w36",
+          "text": "change,",
+          "start": 10.75,
+          "end": 11.16
+        },
+        {
+          "id": "w37",
+          "text": "the",
+          "start": 11.21,
+          "end": 11.33
+        },
+        {
+          "id": "w38",
+          "text": "statement",
+          "start": 11.33,
+          "end": 11.84
+        },
+        {
+          "id": "w39",
+          "text": "is",
+          "start": 11.84,
+          "end": 11.95
+        },
+        {
+          "id": "w40",
+          "text": "marked",
+          "start": 11.95,
+          "end": 12.26
+        },
+        {
+          "id": "w41",
+          "text": "until",
+          "start": 12.31,
+          "end": 12.56
+        },
+        {
+          "id": "w42",
+          "text": "it",
+          "start": 12.57,
+          "end": 12.64
+        },
+        {
+          "id": "w43",
+          "text": "is",
+          "start": 12.64,
+          "end": 13.02
+        },
+        {
+          "id": "w44",
+          "text": "checked",
+          "start": 13.02,
+          "end": 13.19
+        },
+        {
+          "id": "w45",
+          "text": "again.",
+          "start": 13.19,
+          "end": 13.69
+        }
+      ]
+    },
+    {
+      "id": "08",
+      "path": "assets/voice/08.wav",
+      "duration_s": 9.899,
+      "words": [
+        {
+          "id": "w0",
+          "text": "The",
+          "start": 0.04,
+          "end": 0.19
+        },
+        {
+          "id": "w1",
+          "text": "session's",
+          "start": 0.19,
+          "end": 0.76
+        },
+        {
+          "id": "w2",
+          "text": "page",
+          "start": 0.76,
+          "end": 1
+        },
+        {
+          "id": "w3",
+          "text": "is",
+          "start": 1.08,
+          "end": 1.15
+        },
+        {
+          "id": "w4",
+          "text": "scratch.",
+          "start": 1.15,
+          "end": 1.82
+        },
+        {
+          "id": "w5",
+          "text": "The",
+          "start": 1.86,
+          "end": 2.01
+        },
+        {
+          "id": "w6",
+          "text": "canon",
+          "start": 2.01,
+          "end": 2.26
+        },
+        {
+          "id": "w7",
+          "text": "is",
+          "start": 2.33,
+          "end": 2.46
+        },
+        {
+          "id": "w8",
+          "text": "what",
+          "start": 2.46,
+          "end": 2.72
+        },
+        {
+          "id": "w9",
+          "text": "you",
+          "start": 2.72,
+          "end": 2.91
+        },
+        {
+          "id": "w10",
+          "text": "keep.",
+          "start": 2.91,
+          "end": 3.3
+        },
+        {
+          "id": "w11",
+          "text": "Both",
+          "start": 3.42,
+          "end": 3.71
+        },
+        {
+          "id": "w12",
+          "text": "work",
+          "start": 3.71,
+          "end": 4.04
+        },
+        {
+          "id": "w13",
+          "text": "today.",
+          "start": 4.04,
+          "end": 4.61
+        },
+        {
+          "id": "w14",
+          "text": "A",
+          "start": 4.74,
+          "end": 4.76
+        },
+        {
+          "id": "w15",
+          "text": "whole",
+          "start": 4.76,
+          "end": 5.06
+        },
+        {
+          "id": "w16",
+          "text": "session",
+          "start": 5.06,
+          "end": 5.48
+        },
+        {
+          "id": "w17",
+          "text": "with",
+          "start": 5.48,
+          "end": 5.7
+        },
+        {
+          "id": "w18",
+          "text": "a",
+          "start": 5.7,
+          "end": 5.78
+        },
+        {
+          "id": "w19",
+          "text": "real",
+          "start": 5.78,
+          "end": 5.93
+        },
+        {
+          "id": "w20",
+          "text": "voice",
+          "start": 6.07,
+          "end": 6.18
+        },
+        {
+          "id": "w21",
+          "text": "partner",
+          "start": 6.56,
+          "end": 6.78
+        },
+        {
+          "id": "w22",
+          "text": "such",
+          "start": 6.82,
+          "end": 7.21
+        },
+        {
+          "id": "w23",
+          "text": "as",
+          "start": 7.21,
+          "end": 7.42
+        },
+        {
+          "id": "w24",
+          "text": "OpenAI",
+          "start": 7.42,
+          "end": 8.01
+        },
+        {
+          "id": "w25",
+          "text": "Skydive",
+          "start": 8.17,
+          "end": 8.86
+        },
+        {
+          "id": "w26",
+          "text": "has",
+          "start": 8.86,
+          "end": 9.04
+        },
+        {
+          "id": "w27",
+          "text": "not",
+          "start": 9.04,
+          "end": 9.21
+        },
+        {
+          "id": "w28",
+          "text": "been",
+          "start": 9.21,
+          "end": 9.47
+        },
+        {
+          "id": "w29",
+          "text": "run",
+          "start": 9.47,
+          "end": 9.65
+        },
+        {
+          "id": "w30",
+          "text": "yet.",
+          "start": 9.65,
+          "end": 9.85
+        }
+      ]
+    }
+  ],
+  "sfx": [],
+  "total_duration_s": 96.747
+}

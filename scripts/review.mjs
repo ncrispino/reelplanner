@@ -41,7 +41,8 @@
 // the page then outlives the session, so a Send after it ended still lands, for the next session).
 // A second `--detach` reuses the running server: it bundles the
 // videos asked for into that server's folder (it serves from disk, so a rebuilt video is current) and
-// prints the URL; there is one server per repo. `--stop` stops it.
+// prints the URL; there is one server per repo. `--stop` stops it. One started before the pages left the system's
+// temporary folder is started again on the folder they are kept in now, at its address and with its videos.
 //
 // usage: reelplanner review [<video-dir> …] [--out <dir>] [--port <n>] [--no-open] [--no-notify] [--detach]
 //        reelplanner review --stop                      stop the detached server
@@ -54,7 +55,8 @@
 //                 packed again, and Send lands in the inbox of the repo you run it in. Each of its
 //                 videos' plan map is compared with the checkout's, and a difference is said: the
 //                 video was built from another version of the plan.
-//   --out         where to put the bundle (default: <tmp>/reelplanner-review/<owning repo key>)
+//   --out         where to put the bundle (default: ~/.reelplanner/review/<owning repo key>: not the OS temp folder,
+//                 which macOS clears of files unread for a few days, under a server that keeps running)
 //   --port        first port to try (default 8787; the next free one is used)
 //   --no-open     print the URL, don't launch a browser
 //   --workspace   browser, terminal-browser, or cmux; overrides review-setup's saved choice (default browser)
@@ -76,12 +78,12 @@
 //                    the build signature of the review's video as served here (its plan map's changes.at, else its frames,
 //                    as the player's buildSig()), so the page can tell a rebuilt video from the one it was sent from
 import { createServer } from "node:http";
-import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync } from "node:fs";
+import { cpSync, readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync, openSync, closeSync, unlinkSync, realpathSync } from "node:fs";
 import { resolve, join, dirname, basename, extname, normalize, relative } from "node:path";
-import { tmpdir, hostname } from "node:os";
+import { hostname } from "node:os";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { ROOT, RP_LOCAL_COMMAND, repoRoot, rpInitialized, hasRp, realPath, rpDirOf } from "./lib/env.mjs";
+import { ROOT, RP_LOCAL_COMMAND, repoRoot, rpInitialized, hasRp, realPath, rpDirOf, machineDir } from "./lib/env.mjs";
 import { notify, waitingLine, readPlanMap, splitCommand } from "./lib/notify.mjs";
 import { unsandboxedNote } from "./lib/sandbox.mjs";
 import { harnessForCommand, activeSession } from "./lib/agents.mjs";
@@ -129,8 +131,14 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { 
 async function runningServer(r) {
   let s; try { s = JSON.parse(readFileSync(serverFile(r), "utf8")); } catch { return null; }
   if (!s?.pid || !alive(s.pid)) return null;
-  try { const res = await fetch(new URL("api/review", s.base), { signal: AbortSignal.timeout(15000) }); if (res.ok && (await res.json()).ok) return s; } catch {}
+  try { const res = await fetch(new URL("api/review", s.base), { signal: AbortSignal.timeout(15000) }); if (res.ok && (await res.json()).ok) return { ...s, gone: !!s.out && !existsSync(join(s.out, "index.html")) }; } catch {}
   return null;
+}
+async function stopServer(r, s) {
+  try { process.kill(s.pid, "SIGTERM"); } catch {}
+  for (let i = 0; i < 50 && alive(s.pid); i++) await new Promise((ok) => setTimeout(ok, 100));
+  if (alive(s.pid)) try { process.kill(s.pid, "SIGKILL"); } catch {}
+  try { unlinkSync(serverFile(r)); } catch {}
 }
 if (args.includes("--stop")) {
   // the repo's server, and one started before `reel init` set it up (recorded in the machine's inbox for the repo)
@@ -141,10 +149,7 @@ if (args.includes("--stop")) {
     // have gone to something else
     const s = await runningServer(r);
     if (!s) { try { unlinkSync(serverFile(r)); } catch {} continue; }
-    try { process.kill(s.pid, "SIGTERM"); } catch {}
-    for (let i = 0; i < 50 && alive(s.pid); i++) await new Promise((ok) => setTimeout(ok, 100));
-    if (alive(s.pid)) try { process.kill(s.pid, "SIGKILL"); } catch {}
-    try { unlinkSync(serverFile(r)); } catch {}
+    await stopServer(r, s);
     console.log(`✓ stopped the review server (pid ${s.pid}, ${s.base})`); stopped++;
   }
   if (!stopped) console.log("· no review server running");
@@ -289,11 +294,27 @@ if (args.includes("--detach")) {
     process.exit(0);
   }
   // (with no set-up .reelplanner/, it is recorded in the machine's inbox for the repo: nothing is added to the repo)
-  const running = await runningServer(BOX);
+  let running = await runningServer(BOX), moved = null;
+  // A server from before the pages left the system's temporary folder still serves from there, and would lose this
+  // page as it lost the others: this repo's own server is started again on the folder pages are kept in now, with what
+  // it had. Only the old default is moved (its folder's names say it is that one), never a folder given with --out.
+  if (running && !packedDir && /^reelplann(?:er|ing)-review$/.test(basename(dirname(running.out || ""))) && basename(running.out) === repoKey(REPO)) {
+    const to = resolve(flag("out", join(machineDir(), "review", repoKey(REPO))));
+    if (to === resolve(running.out)) { /* asked for by --out */ }
+    else if (listInbox(BOX).some((x) => x.claim?.runPid && claimLive(x.claim))) console.log(`△ the review server (pid ${running.pid}) still keeps its page in the system's temporary folder, which can be cleared: an agent it started is working on a review, so it is left as it is. Run this again when that is done`);
+    else {
+      await stopServer(BOX, running);
+      if (!running.gone) cpSync(running.out, to, { recursive: true });
+      moved = running; running = null;
+      console.log(`· the review server (pid ${moved.pid}) kept its page in the system's temporary folder, which can be cleared: started again, with the page in ${shownPath(to)}`);
+    }
+  }
   if (running && packedDir) { console.error(`✗ the review server already running (pid ${running.pid}) serves its own folder; a packed folder needs a server of its own: \`reelplanner review --stop\`, then this again (or run it without --detach)`); process.exit(1); }
   if (running) {
     // one server per repo: put these videos in the folder it serves, and point at them
+    // (a server whose page has gone, its folder cleared under it, gets these videos bundled back in)
     bundle(running.out);
+    if (running.gone) console.log(`· its page had gone (${shownPath(running.out)} was cleared under it): bundled again`);
     const url = pageUrl(running.base, running.out);
     console.log(`✓ review page: ${url}`);
     console.log(`  (the review server already running, pid ${running.pid}; \`reelplanner review --stop\` stops it)`);
@@ -307,7 +328,9 @@ if (args.includes("--detach")) {
   catch (e) { console.error(`✗ cannot write ${shownPath(INBOX)} (${e.code}): the review server keeps its state there. An agent's sandbox can make it read-only: run this outside the sandbox`); process.exit(1); }
   try { unlinkSync(serverFile(BOX)); } catch {}
   const log = join(INBOX, "server.log"), fd = openSync(log, "a");
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args.filter((a) => a !== "--detach")], { cwd: process.cwd(), detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, REELPLANNER_REVIEW_DETACHED: "1" } });
+  // one started again keeps its address, and the videos it had after the ones named now
+  const again = moved ? [...(rp ? [] : (moved.projects || []).map((p) => realPath(resolve(REPO, p))).filter((p) => !projects.includes(p) && existsSync(join(p, "index.html")))), ...(flag("port") ? [] : ["--port", String(moved.port)])] : [];
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args.filter((a) => a !== "--detach"), ...again], { cwd: process.cwd(), detached: true, stdio: ["ignore", fd, fd], env: { ...process.env, REELPLANNER_REVIEW_DETACHED: "1" } });
   child.unref(); closeSync(fd);
   let s = null;
   for (let i = 0; i < 1200 && !s; i++) {
@@ -328,7 +351,7 @@ if (args.includes("--detach")) {
 
 // The owning repo, not a video's usual basename (`video`), isolates each live server's files.
 // repoKey canonicalizes symlink spellings and distinguishes clones with the same folder name.
-const out = packedDir || resolve(flag("out", join(tmpdir(), "reelplanner-review", repoKey(REPO))));
+const out = packedDir || resolve(flag("out", join(machineDir(), "review", repoKey(REPO))));
 bundle(out);
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -542,7 +565,15 @@ const server = createServer((req, res) => {
   let file = join(out, path);
   if (!file.startsWith(out)) { res.writeHead(403).end(); return; }
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
-  if (!existsSync(file)) { res.writeHead(404).end("not found"); return; }
+  if (!existsSync(file)) {
+    // the page itself gone: say so and how to put it back, not a bare "not found"
+    if (!existsSync(join(out, "index.html"))) {
+      res.writeHead(404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" })
+        .end(`<!doctype html><meta charset="utf-8"><title>Review page gone</title><body style="font:16px/1.5 system-ui,sans-serif;max-width:40em;margin:3em auto;padding:0 1em"><h1 style="font-size:1.3em">This review page's files are gone</h1><p>The server is running, but the folder it serves (<code>${shownPath(out).replace(/[<&>]/g, "")}</code>) no longer holds the page.</p><p>Put it back with <code>reelplanner review &lt;video-dir&gt; --detach</code>, then reload.</p></body>`);
+      return;
+    }
+    res.writeHead(404).end("not found"); return;
+  }
   // the top page says it is served here, so the player asks /api/review only when there is one (a
   // plain static server would answer that probe with a 404 in the console)
   // (a video's guide page too: its questions go to the waiting session the same way)

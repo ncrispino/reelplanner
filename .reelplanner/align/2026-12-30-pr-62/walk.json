@@ -1,0 +1,43 @@
+{
+  "status": "Pull request 62 was closed, and its work is now part of pull request 70, which is open.",
+  "title": "Review pages stop disappearing",
+  "says": "A review page left open for a few days used to turn into \"not found\", with nothing to say why. Now the page is kept in a folder the system doesn't tidy, and if it does go missing the page says how to get it back. A refused voice key also says it may have expired.",
+  "stops": [
+    {
+      "node": "review/serve/folder",
+      "says": "This is the fix. The page moves out of the folder macOS cleans, so it is still there when you come back."
+    },
+    {
+      "node": "review/serve/request",
+      "says": "The check is new: when the page itself has gone, you get an explanation in place of a bare error. Any other missing file is still \"not found\"."
+    },
+    {
+      "node": "review/serve/gone",
+      "says": "You can now fix it yourself with one command. Before, you had to ask the agent what had happened."
+    },
+    {
+      "node": "review/serve/up",
+      "says": "The command now notices a server that is running with nothing to show."
+    },
+    {
+      "node": "review/serve/pack",
+      "says": "Packing again already worked. Now it tells you that it had to."
+    },
+    {
+      "node": "video/voice/refused",
+      "says": "Only the message changes. It now names the likeliest cause, and the file to change."
+    },
+    {
+      "node": "video/voice/tryout",
+      "says": "The same message change, in the one-sentence test."
+    },
+    {
+      "node": "review/serve",
+      "says": "The help text and imports follow the new folder. Nothing else about opening a page changes."
+    },
+    {
+      "node": "video/voice/hosted",
+      "says": "Two imports, so that the message can name the file on your machine."
+    }
+  ]
+}

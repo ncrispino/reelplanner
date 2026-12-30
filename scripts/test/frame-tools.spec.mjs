@@ -43,13 +43,14 @@ try {
   ok("a frame the storyboard lacks is refused, naming the ones it has", r3.status === 1 && /no frame 99 in the storyboard \(it has 1–\d+\)/.test(r3.stderr), r3.stderr);
 
   // ── frame-check ──
-  const c = rp("frame-check", V, "3"), shots = join(V, ".hyperframes", "shots");
+  const tc = Date.now(), c = rp("frame-check", V, "3"), clean = (Date.now() - tc) / 1000, shots = join(V, ".hyperframes", "shots");
   ok("frame-check: frame-lint on that frame, its layout on its slot, and one picture of it at rest", c.status === 0 && /03-pretrain\.html/.test(c.stdout) && /✓ layout at [\d.]+, [\d.]+, [\d.]+s/.test(c.stdout) && /✓ picture at [\d.]+s/.test(c.stdout) && existsSync(shots) && readdirSync(shots).some((f) => /^03-03-pretrain\.png$/.test(f)), c.stdout + c.stderr);
   const f3 = join(V, "compositions", "frames", "03-pretrain.html"), f3was = readFileSync(f3, "utf8");
-  // a title too long for its box: HyperFrames' layout check finds it in this frame, in seconds
+  // a title too long for its box: HyperFrames' layout check finds it in this frame, in about the time the clean frame
+  // took just before. That time is the measure, not a number of seconds: seven specs share the runner, and it varies.
   writeFileSync(f3, f3was.replace(/(<div id="root"[^>]*>)/, '$1<div class="ovf" style="position:absolute;left:300px;top:400px;width:260px;height:60px;border:2px solid #333;font:500 40px/1.2 Inter;white-space:nowrap">This title is far too long for its box</div>'));
   const t0 = Date.now(), co = rp("frame-check", V, "3", "--no-shot"), took = (Date.now() - t0) / 1000;
-  ok("…text overflowing its box: HyperFrames' finding in this frame with its fix, in seconds, as advice (exit 0)", co.status === 0 && /△ layout: .*text_box_overflow, `div\.ovf`, “This title is far too long/.test(co.stdout) && /widen the container/.test(co.stdout) && took < 60, `${took}s\n${co.stdout}${co.stderr}`);
+  ok("…text overflowing its box: HyperFrames' finding in this frame with its fix, in about the time a clean frame takes, as advice (exit 0)", co.status === 0 && /△ layout: .*text_box_overflow, `div\.ovf`, “This title is far too long/.test(co.stdout) && /widen the container/.test(co.stdout) && took < 2 * clean + 5, `${took}s, the clean frame ${clean}s\n${co.stdout}${co.stderr}`);
   writeFileSync(f3, f3was);
   // a detail's mark in the bottom band, where the player's chips go: frame-lint stops it
   writeFileSync(f3, readFileSync(f3, "utf8").replace(/(<div id="root"[^>]*>)/, '$1<div data-detail="the-nodes" style="position:absolute;left:200px;top:990px;width:400px;height:60px">the nodes</div>'));
