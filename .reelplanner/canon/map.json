@@ -8,7 +8,8 @@
       "cell": [0,0],
       "name": "You",
       "short": "Ask for something",
-      "says": "You say what you want, watch what comes back, and decide."
+      "says": "You say what you want, watch what comes back, and decide.",
+      "look": "<thing name='person' x='12' y='34' size='92' do='from 0 6 0-.2'/><path d='M98 12H190V66H124L108 82V66H98Z' fill='paper' do='in -20 20 .1-.35'/><path d='M110 28H150' do='draw .35-.5'/><path d='M110 40H176' do='draw .5-.7'/><path d='M110 52H138' do='draw .7-.8'/><path d='M146 45V57' do='blink .5-1'/>"
     },
     {
       "id": "plan",
@@ -18,6 +19,7 @@
       "short": "Asks what it can't decide",
       "says": "Writes the plan, following decisions you already made, and turns what it cannot decide into questions for you.",
       "at": ["skills/plan-to-video/SKILL.md","scripts/reel.mjs#newPlan","scripts/reel.mjs#check"],
+      "look": "<g do='from 60 0 .55-.95'><path d='M70 8H140L158 26V122H70Z' fill='teal2'/><path d='M140 8V26H158' fill='paper'/><path d='M84 40H142' stroke='teal' do='draw 0-.18'/><path d='M84 56H134' stroke='teal' do='draw .18-.32'/><path d='M84 72H142' stroke='teal' do='draw .32-.48'/><path d='M84 104H122' stroke='teal' do='draw .48-.55'/></g><thing name='agent' x='4' y='54' size='60'/><path d='M60 100L82 84' sw='4' stroke='clay' do='shake 0-.55'/><g do='in -20 0 .6-.9'><path d='M150 74H192V104H170L160 114V104H150Z' fill='paper'/><text x='171' y='96' size='22' anchor='middle'>?</text></g>",
       "seen": {
         "skills/plan-to-video/SKILL.md": "b49b1322f3",
         "scripts/reel.mjs#newPlan": "c447417acd",
@@ -42,6 +44,7 @@
             "short": "Written by the agent",
             "says": "What each scene shows and says, and which step of the plan it stands for.",
             "at": ["skills/plan-to-video/SKILL.md"],
+            "look": "<rect x='8' y='6' width='56' height='34' rx='2' fill='paper'/><path d='M8 48H56' stroke='clay'/><rect x='72' y='6' width='56' height='34' rx='2' fill='paper'/><path d='M72 48H120' stroke='clay'/><rect x='8' y='64' width='56' height='34' rx='2' fill='paper'/><path d='M8 106H56' stroke='clay'/><rect x='72' y='64' width='56' height='34' rx='2' fill='paper'/><path d='M72 106H120' stroke='clay'/><circle cx='36' cy='23' r='9' fill='teal2' do='grow 0-.2'/><path d='M80 34L98 14L112 30L120 22L126 36' stroke='teal' do='draw .2-.4'/><path d='M20 90V76M32 90V70M44 90V80' stroke='plum' sw='6' do='draw .4-.55'/><path d='M82 74H118M82 84H106' do='draw .55-.75'/><g do='from -110 -40 0-.75'><path d='M136 88L172 42L184 52L148 98L132 104Z' fill='sand'/><path d='M164 52L176 62'/></g>",
             "seen": { "skills/plan-to-video/SKILL.md":"b49b1322f3" }
           },
           {
@@ -63,6 +66,7 @@
               "scripts/lib/consistency.mjs",
               "scripts/numerals.mjs"
             ],
+            "look": "<text x='6' y='30' size='15'>Rotate the</text><rect x='84' y='14' width='58' height='24' rx='3' fill='sand'/><text x='90' y='31' size='15'>HMAC</text><text x='148' y='30' size='15'>key</text><path d='M112 38V52' do='draw .15-.25'/><g do='in 0 -10 .2-.4'><circle cx='112' cy='64' r='13' fill='clay2'/><text x='112' y='70' size='18' anchor='middle'>?</text></g><path d='M10 104H190V122H10Z' fill='paper'/><path d='M40 104V112M70 104V112M100 104V116M130 104V112M160 104V112'/><rect x='12' y='92' width='150' height='9' rx='2' fill='clay' do='grow x .4-.9'/><path d='M130 82V124' stroke='ink' sw='4'/><text x='138' y='86' size='13'>3 min</text>",
             "seen": {
               "scripts/check-terms.mjs": "11269d18e8",
               "scripts/check-sources.mjs": "74825cc5f7",
@@ -93,6 +97,7 @@
                   "short": "A line per scene",
                   "says": "What will be said, one line for each scene. Written by the agent beside the storyboard.",
                   "at": ["scripts/lib/narration.mjs#parseScript"],
+                  "look": "<path d='M36 6H164V124H36Z' fill='clay2'/><text x='48' y='32' size='15' fill='clay'>1</text><path d='M68 27H148' do='draw 0-0.18'/><text x='48' y='56' size='15' fill='clay'>2</text><path d='M68 51H126' do='draw 0.2-0.38'/><text x='48' y='80' size='15' fill='clay'>3</text><path d='M68 75H152' do='draw 0.4-0.58'/><text x='48' y='104' size='15' fill='clay'>4</text><path d='M68 99H112' do='draw 0.6-0.78'/><path d='M126 98V110' do='blink .7-1'/>",
                   "seen": { "scripts/lib/narration.mjs#parseScript":"63990ddbbf" }
                 },
                 {
@@ -103,6 +108,7 @@
                   "short": "Text, voice, speed, model",
                   "says": "A line whose text, voice, speed and model are the same as last time keeps its recording. Only the others are voiced again.",
                   "at": ["scripts/narrate.mjs","scripts/lib/narration.mjs"],
+                  "look": "<path d='M8 22H60'/><rect x='118' y='9' width='66' height='26' rx='4' fill='moss2'/><circle cx='136' cy='22' r='6' fill='paper'/><circle cx='166' cy='22' r='6' fill='paper'/><path d='M68 22H112' stroke='moss' do='draw 0.05-0.25'/><path d='M8 108H72'/><rect x='118' y='95' width='66' height='26' rx='4' fill='moss2'/><circle cx='136' cy='108' r='6' fill='paper'/><circle cx='166' cy='108' r='6' fill='paper'/><path d='M80 108H112' stroke='moss' do='draw 0.45-0.65'/><path d='M8 65H34'/><path d='M40 65H70' stroke='clay' sw='5'/><rect x='118' y='52' width='66' height='26' rx='4' dash='5 5'/><text x='151' y='71' size='14' anchor='middle' do='show .7-.85'>new</text><path d='M78 65H112' stroke='clay' do='draw .6-.75'/>",
                   "seen": { "scripts/narrate.mjs":"4b62bfd9d2","scripts/lib/narration.mjs":"00e6d8a6a9" }
                 },
                 {
@@ -113,6 +119,7 @@
                   "short": "This machine, or hosted",
                   "says": "Reads the repo's settings. With none, the voice runs on this machine and costs nothing. A hosted voice is used when the settings name one.",
                   "at": ["scripts/lib/narrator.mjs","scripts/lib/local-speed.mjs"],
+                  "look": "<path d='M4 72H70M4 86H70M14 66V92M32 66V92M50 66V92'/><path d='M70 72C100 72 104 36 134 36M70 86C108 86 112 50 134 50'/><path d='M70 72C100 72 104 100 134 100M70 86C100 86 104 114 134 114' stroke='line'/><g pivot='84 120' do='turn 50 .3-.6'><path d='M84 120L70 92' sw='5'/><circle cx='70' cy='92' r='5' fill='ink'/></g><rect x='140' y='26' width='52' height='32' rx='4' fill='slate2'/><path d='M134 62H198' sw='4'/><path d='M146 116C134 114 136 98 148 99C150 86 172 86 174 97C190 94 192 116 178 116Z' fill='paper' stroke='ink2'/><circle cx='12' cy='79' r='8' fill='clay' do='from 0 0 0-.1; out 112 -36 .55-.95'/>",
                   "seen": { "scripts/lib/narrator.mjs":"4eb404c267","scripts/lib/local-speed.mjs":"4b08debc6f" }
                 },
                 {
@@ -123,6 +130,7 @@
                   "short": "Kokoro and whisper",
                   "says": "Kokoro speaks the line and whisper finds when each word is said.",
                   "at": ["scripts/lib/tts-local.mjs","scripts/patch-tts-speed.mjs","scripts/transcribe-missing.mjs"],
+                  "look": "<rect x='26' y='20' width='104' height='68' rx='4' fill='slate2'/><path d='M12 96H144L134 106H22Z' fill='slate'/><path d='M52 46H64L78 34V74L64 62H52Z' fill='ink'/><path d='M88 44C94 50 94 58 88 64' do='draw .1-.3'/><path d='M98 36C110 46 110 62 98 72' do='draw .25-.45'/><g do='in -40 0 .4-.6'><circle cx='168' cy='40' r='24' fill='paper'/><path d='M168 24V40H180' do='turn -90 .5-.9'/></g><text x='150' y='88' size='15' do='show .6-.7'>hel</text><text x='174' y='88' size='15' do='show .8-.9'>lo</text><path d='M150 98V108M172 98V108M194 98V108' stroke='moss' do='draw .6-.9'/>",
                   "seen": {
                     "scripts/lib/tts-local.mjs": "15df9c6692",
                     "scripts/patch-tts-speed.mjs": "ef355f8d43",
@@ -137,6 +145,7 @@
                   "short": "Several lines at once",
                   "says": "Sends lines to a provider and gets back sound and the time of each word.",
                   "at": ["scripts/lib/narrate-engine.mjs","scripts/lib/tts-api.mjs"],
+                  "look": "<path d='M46 62C20 60 22 28 48 30C54 4 104 0 114 24C140 14 166 34 152 58C150 62 146 62 142 62Z' fill='slate2'/><path d='M30 122V74' stroke='clay' sw='4' do='draw 0-0.25'/><path d='M24 82L30 72L36 82' stroke='clay' do='show 0.20-0.30'/><path d='M52 122V74' stroke='clay' sw='4' do='draw 0.06-0.31'/><path d='M46 82L52 72L58 82' stroke='clay' do='show 0.26-0.36'/><path d='M74 122V74' stroke='clay' sw='4' do='draw 0.12-0.37'/><path d='M68 82L74 72L80 82' stroke='clay' do='show 0.32-0.42'/><thing name='sound' x='98' y='66' size='36' do='in 0 -50 .5-.75'/><thing name='sound' x='138' y='72' size='36' do='in 0 -50 .6-.85'/><thing name='sound' x='118' y='96' size='34' do='in 0 -60 .7-.95'/>",
                   "seen": { "scripts/lib/narrate-engine.mjs":"ff098befc8","scripts/lib/tts-api.mjs":"440f2de1b2" }
                 },
                 {
@@ -151,6 +160,7 @@
                     "as": "terminal",
                     "text": "openrouter refused the key in OPENROUTER_API_KEY (HTTP 401) — it may have expired, be wrong, or lack access to this model: renew it where it is set (~/.reelplanner/.env on this machine, or the environment)"
                   },
+                  "look": "<rect x='118' y='46' width='64' height='60' rx='4' fill='slate2'/><path d='M130 46V30C130 8 170 8 170 30V46'/><circle cx='150' cy='70' r='8' fill='ink'/><path d='M150 74V90' sw='6'/><g do='from 44 0 .1-.35; shake .35-.6; turn 0 0-1'><circle cx='24' cy='74' r='16' fill='sand'/><circle cx='24' cy='74' r='5' fill='paper'/><path d='M40 74H86M72 74V86M84 74V84' sw='5'/></g><path d='M22 90L12 104V124H36V104Z' fill='sand' do='from 44 0 .1-.35; shake .35-.6'/><path d='M18 112H30' do='from 44 0 .1-.35; shake .35-.6'/><rect x='4' y='6' width='104' height='40' rx='4' fill='paper' do='show .55-.65'/><text x='12' y='23' size='14' do='show .6-.7'>expired?</text><text x='12' y='40' mono='1' size='13' fill='clay' do='show .7-.8'>.env: 3</text>",
                   "seen": { "scripts/lib/tts-api.mjs#fetchRetry":"2aab8bb005" }
                 },
                 {
@@ -161,6 +171,7 @@
                   "short": "One sentence",
                   "says": "Voices one sentence with the engine picked and says whether it works, before a whole video depends on it.",
                   "at": ["scripts/narration-check.mjs"],
+                  "look": "<path d='M6 14H84V52H34L20 66V52H6Z' fill='paper'/><text x='45' y='39' size='14' anchor='middle'>Hello?</text><path d='M96 50H116L140 28V96L116 74H96Z' fill='slate2' do='shake .3-.7'/><path d='M150 46C158 56 158 68 150 78M162 36C176 52 176 72 162 88' do='draw .35-.65'/><circle cx='40' cy='98' r='22' fill='paper'/><path d='M40 98V84' do='spin 1 .1-.8'/><path d='M36 74H44M40 70V76'/><path d='M168 108L176 118L194 98' stroke='moss' sw='5' do='draw .8-1'/>",
                   "seen": { "scripts/narration-check.mjs":"f930efde9d" }
                 },
                 {
@@ -171,6 +182,7 @@
                   "short": "Times for every word",
                   "says": "The recordings, with when each word is said. Captions and movement are timed to these.",
                   "at": ["scripts/lib/narration.mjs#RECORD"],
+                  "look": "<path d='M6 46H194' stroke='line'/><path d='M14 34V58' stroke='moss' sw='5' do='grow y 0.00-0.12'/><path d='M24 20V72' stroke='moss' sw='5' do='grow y 0.05-0.17'/><path d='M34 30V62' stroke='moss' sw='5' do='grow y 0.10-0.22'/><path d='M44 40V52' stroke='moss' sw='5' do='grow y 0.15-0.27'/><path d='M62 24V68' stroke='moss' sw='5' do='grow y 0.20-0.32'/><path d='M72 12V80' stroke='moss' sw='5' do='grow y 0.25-0.37'/><path d='M82 18V74' stroke='moss' sw='5' do='grow y 0.30-0.42'/><path d='M92 36V56' stroke='moss' sw='5' do='grow y 0.35-0.47'/><path d='M110 28V64' stroke='moss' sw='5' do='grow y 0.40-0.52'/><path d='M120 16V76' stroke='moss' sw='5' do='grow y 0.45-0.57'/><path d='M130 38V54' stroke='moss' sw='5' do='grow y 0.50-0.62'/><path d='M148 20V72' stroke='moss' sw='5' do='grow y 0.55-0.67'/><path d='M158 10V82' stroke='moss' sw='5' do='grow y 0.60-0.72'/><path d='M168 26V66' stroke='moss' sw='5' do='grow y 0.65-0.77'/><path d='M178 38V54' stroke='moss' sw='5' do='grow y 0.70-0.82'/><path d='M10 88V96H48V88' do='draw 0.3-0.40'/><text x='29' y='116' size='14' anchor='middle' do='show 0.35-0.45'>your</text><path d='M58 88V96H96V88' do='draw 0.45-0.55'/><text x='77' y='116' size='14' anchor='middle' do='show 0.50-0.60'>page</text><path d='M106 88V96H134V88' do='draw 0.6-0.70'/><text x='120' y='116' size='14' anchor='middle' do='show 0.65-0.75'>is</text><path d='M144 88V96H184V88' do='draw 0.75-0.85'/><text x='164' y='116' size='14' anchor='middle' do='show 0.80-0.90'>back</text>",
                   "seen": { "scripts/lib/narration.mjs#RECORD":"82178dfba2" }
                 }
               ],
@@ -181,6 +193,7 @@
                 { "from":"engine","to":"hosted","says":"a provider" },
                 { "from":"local","to":"sound" },
                 { "from":"hosted","to":"sound" },
+                { "from":"keep","to":"sound","says":"the rest" },
                 { "from":"hosted","to":"refused","says":"401 or 403" },
                 { "from":"tryout","to":"refused","says":"401 or 403" }
               ],
@@ -189,21 +202,29 @@
                   "id": "rebuild",
                   "name": "One line changes",
                   "steps": [
-                    { "at":"script","says":"You changed one sentence in a three minute video.","carries":"20 lines" },
+                    {
+                      "at": "script",
+                      "says": "You changed one sentence in a three minute video.",
+                      "carries": "20 lines",
+                      "thing": "script"
+                    },
                     {
                       "at": "keep",
                       "says": "Nineteen lines are the same as last time, so they keep their recordings.",
-                      "carries": "1 line"
+                      "carries": "1 line",
+                      "thing": "script"
                     },
                     {
                       "at": "engine",
                       "says": "The repo names no provider, so the voice on this machine is used.",
-                      "carries": "1 line"
+                      "carries": "1 line",
+                      "thing": "script"
                     },
                     {
                       "at": "local",
                       "says": "Kokoro speaks that one line, and whisper times its words.",
-                      "carries": "sound"
+                      "carries": "sound",
+                      "thing": "sound"
                     },
                     { "at":"sound","says":"The new recording joins the nineteen that were kept." }
                   ]
@@ -212,9 +233,9 @@
                   "id": "expired",
                   "name": "A key has expired",
                   "steps": [
-                    { "at":"script","says":"A video is about to be voiced.","carries":"lines" },
-                    { "at":"keep","says":"These lines are new.","carries":"lines" },
-                    { "at":"engine","says":"The repo names a hosted voice.","carries":"lines" },
+                    { "at":"script","says":"A video is about to be voiced.","carries":"lines","thing":"script" },
+                    { "at":"keep","says":"These lines are new.","carries":"lines","thing":"script" },
+                    { "at":"engine","says":"The repo names a hosted voice.","carries":"lines","thing":"script" },
                     { "at":"hosted","says":"The provider answers that the key is refused.","carries":"HTTP 401" },
                     {
                       "at": "refused",
@@ -224,7 +245,8 @@
                   ]
                 }
               ]
-            }
+            },
+            "look": "<path d='M22 14H48V62C48 80 22 80 22 62Z' fill='clay2'/><path d='M12 54C12 100 58 100 58 54M35 90V112M20 112H50'/><path d='M26 26H44M26 36H44M26 46H44' stroke='clay'/><path d='M80 56V72' stroke='moss' sw='6' do='grow y 0.10-0.25'/><path d='M92 42V86' stroke='moss' sw='6' do='grow y 0.18-0.33'/><path d='M104 28V100' stroke='moss' sw='6' do='grow y 0.26-0.41'/><path d='M116 46V82' stroke='moss' sw='6' do='grow y 0.34-0.49'/><path d='M128 22V106' stroke='moss' sw='6' do='grow y 0.42-0.57'/><path d='M140 36V92' stroke='moss' sw='6' do='grow y 0.50-0.65'/><path d='M152 52V76' stroke='moss' sw='6' do='grow y 0.58-0.73'/><path d='M164 34V94' stroke='moss' sw='6' do='grow y 0.66-0.81'/><path d='M176 48V80' stroke='moss' sw='6' do='grow y 0.74-0.89'/><path d='M188 58V70' stroke='moss' sw='6' do='grow y 0.82-0.97'/>"
           },
           {
             "id": "join",
@@ -247,6 +269,7 @@
               "scripts/chapters.mjs",
               "scripts/lib/timeline.mjs"
             ],
+            "look": "<g do='from -50 0 0-.35'><rect x='16' y='14' width='38' height='28' rx='2' fill='plum2'/><rect x='58' y='14' width='38' height='28' rx='2' fill='plum2'/><rect x='100' y='14' width='38' height='28' rx='2' fill='plum2'/><rect x='142' y='14' width='38' height='28' rx='2' fill='plum2'/></g><g do='from 70 0 .1-.5'><rect x='16' y='54' width='60' height='18' rx='4' fill='paper'/><rect x='84' y='54' width='34' height='18' rx='4' fill='paper'/><rect x='126' y='54' width='54' height='18' rx='4' fill='paper'/><path d='M24 63H66M92 63H110M134 63H170'/></g><g do='from -90 0 .2-.6'><rect x='16' y='84' width='164' height='24' rx='4' fill='moss2'/><path d='M26 92V100M36 88V104M46 92V100M56 86V106M66 91V101M80 88V104M92 93V99M104 86V106M116 90V102M130 87V105M142 92V100M156 88V104M168 93V99' stroke='moss'/></g><g do='from -100 0 .6-1'><path d='M126 4V120' sw='4'/><path d='M116 2H136L126 14Z' fill='ink'/></g>",
             "seen": {
               "scripts/finish-project.sh": "4c09ac13c5",
               "scripts/retime-frames.mjs": "fefa0a0e82",
@@ -270,6 +293,7 @@
             "short": "Against the last build",
             "says": "Compares each scene with the last committed video, so you are only asked to watch what is different.",
             "at": ["scripts/plan-diff.mjs","scripts/lib/versions.mjs","scripts/rebuild.mjs"],
+            "look": "<rect x='8' y='14' width='40' height='34' rx='2' fill='slate2'/><rect x='56' y='14' width='40' height='34' rx='2' fill='slate2'/><rect x='104' y='14' width='40' height='34' rx='2' fill='slate2'/><rect x='152' y='14' width='40' height='34' rx='2' fill='slate2'/><rect x='8' y='82' width='40' height='34' rx='2' fill='plum2' do='from 0 -14 0-.3'/><rect x='56' y='82' width='40' height='34' rx='2' fill='plum2' do='from 0 -14 0-.3'/><rect x='104' y='82' width='40' height='34' rx='2' fill='plum2' do='from 0 -14 0-.3'/><rect x='152' y='82' width='40' height='34' rx='2' fill='plum2' do='from 0 -14 0-.3'/><circle cx='28' cy='31' r='8' fill='paper'/><circle cx='76' cy='31' r='8' fill='paper'/><circle cx='124' cy='31' r='8' fill='paper'/><circle cx='172' cy='31' r='8' fill='paper'/><circle cx='28' cy='99' r='8' fill='paper'/><circle cx='76' cy='99' r='8' fill='paper'/><path d='M116 90L132 108M132 90L116 108' stroke='clay' sw='5'/><circle cx='172' cy='99' r='8' fill='paper'/><path d='M22 62H34M22 69H34' stroke='ink2' do='show 0.3-0.40'/><path d='M70 62H82M70 69H82' stroke='ink2' do='show 0.42-0.52'/><path d='M166 62H178M166 69H178' stroke='ink2' do='show 0.7-0.80'/><circle cx='124' cy='99' r='28' stroke='clay' sw='4' do='draw .5-.8'/>",
             "seen": {
               "scripts/plan-diff.mjs": "68baf5cf3c",
               "scripts/lib/versions.mjs": "5211d60819",
@@ -298,6 +322,7 @@
               "scripts/snapshot.sh",
               "scripts/lib/thumbs.mjs"
             ],
+            "look": "<path d='M10 64C32 28 68 28 90 64C68 98 32 98 10 64Z' fill='paper'/><circle cx='50' cy='64' r='16' fill='teal2' do='from -14 0 .1-.4'/><circle cx='50' cy='64' r='7' fill='ink' do='from -14 0 .1-.4'/><rect x='110' y='18' width='82' height='60' rx='4' fill='plum2'/><text x='118' y='42' size='15'>Step one</text><text x='122' y='52' size='15' fill='clay' do='hide .7-.75'>Step two</text><text x='118' y='67' size='15' do='show .75-.85'>Step two</text><path d='M106 24H190V60H106Z' stroke='clay' sw='4' do='draw .35-.6; hide .7-.75'/><path d='M112 100L120 108L134 92M146 100L154 108L168 92' stroke='moss' sw='4' do='draw .85-1'/>",
             "seen": {
               "scripts/verify.sh": "9d9fa438f1",
               "scripts/fresh-eyes.mjs": "54613df252",
@@ -340,6 +365,7 @@
               "scripts/check-details.mjs",
               "packages/player/guide-review.js"
             ],
+            "look": "<rect x='40' y='4' width='120' height='50' rx='4' fill='plum2'/><path d='M90 16L112 29L90 42Z' fill='plum' stroke='plum'/><g do='from 0 40 0-.4'><rect x='40' y='60' width='120' height='16' rx='4' fill='paper'/><path d='M50 68H92M146 65L150 70L154 65'/></g><g do='grow y .4-.65'><rect x='40' y='78' width='120' height='30' rx='4' fill='teal2'/><path d='M50 88H84M50 98H76M100 86V100H112V92H124V100H142' stroke='teal'/></g><g do='from 0 -30 .4-.65'><rect x='40' y='110' width='120' height='16' rx='4' fill='paper'/><path d='M50 118H104M146 115L150 120L154 115'/></g><path d='M176 26V112' sw='2' stroke='ink2'/><rect x='172' y='26' width='8' height='30' rx='4' fill='slate' do='from 0 -14 0-.4; to 0 40 .6-1'/>",
             "seen": {
               "scripts/guide.mjs": "ffed171877",
               "scripts/lib/guide-page.mjs": "33f2bd6dca",
@@ -368,6 +394,7 @@
             "short": "From a packet each",
             "says": "Each scene is drawn from a packet with its words, its look and its timing, starting from a scene that already works.",
             "at": ["scripts/frame-packet.mjs","scripts/scene.mjs"],
+            "look": "<thing name='agent' x='4' y='62' size='58'/><g do='from 0 0 0-.1'><path d='M6 8H66V50H6Z' fill='sand'/><path d='M6 8L36 32L66 8' do='hide .1-.2'/></g><text x='36' y='42' size='15' anchor='middle' do='in 0 14 .15-.35; out 70 10 .45-.65'>Aa</text><path d='M96 118L122 14L148 14L176 118M110 74H162'/><rect x='92' y='16' width='96' height='66' rx='4' fill='paper'/><circle cx='118' cy='42' r='12' fill='teal2' do='grow .5-.7'/><path d='M102 72L140 36L178 72' stroke='clay' sw='4' do='draw .6-.9'/><path d='M62 86L92 66' sw='4' stroke='clay' do='shake .45-.95'/>",
             "seen": { "scripts/frame-packet.mjs":"7d3919e2ad","scripts/scene.mjs":"3309dd2769" }
           }
         ],
@@ -379,6 +406,7 @@
           { "from":"board","to":"scenes" },
           { "from":"join","to":"diff" },
           { "from":"diff","to":"look" },
+          { "from":"look","to":"scenes","says":"a fault" },
           { "from":"look","to":"guide","says":"its pictures" }
         ],
         "rules": ["The first stage that fails stops the build and says why."],
@@ -387,33 +415,43 @@
             "id": "build",
             "name": "A build",
             "steps": [
-              { "at":"board","says":"The agent has written what each scene shows and says.","carries":"storyboard" },
+              {
+                "at": "board",
+                "says": "The agent has written what each scene shows and says.",
+                "carries": "storyboard",
+                "thing": "script"
+              },
               {
                 "at": "words",
                 "says": "The words are checked first, because fixing a sentence is free until it is voiced.",
-                "carries": "script"
+                "carries": "script",
+                "thing": "script"
               },
-              { "at":"voice","says":"Only changed lines are voiced.","carries":"word times" },
+              { "at":"voice","says":"Only changed lines are voiced.","carries":"word times","thing":"sound" },
               {
                 "at": "join",
                 "says": "Each movement lands on the word it belongs to, and the scenes become one video.",
-                "carries": "video"
+                "carries": "video",
+                "thing": "video"
               },
               {
                 "at": "diff",
                 "says": "Scenes that are the same as last time are marked, so you can skip them.",
-                "carries": "video"
+                "carries": "video",
+                "thing": "video"
               },
               {
                 "at": "look",
                 "says": "It is checked, then watched by agents who know nothing of the plan.",
-                "carries": "pictures"
+                "carries": "pictures",
+                "thing": "video"
               },
               { "at":"guide","says":"The page under the video is built, and the video is ready for you." }
             ]
           }
         ]
       },
+      "look": "<thing name='plan' x='2' y='38' size='50' do='out 44 0 .05-.35'/><path d='M58 58H122V110H58Z' fill='slate2'/><circle cx='72' cy='36' r='20' fill='paper'/><circle cx='112' cy='36' r='16' fill='paper'/><path d='M72 20V52M56 36H88' do='spin 2 .1-1'/><path d='M112 24V48M100 36H124' do='spin 2 .1-1'/><path d='M122 74L138 66V102L122 94Z' fill='slate'/><g do='in -46 0 .3-.75'><rect x='142' y='60' width='54' height='48' rx='3' fill='plum2'/><path d='M150 60V108M188 60V108' stroke='plum' dash='3 5'/><path d='M162 72L180 84L162 96Z' fill='plum' stroke='plum'/></g><path d='M70 110L62 126M110 110L118 126'/>",
       "seen": { "scripts/build.mjs":"4a4e1611b0" }
     },
     {
@@ -441,7 +479,8 @@
                   "cell": [0,0],
                   "name": "The agent opens a review",
                   "short": "One command",
-                  "says": "When a video is ready the agent runs one command, which leaves the page up after the agent has gone."
+                  "says": "When a video is ready the agent runs one command, which leaves the page up after the agent has gone.",
+                  "look": "<rect x='8' y='18' width='184' height='92' rx='8' fill='ink'/><path d='M22 40L32 50L22 60' stroke='moss2' sw='4'/><text x='42' y='56' mono='1' size='16' fill='paper' do='show .1-.15'>reelplanner</text><text x='42' y='78' mono='1' size='16' fill='paper' do='show .4-.45'>review</text><rect x='104' y='64' width='9' height='18' rx='0' fill='moss2' do='blink .45-.8'/><path d='M22 96H84' stroke='moss2' sw='4' do='draw .8-1'/>"
                 },
                 {
                   "id": "up",
@@ -455,6 +494,7 @@
                     "scripts/review.mjs#serverFile",
                     "scripts/lib/review-health.mjs"
                   ],
+                  "look": "<rect x='110' y='14' width='76' height='30' rx='4' fill='slate2'/><rect x='110' y='50' width='76' height='30' rx='4' fill='slate2'/><path d='M122 29H150M122 65H150'/><circle cx='172' cy='29' r='5' fill='moss' do='blink .35-.6'/><circle cx='172' cy='65' r='5' fill='moss' do='blink .35-.6'/><circle cx='26' cy='46' r='14' fill='paper'/><path d='M40 34C48 42 48 52 40 60' do='draw .05-.2'/><path d='M54 26C66 40 66 54 54 68' do='draw .15-.3'/><path d='M70 18C86 38 86 56 70 76' do='draw .25-.4'/><g do='show .6-.7'><thing name='page' x='122' y='84' size='42'/></g><path d='M88 108L98 118L116 94' stroke='moss' sw='5' do='draw .75-.95'/><path d='M26 60V106H80' do='draw .55-.75'/>",
                   "seen": {
                     "scripts/review.mjs#runningServer": "11bb5c540b",
                     "scripts/review.mjs#serverFile": "aa4080ba63",
@@ -477,6 +517,7 @@
                     "as": "terminal",
                     "text": "· its page had gone (~/.reelplanner/review/… was cleared under it): bundled again\n✓ review page: http://127.0.0.1:8787/"
                   },
+                  "look": "<thing name='video' x='50' y='2' size='34' do='in 0 -20 0-.15; to 14 58 .15-.38; hide .38-.4'/><thing name='page' x='84' y='-4' size='34' do='in 0 -20 .15-.3; to 0 62 .3-.55; hide .55-.57'/><thing name='video' x='118' y='2' size='34' do='in 0 -20 .3-.45; to -14 58 .45-.68; hide .68-.7'/><path d='M54 62H146V122H54Z' fill='clay2'/><path d='M54 62L36 46M146 62L164 46'/><path d='M100 62V78M100 108V122' stroke='clay'/><path d='M54 62H146' sw='9' stroke='clay' do='grow x .7-.85'/><text x='100' y='100' size='14' anchor='middle' do='show .85-.95'>new page</text>",
                   "seen": {
                     "scripts/bundle-player.mjs": "f4465f95f8",
                     "scripts/review.mjs#if (args.includes(\"--detach\")) {": "6e79f28304",
@@ -492,6 +533,7 @@
                   "says": "Kept in your home folder, one for each repo, where the system's cleaning does not reach.",
                   "at": ["scripts/review.mjs#const out = packedDir"],
                   "rules": ["The page is not kept in the system's temporary folder."],
+                  "look": "<path d='M8 60L58 14L108 60V122H8Z' fill='paper'/><path d='M0 66L58 12L116 66'/><path d='M24 72H44L50 80H92V112H24Z' fill='moss2'/><thing name='page' x='40' y='70' size='36' do='in 40 -40 0-.18'/><rect x='152' y='8' width='40' height='34' rx='3' fill='paper'/><path d='M152 18H192M163 4V11M181 4V11'/><text x='172' y='36' size='16' anchor='middle' do='hide .2-.24'>1</text><text x='172' y='36' size='16' anchor='middle' do='show .24-.28; hide .42-.46'>4</text><text x='172' y='36' size='16' anchor='middle' do='show .46-.5'>7</text><rect x='152' y='50' width='40' height='20' rx='4' fill='slate2'/><circle cx='162' cy='60' r='4' fill='moss' do='blink .5-.9'/><path d='M172 60H184'/><g do='from 0 -14 .4-.55; shake .55-.95'><path d='M176 74L150 100' sw='4' stroke='clay'/><path d='M144 92L162 106L148 124L124 116Z' fill='sand'/><path d='M136 118L142 108M144 121L150 112'/></g><path d='M120 126H190' stroke='ink2' dash='2 7'/>",
                   "seen": { "scripts/review.mjs#const out = packedDir":"583bdb2e9f" }
                 },
                 {
@@ -502,6 +544,7 @@
                   "short": "On every visit",
                   "says": "Sends the page. If its files have gone, it explains that and gives the command that brings them back.",
                   "at": ["scripts/review.mjs#const server = createServer","scripts/lib/http-file.mjs"],
+                  "look": "<path d='M76 10H152V120H76ZM76 46H152M76 84H152' fill='clay2'/><rect x='86' y='18' width='16' height='24' rx='4' fill='slate2'/><rect x='106' y='18' width='16' height='24' rx='4' fill='slate2'/><rect x='86' y='92' width='16' height='24' rx='4' fill='slate2'/><rect x='126' y='92' width='16' height='24' rx='4' fill='slate2'/><thing name='person' x='0' y='34' size='46'/><path d='M48 56H70M64 50L71 56L64 62' do='draw .05-.2'/><path d='M96 50H132V80H96Z' dash='4 4' do='blink .25-.55'/><g do='in -40 0 .6-.8'><path d='M160 48H198V84H160Z' fill='sand'/><path d='M167 58H190M167 66H190M167 74H180'/></g><circle cx='114' cy='65' r='11' do='from 0 -38 .2-.5'/><path d='M122 73L132 83' sw='5' do='from 0 -38 .2-.5'/>",
                   "seen": {
                     "scripts/review.mjs#const server = createServer": "d1d5a81029",
                     "scripts/lib/http-file.mjs": "9771a7d72b"
@@ -513,7 +556,8 @@
                   "cell": [2,1],
                   "name": "You open it",
                   "short": "Now, or in a week",
-                  "says": "You may come back to a page long after it was made."
+                  "says": "You may come back to a page long after it was made.",
+                  "look": "<rect x='104' y='14' width='84' height='78' rx='6' fill='paper'/><path d='M104 34H188'/><path d='M122 6V20M170 6V20' sw='5'/><path d='M115 43L125 53M125 43L115 53' stroke='clay' do='draw 0.05-0.13'/><path d='M135 43L145 53M145 43L135 53' stroke='clay' do='draw 0.15-0.23'/><path d='M155 43L165 53M165 43L155 53' stroke='clay' do='draw 0.25-0.33'/><path d='M171 43L181 53M181 43L171 53' stroke='clay' do='draw 0.35-0.43'/><path d='M115 61L125 71M125 61L115 71' stroke='clay' do='draw 0.45-0.53'/><path d='M135 61L145 71M145 61L135 71' stroke='clay' do='draw 0.55-0.63'/><path d='M155 61L165 71M165 61L155 71' stroke='clay' do='draw 0.65-0.73'/><thing name='person' x='8' y='34' size='86' do='in -50 0 .75-1'/>"
                 },
                 {
                   "id": "gone",
@@ -527,7 +571,19 @@
                     "as": "screen",
                     "text": "This review page's files are gone\n\nThe server is running, but the folder it serves (~/.reelplanner/review/…) no longer holds the page.\n\nPut it back with: reelplanner review <video-dir> --detach, then reload."
                   },
+                  "look": "<rect x='8' y='6' width='184' height='116' rx='6' fill='paper'/><path d='M8 24H192M18 15h.1M27 15h.1M36 15h.1'/><path d='M26 40H62L68 48H104V82H26Z' dash='5 5'/><text x='65' y='72' size='14' fill='ink2' anchor='middle'>gone</text><path d='M120 46H178M120 58H170M120 70H150' do='draw .2-.5'/><g do='in 0 16 .55-.75'><rect x='24' y='92' width='152' height='22' rx='4' fill='ink'/><text x='34' y='108' mono='1' size='13' fill='paper'>review --detach</text></g>",
                   "seen": { "scripts/review.mjs#// the page itself gone":"6019468178" }
+                },
+                {
+                  "id": "shown",
+                  "kind": "screen",
+                  "cell": [3,2],
+                  "name": "The page opens",
+                  "short": "Ready to play",
+                  "says": "The page arrives in your browser and the video is ready to play.",
+                  "at": ["scripts/review.mjs#sendFile(req, res, file, {"],
+                  "look": "<rect x='14' y='6' width='172' height='116' rx='6' fill='paper'/><path d='M14 24H186M24 15h.1M33 15h.1M42 15h.1'/><rect x='26' y='34' width='148' height='66' rx='4' fill='plum2'/><path d='M50 90L78 52L98 78L116 62L142 90Z' fill='paper'/><path d='M86 50L116 67L86 84Z' fill='plum' stroke='plum' do='shrink .45-.6'/><path d='M26 111H174' stroke='line' sw='6'/><path d='M26 111H120' stroke='plum' sw='6' do='grow x .5-1'/>",
+                  "seen": { "scripts/review.mjs#sendFile(req, res, file, {":"76822b0117" }
                 }
               ],
               "links": [
@@ -536,39 +592,79 @@
                 { "from":"pack","to":"folder","says":"the page" },
                 { "from":"folder","to":"request" },
                 { "from":"you","to":"request","says":"a visit" },
-                { "from":"request","to":"gone","says":"files gone" }
+                { "from":"request","to":"gone","says":"files gone" },
+                { "from":"request","to":"shown","says":"it is there" },
+                { "from":"gone","to":"ask","says":"you run it" }
               ],
               "stories": [
                 {
                   "id": "week",
                   "name": "You come back a week later",
                   "steps": [
-                    { "at":"ask","says":"The agent finishes a video and opens the review.","carries":"a video" },
-                    { "at":"up","says":"No server is running for this repo yet.","carries":"a video" },
-                    { "at":"pack","says":"The page is packed.","carries":"the page" },
+                    {
+                      "at": "ask",
+                      "says": "The agent finishes a video and opens the review.",
+                      "carries": "a video",
+                      "thing": "video"
+                    },
+                    { "at":"up","says":"No server is running for this repo yet.","carries":"a video","thing":"video" },
+                    { "at":"pack","says":"The page is packed.","carries":"the page","thing":"page" },
                     {
                       "at": "folder",
                       "says": "It goes in your home folder. A week passes, and the system's cleaning leaves it alone.",
-                      "carries": "the page"
+                      "carries": "the page",
+                      "thing": "page"
                     },
-                    { "at":"request","says":"You come back. The page is still there, so it opens." }
+                    {
+                      "at": "request",
+                      "says": "You come back. The server looks, and the page is still there.",
+                      "carries": "the page",
+                      "thing": "page"
+                    },
+                    { "at":"shown","says":"It opens, and the video plays." }
                   ]
                 },
                 {
                   "id": "cleared",
                   "name": "The files have gone anyway",
                   "steps": [
-                    { "at":"you","says":"You open the page after its folder was deleted.","carries":"a visit" },
+                    {
+                      "at": "you",
+                      "says": "You open the page after its folder was deleted.",
+                      "carries": "a visit",
+                      "thing": "person"
+                    },
                     {
                       "at": "request",
                       "says": "The server is up, but the page it should send is not there.",
                       "carries": "no page"
                     },
-                    { "at":"gone","says":"You are told what happened, and given the command that puts it back." }
+                    {
+                      "at": "gone",
+                      "says": "You are told what happened, and given the command that puts it back.",
+                      "carries": "the command",
+                      "thing": "ask"
+                    },
+                    { "at":"ask","says":"You run it, or the agent does.","carries":"a video","thing":"video" },
+                    {
+                      "at": "up",
+                      "says": "The server is running, but its page is gone.",
+                      "carries": "a video",
+                      "thing": "video"
+                    },
+                    {
+                      "at": "pack",
+                      "says": "The page is packed again, and the terminal says so.",
+                      "carries": "the page",
+                      "thing": "page"
+                    },
+                    { "at":"folder","says":"It is back in its folder.","carries":"the page","thing":"page" },
+                    { "at":"shown","says":"You reload, and the video plays." }
                   ]
                 }
               ]
             },
+            "look": "<rect x='52' y='22' width='96' height='72' rx='4' fill='paper'/><path d='M52 38H148M60 30h.1M68 30h.1'/><path d='M88 52L114 66L88 80Z' fill='plum' stroke='plum'/><path d='M100 94V110H176' sw='3'/><rect x='172' y='100' width='22' height='20' rx='4' fill='slate2'/><circle cx='183' cy='110' r='4' fill='moss' do='blink .1-.4'/><thing name='agent' x='0' y='72' size='46' do='out -44 0 .45-.8'/><path d='M40 14L30 6M100 14V2M160 14L170 6' stroke='sand' sw='5' do='draw .75-.95'/>",
             "seen": { "scripts/review.mjs":"72ba588609" }
           },
           {
@@ -587,6 +683,7 @@
               "scripts/lib/review-preferences.mjs",
               "scripts/lib/presentation.mjs"
             ],
+            "look": "<rect x='6' y='6' width='188' height='118' rx='4' fill='slate2'/><path d='M6 108H194'/><circle cx='20' cy='116' r='3' fill='ink'/><g do='in 90 0 .1-.35'><rect x='74' y='18' width='112' height='56' rx='4' fill='paper'/><thing name='video' x='80' y='26' size='38'/><text x='124' y='42' size='13'>2 choices</text><text x='124' y='60' size='13' fill='ink2'>3 min</text></g><g do='shake .35-.7'><path d='M30 84C36 78 32 58 46 56C60 58 56 78 62 84Z' fill='sand'/><path d='M42 88C44 93 48 93 50 88M46 56V51'/></g>",
             "seen": {
               "scripts/notify.mjs": "1aec161d5c",
               "scripts/lib/notify.mjs": "1d58448c77",
@@ -605,6 +702,7 @@
             "short": "The player",
             "says": "The video stops at each choice. You draw on it, comment, answer, or ask a question in your own words.",
             "at": ["packages/player/reelplanner-player.js","packages/player/index.html"],
+            "look": "<rect x='8' y='4' width='184' height='92' rx='4' fill='plum2'/><path d='M24 74L62 30L92 62L116 40L156 74Z' fill='paper'/><circle cx='150' cy='26' r='9' fill='sand'/><path d='M14 110H186' stroke='ink2' sw='4'/><path d='M62 102L70 110L62 118L54 110Z' fill='clay'/><path d='M132 102L140 110L132 118L124 110Z' fill='clay'/><circle cx='132' cy='110' r='7' fill='ink' do='from -118 0 0-.3; from 0 0 .3-.55'/><g do='show .72-.8'><rect x='76' y='32' width='16' height='40' rx='2' fill='ink'/><rect x='102' y='32' width='16' height='40' rx='2' fill='ink'/></g>",
             "seen": { "packages/player/reelplanner-player.js":"4b8002cb51","packages/player/index.html":"951f03321e" }
           },
           {
@@ -624,6 +722,7 @@
                   "short": "Only from its own page",
                   "says": "Accepts a review from its own page and refuses any other site, because a review can start an agent.",
                   "at": ["scripts/review.mjs#handleApi","scripts/review.mjs#readBody"],
+                  "look": "<path d='M84 6V124M124 6V124' sw='5'/><path d='M84 20H124'/><g pivot='88 66' do='turn 70 .15-.35'><path d='M88 66H120' sw='7' stroke='moss'/></g><thing name='review' x='8' y='42' size='44' do='to 140 0 .2-.65'/><g do='from 0 0 0-.1; from 60 0 .55-.75; shake .75-.9'><path d='M6 92H50V120H6Z' fill='slate2'/><path d='M12 102C18 96 24 96 28 102C32 96 38 96 44 102C40 110 32 110 28 104C24 110 16 110 12 102Z' fill='ink'/></g><path d='M58 96L76 116M76 96L58 116' stroke='clay' sw='5' do='draw .78-.95'/>",
                   "seen": { "scripts/review.mjs#handleApi":"03fce896ce","scripts/review.mjs#readBody":"2b756a883a" }
                 },
                 {
@@ -638,6 +737,7 @@
                     "scripts/lib/inbox.mjs#rowProblem",
                     "scripts/lib/inbox.mjs#reviewId"
                   ],
+                  "look": "<path d='M26 48H174V122H26Z' fill='slate2'/><g do='from 0 22 .4-.6'><path d='M36 76H164V112H36Z' fill='slate'/><path d='M84 94H116' stroke='paper' sw='5'/></g><thing name='review' x='76' y='4' size='48' do='from 0 -10 0-.1; to 0 52 .15-.42; hide .42-.45'/><circle cx='160' cy='60' r='5' fill='moss' do='show .65-.75'/><text x='150' y='34' size='14'>then</text><path d='M150 42H186M178 35L187 42L178 49' do='draw .7-.95'/>",
                   "seen": {
                     "scripts/lib/inbox.mjs#writeReview": "4af5af5dea",
                     "scripts/lib/inbox.mjs#rowProblem": "d2f1d17cb6",
@@ -651,6 +751,7 @@
                   "name": "Who is waiting?",
                   "says": "Looks for a session waiting on the page, then a connected one, then a command set up to run by itself.",
                   "at": ["scripts/lib/inbox.mjs#deliverInbox","scripts/lib/inbox.mjs#liveWaiters"],
+                  "look": "<path d='M14 60V112M14 88H52V112M52 88'/><path d='M80 60V112M80 88H118V112M118 88'/><path d='M146 60V112M146 88H184V112M184 88'/><text x='33' y='54' size='18' anchor='middle'>1</text><text x='99' y='54' size='18' anchor='middle'>2</text><text x='165' y='54' size='18' anchor='middle'>3</text><path d='M20 2L-6 60H72L46 2Z' fill='sand' opacity='.5' do='to 66 0 .3-.45; to 66 0 .65-.8'/><path d='M26 100H42' do='blink 0-.3'/><thing name='agent' x='148' y='58' size='34' do='show .85-1'/>",
                   "seen": {
                     "scripts/lib/inbox.mjs#deliverInbox": "74d06b57e0",
                     "scripts/lib/inbox.mjs#liveWaiters": "ce6eda6d7e"
@@ -671,6 +772,7 @@
                     "scripts/lib/codex-window.mjs",
                     "scripts/session.mjs"
                   ],
+                  "look": "<g do='turn 18 .45-.6'><rect x='54' y='40' width='92' height='74' rx='18' fill='ink'/><path d='M100 40V20'/><circle cx='100' cy='16' r='6' fill='ink'/></g><path d='M74 76H92M108 76H126' stroke='paper' sw='5' do='hide .45-.5'/><circle cx='83' cy='76' r='10' fill='paper' do='grow .5-.65'/><circle cx='117' cy='76' r='10' fill='paper' do='grow .5-.65'/><text x='150' y='34' size='22' do='hide .3-.4'>z</text><text x='166' y='20' size='16' do='hide .2-.3'>z</text><thing name='review' x='4' y='62' size='48' do='in -40 -20 .15-.42'/>",
                   "seen": {
                     "scripts/lib/inbox.mjs#waitForReview": "9b8df4a07c",
                     "scripts/inbox.mjs": "7a86291801",
@@ -694,6 +796,7 @@
                     "scripts/review.mjs#startRun",
                     "scripts/review.mjs#afterRun"
                   ],
+                  "look": "<path d='M40 16H172V116H40Z' fill='slate2' opacity='.6'/><path d='M40 92C62 80 84 104 108 92C132 80 150 100 172 90V116H40Z' fill='sand'/><thing name='agent' x='78' y='40' size='56' do='in 0 30 .35-.6'/><path d='M54 28V62M62 28V46' stroke='paper' sw='4'/><rect x='4' y='84' width='28' height='24' rx='4' fill='paper'/><path d='M12 90L18 96L12 102' do='blink .1-.35'/><path d='M32 96H40'/><path d='M116 74L132 62' sw='4' stroke='clay' do='shake .6-1'/>",
                   "seen": {
                     "scripts/lib/inbox.mjs#startAgent": "3d048d771f",
                     "scripts/lib/sandbox.mjs": "7f9477c291",
@@ -710,6 +813,7 @@
                   "short": "Next session takes it",
                   "says": "Nobody is there, so the review waits in the inbox. The page tells you so.",
                   "at": ["scripts/lib/inbox.mjs#listInbox"],
+                  "look": "<path d='M52 60C52 30 104 30 104 60V96H52Z' fill='slate2'/><path d='M104 38H150C164 38 172 48 172 60V96H78M78 36H150'/><path d='M106 96V126' sw='7'/><path d='M138 60V28H156V40H138' fill='clay2' pivot='138 60' do='turn 90 .3-.5'/><thing name='review' x='58' y='54' size='38' do='in -56 0 0-.28'/><path d='M22 8C10 14 10 34 26 38C14 42 0 30 4 18C6 10 14 6 22 8Z' fill='sand' do='in 0 30 .5-.8'/><path d='M186 14h.1M176 26h.1M120 12h.1' sw='4' do='show .7-.9'/>",
                   "seen": { "scripts/lib/inbox.mjs#listInbox":"97bec55c8d" }
                 },
                 {
@@ -720,6 +824,7 @@
                   "short": "A line above the video",
                   "says": "The page shows waiting, working, done or stopped, and offers the new version when there is one.",
                   "at": ["scripts/review.mjs#reviewStatus","scripts/review.mjs#buildFor"],
+                  "look": "<path d='M28 46H172' stroke='line' sw='8'/><path d='M28 46H172' stroke='moss' sw='8' do='grow x .1-.85'/><circle cx='28' cy='46' r='14' fill='moss'/><circle cx='100' cy='46' r='14' fill='paper'/><circle cx='100' cy='46' r='14' fill='moss' do='show .42-.5'/><circle cx='172' cy='46' r='14' fill='paper'/><circle cx='172' cy='46' r='14' fill='moss' do='show .82-.88'/><path d='M165 46L170 52L180 40' stroke='paper' sw='4' do='draw .88-1'/><text x='28' y='82' size='13' anchor='middle'>waiting</text><text x='100' y='82' size='13' anchor='middle'>working</text><text x='172' y='82' size='13' anchor='middle'>done</text><rect x='56' y='98' width='88' height='26' rx='4' fill='plum2' do='in 0 14 .85-1'/><text x='100' y='116' size='13' anchor='middle' do='in 0 14 .85-1'>New version</text>",
                   "seen": { "scripts/review.mjs#reviewStatus":"f60c53b45e","scripts/review.mjs#buildFor":"ea2c4fb9f8" }
                 }
               ],
@@ -737,9 +842,19 @@
                   "id": "open",
                   "name": "A session is open",
                   "steps": [
-                    { "at":"arrive","says":"You press Send.","carries":"your review" },
-                    { "at":"saved","says":"It is on disk before anything else happens.","carries":"your review" },
-                    { "at":"waiting","says":"Your session is waiting on this page.","carries":"your review" },
+                    { "at":"arrive","says":"You press Send.","carries":"your review","thing":"review" },
+                    {
+                      "at": "saved",
+                      "says": "It is on disk before anything else happens.",
+                      "carries": "your review",
+                      "thing": "review"
+                    },
+                    {
+                      "at": "waiting",
+                      "says": "Your session is waiting on this page.",
+                      "carries": "your review",
+                      "thing": "review"
+                    },
                     { "at":"session","says":"The agent wakes up and starts on what you said." }
                   ]
                 },
@@ -747,14 +862,25 @@
                   "id": "nobody",
                   "name": "Nobody is there",
                   "steps": [
-                    { "at":"arrive","says":"You press Send.","carries":"your review" },
-                    { "at":"saved","says":"It is on disk before anything else happens.","carries":"your review" },
-                    { "at":"waiting","says":"No session is open, and no command is set up.","carries":"your review" },
+                    { "at":"arrive","says":"You press Send.","carries":"your review","thing":"review" },
+                    {
+                      "at": "saved",
+                      "says": "It is on disk before anything else happens.",
+                      "carries": "your review",
+                      "thing": "review"
+                    },
+                    {
+                      "at": "waiting",
+                      "says": "No session is open, and no command is set up.",
+                      "carries": "your review",
+                      "thing": "review"
+                    },
                     { "at":"later","says":"It waits. The next session you open finds it." }
                   ]
                 }
               ]
-            }
+            },
+            "look": "<thing name='person' x='0' y='60' size='52'/><path d='M36 48C70 0 120 4 148 50' do='draw .1-.6'/><g do='from -96 -4 .1-.6'><path d='M128 40L176 22L156 70L146 54Z' fill='sand'/><path d='M146 54L176 22'/></g><thing name='agent' x='142' y='66' size='56' do='shake .6-.8'/><path d='M66 92H128V122H66Z' fill='paper'/><path d='M66 92L80 106H114L128 92'/><thing name='review' x='82' y='70' size='30' do='in 0 -34 .3-.55'/>"
           },
           {
             "id": "question",
@@ -769,6 +895,7 @@
               "scripts/lib/inbox.mjs#answerQuestion",
               "scripts/lib/inbox.mjs#waitingQuestions"
             ],
+            "look": "<rect x='6' y='30' width='76' height='56' rx='4' fill='plum2'/><path d='M34 44V72M50 44V72' sw='6' stroke='plum'/><g do='in -40 0 .05-.3'><path d='M60 4H146V32H84L74 42V32H60Z' fill='paper'/><text x='103' y='24' size='14' anchor='middle'>why 30 s?</text></g><thing name='agent' x='144' y='40' size='52'/><g do='in 50 0 .55-.8'><path d='M52 92H160V68L148 92H160V122H52Z' fill='teal2'/><text x='106' y='112' size='14' anchor='middle'>step 3 says</text></g>",
             "seen": {
               "scripts/review.mjs#handleAsk": "d6559a63b3",
               "scripts/lib/inbox.mjs#writeQuestion": "f575a9ce2a",
@@ -784,6 +911,7 @@
             "short": "Away from your machine",
             "says": "The same page published to a link, for when you are not at the machine with the repo. Its reviews are fetched and filed the same way.",
             "at": ["scripts/reel-intake.mjs"],
+            "look": "<rect x='18' y='6' width='62' height='118' rx='10' fill='ink'/><rect x='24' y='18' width='50' height='90' rx='3' fill='paper'/><path d='M42 40L58 50L42 60Z' fill='plum' stroke='plum'/><path d='M30 76H68M30 86H56'/><path d='M118 82L150 54L182 82V122H118Z' fill='clay2'/><rect x='136' y='88' width='28' height='20' rx='4' fill='slate2'/><path d='M84 34C110 10 150 14 150 48' do='draw .2-.6'/><thing name='review' x='88' y='8' size='32' do='in -30 20 .3-.5; to 44 20 .55-.9; hide .9-1'/>",
             "seen": { "scripts/reel-intake.mjs":"017a4e52cb" }
           }
         ],
@@ -796,7 +924,8 @@
           { "from":"hosted","to":"send","says":"a review" }
         ],
         "rules": ["Your review reaches the agent without you copying anything."]
-      }
+      },
+      "look": "<rect x='12' y='6' width='140' height='88' rx='6' fill='plum2'/><path d='M60 94V108M104 94V108M46 110H118'/><path d='M30 72L62 34L84 58L104 42L134 72Z' fill='paper'/><path d='M58 30C82 12 116 26 106 50C98 70 56 66 56 44C56 36 60 30 68 26' stroke='clay' sw='4' do='draw .25-.6'/><thing name='person' x='142' y='64' size='60'/><g do='in 0 16 .6-.8'><rect x='24' y='100' width='28' height='22' rx='4' fill='paper'/><text x='38' y='116' size='14' anchor='middle'>A</text><rect x='112' y='100' width='28' height='22' rx='4' fill='paper'/><text x='126' y='116' size='14' anchor='middle'>B</text></g><path d='M8 108L16 118L30 98' stroke='moss' sw='5' do='draw .82-1'/>"
     },
     {
       "id": "record",
@@ -816,6 +945,7 @@
             "short": "As it was sent",
             "says": "Keeps every review as sent, with a short list of what to act on.",
             "at": ["scripts/lib/reviews.mjs","scripts/lib/review-scope.mjs","scripts/migrate-reviews.mjs"],
+            "look": "<path d='M14 8H94V122H14ZM14 46H94M14 84H94' fill='slate2'/><path d='M44 27H64M44 103H64' sw='5'/><g do='from -8 0 .3-.5'><path d='M14 48H110V82H14Z' fill='slate'/><path d='M52 65H72' stroke='paper' sw='5'/></g><thing name='review' x='34' y='2' size='44' do='from 0 -10 0-.1; to 18 40 .1-.35; hide .35-.38'/><g do='in -30 0 .5-.75'><path d='M124 34H190V112H124Z' fill='paper'/><rect x='132' y='46' width='11' height='11' rx='4'/><rect x='132' y='66' width='11' height='11' rx='4'/><rect x='132' y='86' width='11' height='11' rx='4'/><path d='M150 52H182M150 72H176M150 92H182'/></g>",
             "seen": {
               "scripts/lib/reviews.mjs": "3a6521fb95",
               "scripts/lib/review-scope.mjs": "a5ec61818d",
@@ -829,6 +959,7 @@
             "name": "An answer, or a comment?",
             "says": "Your answer to a question becomes a decision, and so does a choice of the agent's that you accept. Comments go to the agent as things to change.",
             "at": ["scripts/reel.mjs#record"],
+            "look": "<path d='M100 34V58L48 96M100 58L152 96' sw='18' stroke='slate2'/><path d='M88 30V54L34 94M112 30V54L166 94M100 74L62 102M100 74L138 102'/><g do='from 52 -70 .05-.4'><circle cx='48' cy='104' r='13' fill='moss2'/><path d='M42 104L47 109L55 99' stroke='moss' sw='3'/></g><g do='from -52 -70 .45-.85'><circle cx='152' cy='104' r='13' fill='clay2'/><path d='M146 110L149 101L157 97L160 101L152 108Z' stroke='clay' sw='2'/></g><text x='24' y='78' size='15' anchor='middle'>yes</text><text x='174' y='78' size='15' anchor='middle'>hmm</text>",
             "seen": { "scripts/reel.mjs#record":"974fcdb0c2" }
           },
           {
@@ -845,6 +976,7 @@
               "scripts/renumber.mjs",
               "scripts/lib/contributing.mjs"
             ],
+            "look": "<path d='M30 -4H156V100C156 118 150 124 140 124H46C36 124 30 118 30 108Z' fill='moss2'/><text x='40' y='20' mono='1' size='14'>D-41</text><path d='M88 15H142' stroke='moss'/><text x='40' y='46' mono='1' size='14'>D-42</text><path d='M88 41H130' stroke='moss'/><text x='40' y='72' mono='1' size='14'>D-43</text><path d='M88 67H144' stroke='moss'/><text x='40' y='98' mono='1' size='14' do='show .4-.5'>D-44</text><path d='M88 93H136' stroke='moss' do='draw .5-.8'/><path d='M164 14V76M160 14H168M160 76H168'/><path d='M176 46V38C176 28 192 28 192 38V46' do='in 0 -10 .1-.3'/><rect x='172' y='46' width='24' height='20' rx='4' fill='sand'/>",
             "seen": {
               ".reelplanner/decisions.md": "56549c0370",
               ".reelplanner/decisions.json": "80e2c3e170",
@@ -861,6 +993,7 @@
             "short": "Only what you touched",
             "says": "Works out which steps and scenes your words reach, so the rest are left alone.",
             "at": ["scripts/revise-scope.mjs","scripts/walkthrough-scope.mjs"],
+            "look": "<rect x='10' y='18' width='34' height='26' rx='3' fill='slate2' opacity='.4'/><rect x='10' y='62' width='34' height='26' rx='3' fill='slate2' opacity='.4'/><rect x='60' y='18' width='34' height='26' rx='3' fill='slate2' opacity='.4'/><rect x='60' y='62' width='34' height='26' rx='3' fill='slate2' opacity='.4'/><rect x='110' y='18' width='34' height='26' rx='3' fill='sand' opacity='1'/><rect x='110' y='62' width='34' height='26' rx='3' fill='slate2' opacity='.4'/><rect x='160' y='18' width='34' height='26' rx='3' fill='slate2' opacity='.4'/><rect x='160' y='62' width='34' height='26' rx='3' fill='slate2' opacity='.4'/><circle cx='127' cy='31' r='26' stroke='clay' sw='5' do='grow .3-.55'/><path d='M116 40L122 32L128 38L138 24' stroke='clay' sw='4' do='draw .6-.95'/><path d='M20 104H178' stroke='line' sw='4'/><path d='M110 104H144' stroke='clay' sw='6' do='draw .6-.9'/>",
             "seen": { "scripts/revise-scope.mjs":"a74f687f7c","scripts/walkthrough-scope.mjs":"fbb3940efd" }
           },
           {
@@ -871,6 +1004,7 @@
             "short": "Stays on your machine",
             "says": "Notes from past reviews, such as what you rewound or answered in your own words, for the agent to read before the next plan.",
             "at": ["scripts/lib/memory.mjs"],
+            "look": "<path d='M46 6H156C162 6 164 10 164 14V116C164 122 160 124 156 124H46Z' fill='rose'/><path d='M46 6V124' sw='8'/><thing name='person' x='78' y='16' size='52'/><path d='M36 24H54M36 46H54M36 68H54M36 90H54M36 112H54' sw='3'/><path d='M92 94A12 12 0 1 1 104 106' sw='4' do='spin -1 .2-.6'/><path d='M86 88L92 97L101 91' do='show 0-.1'/><path d='M122 84H150M122 96H150M122 108H140' do='draw .5-.9'/>",
             "seen": { "scripts/lib/memory.mjs":"6ddc66df69" }
           }
         ],
@@ -882,6 +1016,7 @@
         ],
         "rules": ["The decision log is only added to.","Only an answer is a decision."]
       },
+      "look": "<path d='M20 60H180V122H20Z' fill='moss2'/><path d='M100 60V122M34 76H86M34 90H86M34 104H74' stroke='moss'/><thing name='review' x='6' y='2' size='46' do='out 78 20 .05-.35'/><g do='from 0 -40 .35-.6'><g do='to 0 -14 .75-1'><path d='M128 14H156V26L150 34V52H134V34L128 26Z' fill='clay'/><rect x='120' y='52' width='44' height='10' rx='4' fill='clay2'/></g></g><g do='show .6-.65'><rect x='112' y='76' width='60' height='26' rx='4' fill='paper' stroke='moss'/><text x='142' y='94' size='14' anchor='middle'>Yes: B</text></g>",
       "seen": { "scripts/reel.mjs":"9659d49374" }
     },
     {
@@ -899,7 +1034,8 @@
             "cell": [0,0],
             "name": "The agent writes the code",
             "short": "Inside your decisions",
-            "says": "Builds the approved plan, and writes down every choice the plan did not cover as it makes it."
+            "says": "Builds the approved plan, and writes down every choice the plan did not cover as it makes it.",
+            "look": "<rect x='52' y='4' width='140' height='84' rx='6' fill='ink'/><path d='M66 20H108' stroke='slate2' sw='4' do='draw 0-0.14'/><path d='M78 34H150' stroke='moss2' sw='4' do='draw 0.15-0.29'/><path d='M78 48H130' stroke='slate2' sw='4' do='draw 0.3-0.44'/><path d='M66 62H92' stroke='slate2' sw='4' do='draw 0.6-0.74'/><path d='M66 76H120' stroke='moss2' sw='4' do='draw 0.75-0.89'/><g do='in 0 20 .42-.58'><rect x='146' y='40' width='50' height='44' rx='1' fill='sand'/><text x='171' y='60' size='12' anchor='middle'>I chose</text><path d='M154 70H186'/></g><thing name='agent' x='0' y='58' size='56'/><path d='M52 104H150V122H46Z' fill='slate2' do='shake 0-.9'/><path d='M62 112H136' dash='4 5'/>"
           },
           {
             "id": "check",
@@ -909,6 +1045,7 @@
             "short": "It did not write it",
             "says": "Reads the change against the plan and your decisions. Every finding has to be answered.",
             "at": ["scripts/code-check.mjs"],
+            "look": "<thing name='plan' x='0' y='4' size='66'/><path d='M134 6H194V84H134Z' fill='slate2'/><path d='M144 24H182M144 42H176M144 60H184' stroke='slate'/><path d='M58 30H134' stroke='moss' do='draw .1-.25'/><path d='M58 42H134' stroke='moss' do='draw .3-.45'/><path d='M58 54L92 60' stroke='clay' do='draw .5-.6'/><circle cx='102' cy='60' r='9' fill='clay2' do='grow .6-.7'/><text x='102' y='66' size='16' anchor='middle' do='show .65-.7'>!</text><thing name='agent' x='70' y='74' size='56'/><circle cx='90' cy='105' r='10' stroke='paper' do='show 0-.01'/><path d='M76 105H70M110 105H124M100 104H98'/>",
             "seen": { "scripts/code-check.mjs":"aa98a9b2cb" }
           },
           {
@@ -924,6 +1061,7 @@
               "scripts/reel.mjs#stops",
               "scripts/reel.mjs#audit"
             ],
+            "look": "<path d='M4 104H196' sw='4'/><rect x='120' y='54' width='14' height='50' rx='4' fill='slate'/><path d='M127 60H190' sw='8' stroke='clay' pivot='127 60' do='turn -60 .15-.4'/><g do='from -70 0 0-.45'><circle cx='86' cy='76' r='27' fill='sand'/><text x='86' y='82' size='18' anchor='middle'>A1</text></g><circle cx='150' cy='97' r='6' fill='slate2' do='from -150 0 .3-.7'/><circle cx='168' cy='97' r='6' fill='slate2' do='from -168 0 .4-.8'/><circle cx='186' cy='97' r='6' fill='slate2' do='from -186 0 .5-.9'/><path d='M140 114H194M140 122H180' do='draw .8-1'/>",
             "seen": {
               "scripts/lib/autonomy.mjs": "558d6d6c15",
               "scripts/lib/call-lines.mjs": "5eb9cf1ca8",
@@ -937,7 +1075,8 @@
             "cell": [3,0],
             "name": "The walkthrough",
             "short": "What was built, running",
-            "says": "A second video shows the change working and asks you to accept or flag each choice."
+            "says": "A second video shows the change working and asks you to accept or flag each choice.",
+            "look": "<rect x='30' y='4' width='140' height='80' rx='6' fill='paper'/><path d='M30 20H170'/><rect x='60' y='34' width='54' height='24' rx='4' fill='teal' do='shake .3-.4'/><text x='87' y='51' size='14' fill='paper' anchor='middle'>Save</text><path d='M124 47L132 55L146 38' stroke='moss' sw='5' do='draw .42-.6'/><path d='M96 50L96 76L103 70L108 80L113 77L108 68L116 67Z' fill='ink' do='from 50 30 0-.28'/><g do='in 0 14 .65-.8'><rect x='30' y='96' width='62' height='26' rx='4' fill='moss2'/><text x='61' y='114' size='14' anchor='middle'>Accept</text><rect x='108' y='96' width='62' height='26' rx='4' fill='clay2'/><text x='139' y='114' size='14' anchor='middle'>Flag</text></g>"
           },
           {
             "id": "pr",
@@ -947,6 +1086,7 @@
             "short": "A video when it is big",
             "says": "A large pull request needs a walkthrough video. A small one lists its choices in its text.",
             "at": ["scripts/pr-check.mjs"],
+            "look": "<path d='M8 104H192' sw='4'/><path d='M30 104C54 104 50 46 76 46H118C146 46 140 104 164 104' stroke='plum' sw='4' do='draw 0-.6'/><circle cx='30' cy='104' r='7' fill='paper'/><circle cx='76' cy='46' r='7' fill='plum2' do='show .2-.3'/><circle cx='100' cy='46' r='16' fill='plum' do='grow .3-.45'/><circle cx='164' cy='104' r='8' fill='plum' do='show .6-.7'/><thing name='video' x='80' y='-4' size='34' do='in 0 12 .45-.65'/><path d='M100 62V72M88 78H112M88 86H106' do='draw .65-.85'/>",
             "seen": { "scripts/pr-check.mjs":"1568ff447f" }
           }
         ],
@@ -957,7 +1097,8 @@
           { "from":"walk","to":"pr" }
         ],
         "rules": ["The agent that wrote the code is never the one that checks it."]
-      }
+      },
+      "look": "<rect x='66' y='106' width='40' height='16' rx='2' fill='slate2' do='in 0 -70 0-.15'/><rect x='110' y='106' width='54' height='16' rx='2' fill='slate2' do='in 0 -70 .1-.25'/><rect x='66' y='86' width='58' height='16' rx='2' fill='clay2' do='in 0 -70 .2-.35'/><rect x='128' y='86' width='36' height='16' rx='2' fill='slate2' do='in 0 -70 .3-.45'/><rect x='66' y='66' width='34' height='16' rx='2' fill='slate2' do='in 0 -70 .4-.55'/><rect x='104' y='66' width='60' height='16' rx='2' fill='slate2' do='in 0 -70 .5-.65'/><thing name='agent' x='2' y='62' size='58' do='shake 0-.6'/><g do='from 60 0 .55-.8'><circle cx='150' cy='42' r='19' fill='paper'/><path d='M164 56L178 72' sw='6'/><path d='M141 42L148 49L160 35' stroke='moss' sw='4' do='draw .85-1'/></g><path d='M58 125H176'/>"
     },
     {
       "id": "align",
@@ -974,7 +1115,8 @@
             "cell": [0,0],
             "name": "You",
             "short": "Say, draw, rewrite",
-            "says": "You look at the drawing, watch it run, and change it. A voice partner that can see your screen can do the same for you."
+            "says": "You look at the drawing, watch it run, and change it. A voice partner that can see your screen can do the same for you.",
+            "look": "<thing name='person' x='14' y='44' size='82'/><path d='M88 86L132 52' sw='5'/><g do='from -20 24 .1-.8; shake .1-.8'><path d='M130 54L148 30L156 36L138 60L128 62Z' fill='sand'/></g><path d='M112 40C116 8 184 2 188 34C192 66 130 76 118 50' stroke='clay' sw='4' do='draw .1-.8'/><path d='M78 32C84 38 84 46 78 52M88 26C98 36 98 48 88 58' stroke='ink2' do='blink .2-.8'/>"
           },
           {
             "id": "map",
@@ -984,7 +1126,7 @@
             "short": "This page",
             "says": "One picture of what the code does. Open a box to see inside, draw on it, or rewrite what a box should do.",
             "at": ["templates/align/map.html"],
-            "seen": { "templates/align/map.html":"695a639eba" }
+            "look": "<circle cx='22' cy='32' r='13' fill='teal2'/><path d='M35 32H60'/><rect x='60' y='18' width='36' height='28' rx='4' fill='clay2'/><path d='M96 32H118'/><path d='M118 32L134 18L150 32L134 46Z' fill='plum2'/><path d='M60 46L22 66M96 46L178 66' stroke='ink2' do='draw .15-.4'/><g do='grow y .3-.6'><rect x='20' y='66' width='160' height='60' rx='4' fill='clay2'/><circle cx='44' cy='96' r='10' fill='paper'/><rect x='76' y='86' width='24' height='20' rx='4' fill='paper'/><rect x='124' y='78' width='18' height='14' rx='4' fill='paper'/><rect x='124' y='102' width='18' height='14' rx='4' fill='paper'/><path d='M54 96H76M100 96H112V85H124M112 96V109H124'/></g>"
           },
           {
             "id": "notes",
@@ -994,6 +1136,7 @@
             "short": "In the session's folder",
             "says": "Everything you send, and whether the agent has it. A tab left from another session cannot send here.",
             "at": ["scripts/lib/align.mjs#addReply","scripts/lib/align.mjs#readInbox","scripts/lib/align.mjs#sessionId"],
+            "look": "<path d='M100 126V8' sw='4'/><path d='M70 126H130' sw='6'/><g do='in 0 -60 0-0.20'><rect x='50' y='96' width='96' height='22' rx='2' fill='sand'/><path d='M60 107H94'/></g><g do='in 0 -60 0.2-0.40'><rect x='56' y='70' width='96' height='22' rx='2' fill='paper'/><path d='M66 81H100'/></g><g do='in 0 -60 0.4-0.60'><rect x='48' y='44' width='96' height='22' rx='2' fill='sand'/><path d='M58 55H92'/></g><path d='M126 107L131 112L140 101' stroke='moss' sw='3' do='draw .65-.75'/><path d='M132 81L137 86L146 75' stroke='moss' sw='3' do='draw .78-.88'/>",
             "seen": {
               "scripts/lib/align.mjs#addReply": "8b3053babd",
               "scripts/lib/align.mjs#readInbox": "495b439fdf",
@@ -1008,7 +1151,8 @@
             "short": "Changes code, then drawing",
             "says": "Reads each note, changes the code to match, redraws the picture and answers on the page.",
             "at": ["skills/align/SKILL.md","templates/align/partner-prompt.md"],
-            "seen": { "skills/align/SKILL.md":"45d8917b6d","templates/align/partner-prompt.md":"6e21a56709" }
+            "look": "<thing name='agent' x='68' y='34' size='64'/><thing name='code' x='2' y='16' size='54'/><path d='M10 62H46' stroke='clay' sw='5' do='draw .2-.45'/><path d='M56 48L74 70' sw='4' do='shake .1-.45'/><thing name='map' x='142' y='16' size='56' do='show .5-.6'/><path d='M142 18H198V70H142Z' dash='5 5' do='hide .5-.6'/><path d='M144 52L126 70' sw='4' do='shake .5-.9'/><text x='30' y='92' size='14' anchor='middle'>1st</text><text x='170' y='92' size='14' anchor='middle' do='show .5-.6'>2nd</text><path d='M60 114H140M132 108L141 114L132 120' do='draw .4-.6'/>",
+            "seen": { "skills/align/SKILL.md":"77595f2a7d","templates/align/partner-prompt.md":"6e21a56709" }
           },
           {
             "id": "data",
@@ -1018,7 +1162,8 @@
             "short": "Every box, every line",
             "says": "Finds each box's code and works out which box every changed line belongs to. Lines in no box are said out loud.",
             "at": ["scripts/lib/align-map.mjs"],
-            "seen": { "scripts/lib/align-map.mjs":"0adac42497" }
+            "look": "<path d='M6 14H56' stroke='slate' sw='5'/><path d='M6 34H44' stroke='slate' sw='5'/><path d='M6 54H60' stroke='slate' sw='5'/><path d='M6 74H50' stroke='slate' sw='5'/><path d='M6 94H56' stroke='slate' sw='5'/><path d='M6 116H46' stroke='slate' sw='5'/><circle cx='166' cy='24' r='18' fill='teal2'/><rect x='148' y='54' width='36' height='28' rx='4' fill='clay2'/><path d='M146 104L166 90L186 104L166 120Z' fill='plum2'/><path d='M62 14C100 14 110 24 146 24' stroke='teal' do='draw 0-0.18'/><path d='M50 34C96 34 110 28 146 28' stroke='teal' do='draw 0.12-0.30'/><path d='M66 54C100 54 110 66 146 66' stroke='clay' do='draw 0.24-0.42'/><path d='M56 74C100 74 110 72 146 72' stroke='clay' do='draw 0.36-0.54'/><path d='M62 94C100 94 110 104 144 104' stroke='plum' do='draw 0.48-0.66'/><path d='M52 116C70 116 84 112 92 122' stroke='ink' do='draw .65-.8'/><text x='98' y='124' size='20' do='show .8-.9'>?</text>",
+            "seen": { "scripts/lib/align-map.mjs":"3b4607da61" }
           },
           {
             "id": "change",
@@ -1028,6 +1173,7 @@
             "short": "A PR, or work here",
             "says": "Takes a change from git, without checking it out, and what the agent decided in it.",
             "at": ["scripts/lib/align-change.mjs"],
+            "look": "<path d='M6 112H194' sw='4'/><circle cx='30' cy='112' r='7' fill='paper'/><circle cx='78' cy='112' r='7' fill='paper'/><circle cx='170' cy='112' r='7' fill='paper'/><path d='M78 112C96 112 96 84 112 84' stroke='plum' sw='4'/><circle cx='120' cy='84' r='7' fill='plum2'/><path d='M120 -4V20' do='grow y .1-.3'/><g do='from 0 34 .4-.75'><path d='M104 30C104 16 136 16 136 30M104 30L110 38M136 30L130 38' sw='4'/><rect x='92' y='36' width='56' height='34' rx='2' fill='paper'/><path d='M100 46H108M104 42V50M114 46H140' stroke='moss'/><path d='M100 60H108M114 60H132' stroke='clay'/></g>",
             "seen": { "scripts/lib/align-change.mjs":"9c55019bcd" }
           },
           {
@@ -1038,6 +1184,7 @@
             "short": "And its history",
             "says": "The repo itself. The drawing never holds code, only where it is.",
             "at": ["scripts/lib/align-change.mjs#textAt"],
+            "look": "<path d='M20 100L100 78L180 100L100 122Z' fill='line' do='from 0 -14 0-0.25'/><path d='M20 82L100 60L180 82L100 104Z' fill='slate2' do='from 0 -20 0.15-0.40'/><path d='M20 64L100 42L180 64L100 86Z' fill='line' do='from 0 -26 0.3-0.55'/><path d='M20 46L100 24L180 46L100 68Z' fill='slate2' do='from 0 -34 .45-.75'/><path d='M84 40L70 47L86 52M114 40L130 45L116 53' stroke='slate' sw='4' do='draw .75-1'/>",
             "seen": { "scripts/lib/align-change.mjs#textAt":"1482b68128" }
           },
           {
@@ -1048,8 +1195,9 @@
             "short": "Your picture and the code's",
             "says": "The older kind of page: what you said beside what the code does, settled one difference at a time.",
             "at": ["scripts/align.mjs","scripts/lib/align.mjs","scripts/lib/align-pins.mjs","templates/align/page.html"],
+            "look": "<circle cx='76' cy='58' r='42' fill='teal2' opacity='.75' do='from -22 0 .2-.8'/><rect x='84' y='16' width='82' height='82' rx='6' fill='clay2' opacity='.75' do='from 24 0 .2-.8'/><path d='M88 60L98 72L114 46' sw='5' do='draw .8-1'/><circle cx='48' cy='112' r='5' fill='teal2'/><circle cx='38' cy='122' r='3' fill='teal2'/><circle cx='152' cy='112' r='5' fill='clay2'/><circle cx='162' cy='122' r='3' fill='clay2'/>",
             "seen": {
-              "scripts/align.mjs": "ab460e8856",
+              "scripts/align.mjs": "215307d16a",
               "scripts/lib/align.mjs": "fc0f65720e",
               "templates/align/page.html": "3e20f2a2cc"
             }
@@ -1062,6 +1210,7 @@
             "short": "When you say so",
             "says": "Your notes on a pull request can be posted as a review. Nothing is posted until you press the button.",
             "at": ["scripts/lib/align-routes.mjs","scripts/lib/align-review.mjs","templates/align/review.html"],
+            "look": "<path d='M12 96H88V120H12Z' fill='slate2'/><rect x='26' y='82' width='48' height='16' rx='8' fill='clay' do='from 0 -8 .3-.45'/><path d='M42 58V28C42 20 54 20 54 28V48L70 54C76 58 74 72 70 78H46L34 60Z' fill='rose' do='from 0 -12 0-.35'/><path d='M108 22H192V74H140L126 88V74H108Z' fill='paper' do='in -60 40 .5-.75'/><path d='M120 38H178M120 50H166' do='draw .75-.9'/><path d='M150 62L156 67L166 57' stroke='moss' sw='4' do='draw .9-1'/>",
             "seen": {
               "scripts/lib/align-routes.mjs": "da77db7f26",
               "scripts/lib/align-review.mjs": "a57c650940",
@@ -1089,18 +1238,24 @@
             "id": "edit",
             "name": "You rewrite a box",
             "steps": [
-              { "at":"you","says":"You think a box should do something else.","carries":"new words" },
-              { "at":"map","says":"You rewrite its sentence on the drawing.","carries":"new words" },
-              { "at":"notes","says":"It is saved, with the code that box stands for.","carries":"a note" },
-              { "at":"agent","says":"The agent reads it and changes the code.","carries":"an edit" },
-              { "at":"code","says":"The code now does what you wrote.","carries":"the change" },
-              { "at":"change","says":"The change is read back from git.","carries":"changed lines" },
-              { "at":"data","says":"Each changed line is matched to its box.","carries":"boxes" },
+              { "at":"you","says":"You think a box should do something else.","carries":"new words","thing":"ask" },
+              { "at":"map","says":"You rewrite its sentence on the drawing.","carries":"new words","thing":"ask" },
+              {
+                "at": "notes",
+                "says": "It is saved, with the code that box stands for.",
+                "carries": "a note",
+                "thing": "ask"
+              },
+              { "at":"agent","says":"The agent reads it and changes the code.","carries":"an edit","thing":"code" },
+              { "at":"code","says":"The code now does what you wrote.","carries":"the change","thing":"code" },
+              { "at":"change","says":"The change is read back from git.","carries":"changed lines","thing":"script" },
+              { "at":"data","says":"Each changed line is matched to its box.","carries":"boxes","thing":"map" },
               { "at":"map","says":"You see the change on the same drawing, before and after." }
             ]
           }
         ]
-      }
+      },
+      "look": "<rect x='8' y='6' width='184' height='118' rx='6' fill='paper'/><circle cx='42' cy='40' r='17' fill='teal2'/><rect x='84' y='24' width='40' height='32' rx='4' fill='clay2'/><path d='M140 40L160 22L180 40L160 58Z' fill='plum2'/><path d='M59 40H84M124 40H140'/><path d='M160 58V84H130'/><g do='hide .45-.55'><path d='M70 74H128V108H70Z' fill='slate2'/><path d='M80 86H116M80 96H104'/></g><g do='show .5-.62'><path d='M70 74H128L138 91L128 108H70L60 91Z' fill='moss2'/><path d='M78 91H120' stroke='moss' do='draw .6-.75'/></g><g do='from 60 30 0-.3; shake .3-.55'><path d='M120 82L152 114L162 104L130 72L118 70Z' fill='sand'/><path d='M144 106L154 96'/></g>"
     },
     {
       "id": "explain",
@@ -1110,6 +1265,7 @@
       "short": "No plan needed",
       "says": "A video that answers a question about code or work that already exists, from sources it must quote exactly.",
       "at": ["scripts/explain.mjs","scripts/lib/explainer.mjs"],
+      "look": "<path d='M10 10H82V104H10Z' fill='slate2'/><path d='M20 26H70M20 40H60M20 54H72M20 68H54M20 82H66' stroke='slate'/><g do='from -34 -30 0-.45'><circle cx='64' cy='54' r='24' fill='paper' opacity='.92'/><path d='M81 71L100 90' sw='7'/><path d='M52 54H76' sw='4' stroke='clay'/></g><g do='in -40 0 .5-.75'><rect x='112' y='34' width='80' height='62' rx='4' fill='plum2'/><text x='120' y='62' size='34' fill='plum'>“</text><path d='M138 60H176' stroke='clay' sw='4'/><text x='172' y='92' size='34' fill='plum'>”</text></g><path d='M124 108H180' stroke='plum' sw='4' do='draw .75-1'/>",
       "seen": { "scripts/explain.mjs":"cd7811c6d1","scripts/lib/explainer.mjs":"06e71b738d" }
     },
     {
@@ -1142,6 +1298,7 @@
               "bin/reel.mjs",
               "bin/reelplanning.mjs"
             ],
+            "look": "<path d='M26 62H174V120H26Z' fill='clay2'/><path d='M72 62V46H128V62' sw='5'/><path d='M26 84H174'/><rect x='90' y='76' width='20' height='18' rx='4' fill='sand'/><path d='M44 6H60V40H44Z' fill='slate2' do='in 0 -20 0-.15; to 0 50 .2-.4; hide .4-.42'/><thing name='sound' x='86' y='2' size='32' do='in 0 -20 .15-.3; to 0 46 .35-.55; hide .55-.57'/><circle cx='148' cy='22' r='14' fill='slate2' do='in 0 -20 .3-.45; to 0 46 .5-.7; hide .7-.72'/><path d='M138 104L146 112L160 96' stroke='moss' sw='5' do='draw .75-.95'/>",
             "seen": {
               "scripts/setup.sh": "618bdc45b2",
               "scripts/lib/setup-check.mjs": "d91961cc39",
@@ -1164,6 +1321,7 @@
             "short": "Spec, parts, words",
             "says": "The project's own description of itself: what it is for, its parts, and one name for each thing.",
             "at": [".reelplanner/spec.md",".reelplanner/system.json",".reelplanner/glossary.md"],
+            "look": "<path d='M100 24C76 8 40 8 12 16V112C40 104 76 104 100 120C124 104 160 104 188 112V16C160 8 124 8 100 24Z' fill='paper'/><path d='M100 24V120'/><path d='M26 34H84M26 46H80M26 58H84' stroke='teal' do='draw .05-.4'/><circle cx='34' cy='84' r='8' fill='clay2' do='grow .4-.5'/><rect x='62' y='76' width='16' height='16' rx='4' fill='clay2' do='grow .45-.55'/><path d='M42 84H62' do='draw .55-.65'/><text x='116' y='48' size='15'>plan</text><text x='116' y='74' size='15'>video</text><text x='116' y='100' size='15'>guide</text><path d='M156 43H174M160 69H174M160 95H174' stroke='moss' sw='4' do='draw .6-.9'/>",
             "seen": {
               ".reelplanner/spec.md": "cf5f80920e",
               ".reelplanner/system.json": "45ec318fd4",
@@ -1178,23 +1336,25 @@
             "short": "The whole project",
             "says": "One video of the whole project, rebuilt only where the description changed.",
             "at": ["scripts/spec-diff.mjs","scripts/system-review.mjs"],
+            "look": "<path d='M4 26H196V104H4Z' fill='plum2'/><path d='M16 33V39M16 91V97' stroke='plum' sw='6'/><path d='M36 33V39M36 91V97' stroke='plum' sw='6'/><path d='M56 33V39M56 91V97' stroke='plum' sw='6'/><path d='M76 33V39M76 91V97' stroke='plum' sw='6'/><path d='M96 33V39M96 91V97' stroke='plum' sw='6'/><path d='M116 33V39M116 91V97' stroke='plum' sw='6'/><path d='M136 33V39M136 91V97' stroke='plum' sw='6'/><path d='M156 33V39M156 91V97' stroke='plum' sw='6'/><path d='M176 33V39M176 91V97' stroke='plum' sw='6'/><rect x='14' y='46' width='50' height='38' rx='2' fill='paper'/><rect x='75' y='46' width='50' height='38' rx='2' fill='paper' do='out 0 -56 .2-.45'/><rect x='136' y='46' width='50' height='38' rx='2' fill='paper'/><circle cx='39' cy='65' r='9' fill='teal2'/><path d='M150 76L161 56L172 76Z' fill='clay2'/><g do='in 0 56 .45-.75'><rect x='75' y='46' width='50' height='38' rx='2' fill='sand'/><path d='M88 65L97 74L112 56' stroke='moss' sw='4'/></g>",
             "seen": { "scripts/spec-diff.mjs":"e4371ef66b","scripts/system-review.mjs":"7293303608" }
           }
         ],
         "links": [{"from":"setup","to":"spec","says":"a new folder"},{"from":"spec","to":"film","says":"what changed"}]
       },
+      "look": "<path d='M14 34H76L88 46H186V122H14Z' fill='moss2'/><g do='from 0 -28 0-.3'><rect x='30' y='14' width='38' height='54' rx='4' fill='teal2'/><path d='M38 28H60M38 38H60M38 48H52' stroke='teal'/></g><g do='from 0 -28 .15-.45'><rect x='80' y='22' width='42' height='46' rx='4' fill='paper'/><circle cx='92' cy='36' r='6' fill='clay2'/><rect x='104' y='50' width='10' height='10' rx='4' fill='clay2'/><path d='M96 41L104 50'/></g><g do='from 0 -28 .3-.6'><rect x='134' y='18' width='42' height='48' rx='4' fill='plum2'/><path d='M148 32L164 42L148 52Z' fill='plum' stroke='plum'/></g><path d='M8 62H192L180 124H20Z' fill='moss'/>",
       "seen": { ".reelplanner/spec.md":"cf5f80920e",".reelplanner/system.json":"45ec318fd4" }
     }
   ],
   "links": [
-    { "from":"you","to":"plan","says":"a request" },
-    { "from":"plan","to":"video","says":"the plan" },
+    { "from":"you","to":"plan","says":"a request","thing":"ask" },
+    { "from":"plan","to":"video","says":"the plan","thing":"plan" },
     { "from":"video","to":"review" },
-    { "from":"review","to":"record","says":"answers" },
-    { "from":"record","to":"build","says":"approved" },
-    { "from":"build","to":"align","says":"the change" },
-    { "from":"align","to":"you","says":"what it does" },
-    { "from":"you","to":"explain","says":"a question" },
+    { "from":"review","to":"record","says":"answers","thing":"review" },
+    { "from":"record","to":"build","says":"approved","thing":"log" },
+    { "from":"build","to":"align","says":"the change","thing":"code" },
+    { "from":"align","to":"you","says":"what it does","thing":"map" },
+    { "from":"you","to":"explain","says":"a question","thing":"ask" },
     { "from":"build","to":"system","says":"kept current" }
   ],
   "rules": [
@@ -1206,28 +1366,37 @@
       "id": "loop",
       "name": "One change, start to end",
       "steps": [
-        { "at":"you","says":"You ask for something.","carries":"a request" },
+        { "at":"you","says":"You ask for something.","carries":"a request","thing":"ask" },
         {
           "at": "plan",
           "says": "The agent writes a plan, and finds two things only you can decide.",
-          "carries": "the plan"
+          "carries": "the plan",
+          "thing": "plan"
         },
-        { "at":"video","says":"The plan becomes a three minute video.","carries":"a video" },
+        { "at":"video","says":"The plan becomes a three minute video.","carries":"a video","thing":"video" },
         {
           "at": "review",
           "says": "You watch it, answer the two questions and draw on one scene.",
-          "carries": "your answers"
+          "carries": "your answers",
+          "thing": "review"
         },
-        { "at":"record","says":"Your answers become decisions. They will not be asked again.","carries":"approved" },
+        {
+          "at": "record",
+          "says": "Your answers become decisions. They will not be asked again.",
+          "carries": "approved",
+          "thing": "log"
+        },
         {
           "at": "build",
           "says": "The agent builds it, a second agent checks it, and the result is shown running.",
-          "carries": "the change"
+          "carries": "the change",
+          "thing": "code"
         },
         {
           "at": "align",
           "says": "The change appears on the drawing of the code, before and after.",
-          "carries": "what it does"
+          "carries": "what it does",
+          "thing": "map"
         },
         { "at":"you","says":"You understand what changed without reading the diff." }
       ]
@@ -1272,5 +1441,19 @@
       "at": ["eval/**","scripts/release/**","scripts/case-study.mjs","scripts/lib/say.mjs","scripts/lib/static-server.mjs"],
       "says": "Not part of what you use."
     }
-  ]
+  ],
+  "things": {
+    "plan": "<path d='M9 4H25L33 12V36H9Z' fill='teal2'/><path d='M25 4V12H33' fill='paper'/><path d='M14 18H27M14 24H27M14 30H22' stroke='teal'/>",
+    "video": "<rect x='3' y='7' width='34' height='26' rx='3' fill='plum2'/><path d='M8 7V33M32 7V33' stroke='plum' sw='1.5' dash='2 3'/><path d='M16 14L26 20L16 26Z' fill='plum' stroke='plum'/>",
+    "script": "<path d='M7 5H33V35H7Z' fill='clay2'/><path d='M12 13V11M15 13V11M12 18H28M12 23H28M12 28H21' stroke='clay'/>",
+    "page": "<rect x='3' y='5' width='34' height='30' rx='3' fill='paper'/><path d='M3 12H37' /><path d='M7 8.5h.1M11 8.5h.1'/><rect x='8' y='16' width='24' height='13' rx='1.5' fill='plum2' sw='1.5'/><path d='M18 19.500L23 22.500L18 25.500Z' fill='plum' stroke='none'/>",
+    "review": "<path d='M4 8H36V29H20L12 36V29H4Z' fill='sand'/><path d='M11 18L16 23L28 13' stroke='clay' sw='3'/>",
+    "ask": "<path d='M4 6H36V28H16L9 35V28H4Z' fill='paper'/><path d='M11 14H29M11 20H23'/>",
+    "agent": "<rect x='6' y='12' width='28' height='22' rx='6' fill='ink'/><path d='M20 12V6'/><circle cx='20' cy='5' r='2.500' fill='ink'/><circle cx='14' cy='22' r='3' fill='paper' stroke='none'/><circle cx='26' cy='22' r='3' fill='paper' stroke='none'/>",
+    "person": "<circle cx='20' cy='12' r='8' fill='rose'/><path d='M5 37C5 26 12 23 20 23C28 23 35 26 35 37Z' fill='slate2'/>",
+    "code": "<path d='M7 4H33V36H7Z' fill='slate2'/><path d='M16 13L11 19L16 25M24 13L29 19L24 25' stroke='slate' sw='2.500'/><path d='M12 31H28' stroke='slate'/>",
+    "sound": "<rect x='3' y='9' width='34' height='22' rx='11' fill='moss2'/><path d='M10 18V22M15 14V26M20 16V24M25 12V28M30 18V22' stroke='moss' sw='2.500'/>",
+    "log": "<path d='M6 6H34V35H6Z' fill='moss2'/><path d='M12 6V35'/><path d='M17 14H29M17 21H29M17 28H25' stroke='moss'/>",
+    "map": "<rect x='3' y='6' width='34' height='28' rx='3' fill='paper'/><circle cx='11' cy='15' r='4' fill='teal2'/><rect x='23' y='11' width='9' height='8' fill='clay2'/><path d='M15 15H23M27 19V25'/><path d='M22 25H32L27 31Z' fill='plum2'/>"
+  }
 }

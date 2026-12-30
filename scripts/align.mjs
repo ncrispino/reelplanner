@@ -12,7 +12,7 @@
 //        reelplanner align prompt <dir> [--partner acts|talks] [--page <url>]
 //        reelplanner align check <dir> [--done]
 //        reelplanner align change [<dir>] [--base <ref> | --pr <number | URL>] [--repo <dir>]
-//        reelplanner align map [<dir>] [--out <file.html> | --take <dir>] [--repo <dir>]
+//        reelplanner align map [<dir>] [--out <file.html> | --take <dir> | --quiz <file.html> [--at <box>]] [--repo <dir>]
 //        reelplanner align say <dir> "<words>" [--to <note number>] [--at <box>]
 //        reelplanner align canon [--repo <dir>]
 //        reelplanner align pin <dir> [--box <box>] [--accept <path:from-to>=<code>]…
@@ -82,10 +82,10 @@ import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, rea
 import { DECISIONS, decisionsFile, filesIn, isHere, localChange, pullChange, putChange, readChanges, toldBy } from "./lib/align-change.mjs";
 import { TIERS } from "./lib/align-review.mjs";
 import { changeRoutes, cspOf, sentReview } from "./lib/align-routes.mjs";
-import { NEW_MAP, canonMap, checkMap, isMap, loadMap, boxesOf, mapData, mapFiles, mapPage, pinMap, readTalk, sayOn, shownBy } from "./lib/align-map.mjs";
+import { NEW_MAP, canonMap, checkMap, isMap, loadMap, boxesOf, mapData, mapFiles, mapPage, pinMap, readTalk, sayOn, shownBy, quiz } from "./lib/align-map.mjs";
 
 const args = process.argv.slice(2);
-const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept", "--base", "--pr", "--box", "--at", "--to", "--out", "--take"]);
+const VALUED = new Set(["--repo", "--slug", "--date", "--port", "--partner", "--page", "--wait", "--accept", "--base", "--pr", "--box", "--at", "--to", "--out", "--take", "--quiz"]);
 const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 && args[i + 1] ? args[i + 1] : null; };
 const has = (n) => args.includes(`--${n}`);
 const die = (m) => { console.error(`✗ align: ${m}`); process.exit(1); };
@@ -285,6 +285,13 @@ if (cmd === "map") {
     const from = target ? session().dir : dir; if (!isMap(from)) die(`${rel(from)}: no map there`);
     const page = mapPage(readFileSync(join(ROOT, "templates", "align", "map.html"), "utf8"), from, repo, { alone: true });
     writeFileSync(resolve(flag("out")), page); console.log(`✓ ${flag("out")}   ${Math.round(page.length / 1024)} KB: it holds code from this repo, so mind who gets it`); process.exit(0);
+  }
+  if (flag("quiz")) {
+    // the swap test: the drawings without their names, and which is which in a file of its own
+    const from = target ? session().dir : dir, out = resolve(flag("quiz")), q = quiz(readFileSync(join(ROOT, "templates", "align", "map.html"), "utf8"), from, repo, { at: flag("at") ?? null });
+    if (!q.count) die(`${rel(from)}: ${q.errors[0] || "no drawings there: give its steps a `look`"}`);
+    const key = `${out.replace(/\.html$/, "")}.key.json`; writeFileSync(out, q.html); writeFileSync(key, `${JSON.stringify(q.key, null, 2)}\n`);
+    console.log(`✓ ${flag("quiz")}   ${q.count} drawings without their names\n  give it to a reader who has not seen the map, and ask which drawing is which step\n  answers: ${rel(key)}. A drawing they put with another step has to say more of what its own step does`); process.exit(0);
   }
   if (flag("take")) {
     // a change that has landed: what was drawn for it is now what is so

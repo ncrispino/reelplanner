@@ -45,6 +45,14 @@ try {
   const bad = rp("check", dir).out; ok(["same cell", 'kind "thing"', "no such box in this picture", "no such file"].every((x) => bad.includes(x)), "check names two boxes in one cell, an unknown kind, an arrow to nowhere and a file that is not there", bad);
   save(map()); git("add", "-A"); git("commit", "-qm", "one");
   ok(/src\/other\.js/.test(rp("check", dir).out) && JSON.stringify(JSON.parse(writeMap(map()))) === JSON.stringify(map()), "a file in no box is said, and writing a map keeps all of it");
+  // ── a drawing for every step ──
+  const CARD = "<rect x='20' y='30' width='90' height='60' fill='teal2'/><path d='M20 50H110'/><path d='M130 60H180' do='draw .2-.6'/>", COIN = "<circle cx='100' cy='60' r='40' fill='sand'/><thing name='card' x='10' y='10' size='40' do='in -40 0 0-.4'/>", CARD_ = "<rect x='4' y='10' width='32' height='20'/>";
+  const looks = (a, b, more = () => {}) => save(map((m) => { m.things = { card: CARD_ }; m.nodes[0].look = a; m.nodes[1].look = b; m.links[0].thing = "card"; more(m); }));
+  looks(CARD, CARD); const twin = rp("check", dir); ok(twin.status === 1 && /you/.test(twin.out) && /pay/.test(twin.out), "two steps with one drawing do not pass", twin.out);
+  looks("<script>alert(1)</script>", COIN.replace("card", "nope")); const unsafe = rp("check", dir); ok(unsafe.status === 1 && /script/.test(unsafe.out) && /nope/.test(unsafe.out), "a drawing holds shapes only, and things the map has", unsafe.out);
+  looks("<path d='M0 0H9' onclick='x()' style='fill:url(//a)'/>", COIN); ok(rp("check", dir).status === 1 && !/onclick|url\(/.test(JSON.stringify(mapData(dir, repo).map)), "and nothing else of it reaches the page");
+  looks(CARD, COIN); ok(!/✗/.test(rp("check", dir).out) && rp("map", "--quiz", join(tmp, "quiz.html")).status === 0, "a map with its drawings passes, and is made into a swap test");
+  const key = JSON.parse(readFileSync(join(tmp, "quiz.key.json"), "utf8")), quiz = readFileSync(join(tmp, "quiz.html"), "utf8"); ok(Object.values(key).sort().join() === "Buyer,Take payment" && !/data-p=|aria-label/.test(quiz.split("<ol>")[0]), "whose answers are in a file of their own"); save(map());
   rp("pin", dir); put("src/pay.js", `let first;\n${SRC}`); ok(!/pay\/(charge|log): its code changed/.test(rp("check", dir).out), "lines that only moved leave a box as it was");
   put("src/pay.js", SRC.replace("fee = 1", "fee = 2")); const stale = rp("check", dir); ok(stale.status === 1 && /pay\/charge: its code changed/.test(stale.out) && !/pay\/log: its code/.test(stale.out), "a box whose code changed is said, and no other", stale.out);
   put("src/pay.js", SRC); rp("pin", dir); git("add", "-A"); git("commit", "-qm", "pinned");
@@ -65,7 +73,7 @@ try {
   await p.click('.n[data-p="pay"]'); ok(await p.locator(".n.new").count() === 1 && await p.locator(".n.changed").count() === 1 && await p.locator(".n.code").count() === 1 && (await p.locator('.n[data-p="pay/none"] .k').textContent()).includes("A1"), "a box opens into its parts: new, changed, new code, and the choice on the box it is in");
   await p.click('[data-side="was"]'); ok(await p.locator('.n[data-p="pay/none"]').count() === 0 && await p.locator(".n").count() === 2, "Before shows it as it was"); await p.click('[data-side="now"]');
   await p.click('.n[data-p="pay/none"]'); await p.click('[data-ans="adjust"]'); await p.fill("#say", "Say so <b>loudly</b>"); await p.click("#add"); await p.waitForSelector(".dec.ok");
-  ok(readInbox(cd).replies.at(-1).decision?.answer === "adjust" && mapData(cd, repo).decisions[0].state === "adjust", "a choice is changed on its box");
+  ok(readInbox(cd).replies.at(-1).decision?.answer === "adjust" && mapData(cd, repo).decisions[0].state === "adjust", "a choice is changed on its box"); await p.click("#notes"); ok((await p.textContent("#words")).includes("Change it: Say so <b>loudly</b>"), "and is among the notes"); await p.click("#notes");
   await p.click('.n[data-p="pay/charge"]'); await p.click("[data-edit]"); await p.fill("#rewrite", "Charges nothing."); await p.click("[data-rewrite]"); ok(await p.locator('.n.me[data-p="pay/charge"]').count() === 1, "a rewritten box is in the person's own colour");
   const box = await p.locator('.n[data-p="pay/log"]').boundingBox(); await p.click('[data-tool="pen"]'); await p.mouse.move(box.x + 20, box.y + 20); await p.mouse.down(); await p.mouse.move(box.x + 90, box.y + 60, { steps: 8 }); await p.mouse.move(box.x + 30, box.y + 80, { steps: 8 }); await p.mouse.up();
   ok((await p.textContent("#about")).includes("your mark on Log"), "a mark knows the box it is on"); await p.fill("#say", "Keep this"); await p.click("#add");

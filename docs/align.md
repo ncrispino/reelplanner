@@ -212,12 +212,17 @@ reelplanner align change --pr 42               # a change, shown on it: before a
 reelplanner align map <dir> --out page.html    # the same page as one file, to open on a phone or send
 ```
 
-**Reading it.** Each box says in a sentence what happens there. Its shape says what it is: a person, an action, a question
-the code asks, something kept, a screen, an agent, something outside the repo. A box with a second edge opens into its own
-drawing, down to the code. "Watch it run" sends one case through the drawing, step by step, with the words read aloud if
-you want them.
+**Reading it.** Each step is a small moving scene of what it takes in, does and gives out, with a sentence that says it.
+What travels, such as a plan or a video, looks the same wherever it goes, so you can follow it from one step into the
+next. A step with a › opens into its own drawing, down to the code. "Watch it run" sends one case through the drawing,
+step by step, with the words read aloud if you want them. A step nobody has drawn gets a plain shape for its kind.
 
-**Reading a change.** What changed is in red, on the same drawing. Before and After switch the whole picture, runs
+No step's drawing should fit another step. `align check` refuses two that share most of their shapes, and
+`align map --quiz quiz.html` writes the drawings without their names, for a reader who has not seen them to match (the
+answers go to `quiz.key.json`).
+
+**Reading a change.** What changed is in red, on the same drawing, down to the part of a scene that is new. A changed step shows its
+scene before and after side by side, and the first screen offers the runs that show the difference. Before and After switch the whole picture, runs
 included, so you can watch the old behaviour and then the new. "Walk me through it" goes from one change to the next and
 says what each means for you. What the agent chose without asking is in yellow on the box it is in, with Keep it and Change
 it. You can first say what you think the change does; the agent compares.
@@ -238,7 +243,8 @@ you write is an instruction, not yet true: it stays blue until the code does it.
   now wrong.
 
 Whether a sentence is true still rests on the agent having read the code, and on you asking. The page of a pull request
-runs only this template: nothing the agent wrote on it is code. The one-file version holds the lines of code it shows, so
+runs only this template: nothing the agent wrote on it is code, and a drawing is cut down to shapes, words and named
+colours before it is shown. The one-file version holds the lines of code it shows, so
 mind who gets it; it has no agent behind it, and gives you your notes to copy instead.
 
 A repo that has a map shows its changes on it. One that has none gets the free page below.

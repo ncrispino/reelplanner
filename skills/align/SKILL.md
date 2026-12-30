@@ -238,7 +238,10 @@ A map is `{ title, says, nodes, links, stories, beside }`:
   carries }] }`: one real case, start to end, which the page plays.
 - **`beside`** is `[{ name, says, at: [globs] }]` for what is not behaviour: tests, docs.
 
-How to draw it:
+- **A step's drawing**, `look`, is what the person sees first: see below. **`things`** is `{ name: "<shapes on a 40 by
+  40 ground>" }`, what travels: a file, an order, a message. A link or a step of a story names one with `thing`.
+
+How to write it:
 
 1. **Say what happens, not what the code is called.** `says` is one or two short sentences someone who has never opened
    the repo follows: "A failed part waits 30 seconds and is tried again", not "Handles retry logic". No function names.
@@ -247,6 +250,28 @@ How to draw it:
 3. **Read the code of a box before you write it, and again before `$RP align pin <dir>`.** Pin says you read it.
    `--box <path>` pins one. A box marked as changed is read, corrected, then pinned.
 4. `$RP align check <dir>` after each edit. Then look at the page yourself, at computer and phone width.
+
+**Draw every step (`look`).** Not an icon in a box: a small scene of what this step takes in, does to it and gives out,
+with real contents. Swapping two steps' drawings must make both wrong.
+
+- Read its code, then answer: what goes in, what happens to it (cut, sorted, stamped, measured, joined, turned away, sent
+  back, kept), what comes out. Draw that, with the words or values it really handles, then make it move the way it works.
+- It is SVG shapes in a string, on a ground 200 wide and 130 high, single quotes inside: `g path rect circle ellipse line
+  polyline polygon text thing`. Attributes: where it is, `fill`, `stroke`, `sw` (line width), `dash`, `opacity`,
+  `transform`; on text `size` (11 or more), `anchor`, `mono`. Colours: `none ink ink2 line soft paper`, and `teal plum moss
+  clay slate rose sand`, the first five also pale (`teal2`). Red, blue and yellow are the page's: a change, the person, a choice of yours.
+- `<thing name='order' x='10' y='20' size='40'/>` puts in something that travels, so one step's output is seen going into
+  the next. Use the same one on the arrow and in the story.
+- `do='in -40 0 0-.3; turn 20 .5-.7'` moves a part, times being parts of one play: `in x y`, `out x y` (with a fade),
+  `from x y`, `to x y`, `show`, `hide`, `draw` (a line), `grow [x|y]`, `shrink`, `turn deg`, `spin n`, `shake`, `blink`.
+  At rest a drawing is as at the end, so the end must say it too. `pivot='x y'` is what it turns about.
+- Few words, and none that name the step. The outline differs from its neighbours': no two in frames of one shape.
+- For a change, draw Before and After as one scene with what differs in it: what was lost, the missing piece, the days
+  that pass. Parts only After has are marked red for you.
+- `$RP align map [<dir>] --quiz <file.html>` is the swap test: the drawings with no names. Match them yourself, or give it
+  to a fresh reader. Any that are mixed up are drawn again. `align check` refuses two that share most of their shapes.
+
+Give a story its ending: what the person has when it worked, and after a failure the way back.
 
 A change on it (`$RP align change`):
 

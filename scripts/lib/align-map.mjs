@@ -7,8 +7,9 @@
 //   <session>/walk.json           how to go through a change: { title, says, stops: [{ node, says }] }
 //   <session>/talk.jsonl          what the agent said on the page (`align say`)
 //
-// A map is { title, says, nodes, links, stories, beside }. A node is { id, kind, cell: [column, row], name, says, at,
-// rules, example, show, inside: { nodes, links, stories } }; `inside` is the drawing it opens into. A place in `at` is
+// A map is { title, says, things, nodes, links, stories, beside }. A node is { id, kind, cell: [column, row], name, says, at,
+// look, rules, example, show, inside: { nodes, links, stories } }; `look` is what the step looks like (lib/align-look.mjs)
+// and `inside` the drawing it opens into. A place in `at` is
 // `path`, `path:3-9`, `path#name` (a function, a class or a heading) or `path#some text in it` (the block that starts
 // there), so a place outlives the lines above it moving.
 //
@@ -21,10 +22,11 @@ import { join } from "node:path";
 import { rpDirOf } from "./env.mjs";
 import { filesIn, readChanges, textAt } from "./align-change.mjs";
 import { hides, masked } from "./align-pins.mjs";
+import { alike, readLook } from "./align-look.mjs";
 import { MAX_SHOWN, checkChange, loadChange, readShown } from "./align.mjs";
 
 export const KINDS = { person: "someone", action: "something the code does", question: "a choice the code makes", store: "something kept: a file, a table, a queue", screen: "something a person sees", agent: "a coding agent", outside: "not this repo's: a service, a tool" };
-const NODE_KEYS = ["id", "kind", "cell", "name", "short", "says", "at", "rules", "example", "show", "inside", "seen"], MAX_SAYS = 240, MAX_BOXES = 9, MAX_CODE = 80;
+const NODE_KEYS = ["id", "kind", "cell", "name", "short", "says", "at", "rules", "example", "look", "show", "inside", "seen"], MAX_SAYS = 240, MAX_BOXES = 9, MAX_CODE = 80;
 const tried = (f) => { try { return f(); } catch { return null; } };
 const json = (text) => { try { return JSON.parse(text); } catch (e) { return { error: e.message }; } };
 const sha = (s) => createHash("sha1").update(s).digest("hex").slice(0, 10);
@@ -97,11 +99,21 @@ export function loadMap(dir, repo) {
   return { map, before, change: { ...change, head: change.head || null, prefix: { now: head, was: base } }, walk: ok(readMap(join(dir, "walk.json")), "walk.json"), errors };
 }
 
+/** A map with its drawings read into what the page may hold. `old`: the parts of a drawing that one has not are marked. */
+function drawn(map, old = null) {
+  const m = structuredClone(map), had = new Map(boxesOf(old).map((b) => [b.path, b.node.look])), things = m.things || {};
+  for (const { path, node } of boxesOf(m)) if (node.look) {
+    const now = readLook(node.look, things).parts, was = had.get(path) ? new Set(readLook(had.get(path), old.things || {}).parts) : null;
+    node.look = now.map((x) => (was && was.size && !was.has(x) ? `<g class="fresh">${x}</g>` : x)).join("");
+  } else delete node.look;
+  m.things = Object.fromEntries(Object.entries(things).map(([k, v]) => [k, readLook(v, {}, true).parts.join("")])); return m;
+}
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 /** What the page draws, all of it: no box's code, no change's line, is asked for later. */
 export function mapData(dir, repo) {
   const { map, before, change, walk, errors } = loadMap(dir, repo), out = { errors, map, before: null, change: null, code: {}, was: {}, walk: null, decisions: [], drawn: 0, beside: [], loose: [], files: [], stale: [] };
   if (!map) { if (!errors.length) errors.push("there is no map to show: draw it in map.json"); out.map = { title: "Nothing drawn yet", nodes: [] }; return out; }
+  out.map = drawn(map, before);
   const now = reader(repo, change?.prefix.now || ""), places = placed(map, now);
   out.code = codeOfBoxes(places, now);
   out.files = [...new Set([...places.values()].flat().map((p) => p.path))];
@@ -113,7 +125,7 @@ export function mapData(dir, repo) {
   // a box's place, looked for on the other side too: a line taken out of a function that is still there is that box's
   const nowHere = placed(old, now), wasHere = placed(map, was);
   const { prefix, body, base, ...said } = change;
-  out.before = before; out.was = before ? codeOfBoxes(oldPlaces, was) : {}; out.walk = walk;
+  out.before = before && drawn(before); out.was = before ? codeOfBoxes(oldPlaces, was) : {}; out.walk = walk;
   out.change = { ...said, diffs: {}, total: 0, counts: {}, add: files.reduce((n, f) => n + f.add, 0), del: files.reduce((n, f) => n + f.del, 0), files: files.length };
   const beside = [...(map.beside || []).map((b) => ({ name: b.name, says: b.says || "", res: (b.at || []).map(globOf), lines: 0, diffs: [] })), { name: "Generated", says: "Made by a tool", res: [], lines: 0, diffs: [] }], loose = { lines: 0, diffs: [] };
   const names = new Set([...boxesOf(map), ...boxesOf(old)].map((b) => b.path));
@@ -203,6 +215,13 @@ export function checkMap(dir, repo, { done = false } = {}) {
     for (const l of scene.links || []) if (!ids.has(l.from) || !ids.has(l.to)) bad(where, `an arrow from ${l.from} to ${l.to}: no such box in this picture`);
     for (const s of scene.stories || []) { if (!s.id || !s.name || !(s.steps?.length > 1)) bad(where, "a story has an id, a name and two or more steps"); for (const t of s.steps || []) if (!ids.has(t.at)) bad(`${where}, story ${s.id}`, `a step at ${t.at}: no such box in this picture`); }
   }
+  // a drawing for every box, and none that another box could wear
+  for (const [k, v] of Object.entries(map.things || {})) for (const e of readLook(v, {}, true).errors) bad(`things, ${k}`, e);
+  const looks = boxesOf(map).map(({ path, node }) => ({ path, name: node.name, look: node.look ? readLook(node.look, map.things) : null })), have = looks.filter((x) => x.look);
+  for (const x of have) { for (const e of x.look.errors) bad(`${x.path}, look`, e); if (!x.look.moves) note(x.path, "its drawing doesn't move: show what goes in, what happens to it and what comes out"); if (x.look.words > 14) note(x.path, `${x.look.words} words in its drawing: draw it, and leave the saying to its sentence`); }
+  have.forEach((x, i) => have.slice(i + 1).forEach((y) => { const n = alike(x.look, y.look); if (n > .5) bad(`${x.path}, look`, `drawn like ${y.path} (${Math.round(n * 100)}% the same shapes): change the two round and nobody would see it. Draw what only this one does`); }));
+  if (have.length < looks.length) note("map.json", `${looks.length - have.length} boxes with no drawing of their own (${looks.filter((x) => !x.look).slice(0, 6).map((x) => x.path).join(", ")}${looks.length - have.length > 6 ? ", …" : ""}): give each a \`look\``, done && !change);
+  for (const { path, scene } of scenesOf(map)) for (const t of [...(scene.links || []), ...(scene.stories || []).flatMap((s) => s.steps || [])]) if (t.thing && !Object.hasOwn(map.things || {}, t.thing)) bad(path || "the whole picture", `thing "${t.thing}" is not one of the map's things`);
   for (const [box, ps] of placed(map, read)) for (const p of ps) if (p.error) bad(`${box}, at ${p.ref}`, p.error);
   const data = mapData(dir, repo);
   if (!change) {
@@ -217,7 +236,7 @@ export function checkMap(dir, repo, { done = false } = {}) {
   if (data.loose.diffs.length) note("the change", `${data.loose.lines} changed lines in no box: ${[...new Set(data.loose.diffs.map((d) => d.rows.length ? `${d.file}:${d.rows.find((r) => r.t !== " ")?.n ?? d.rows.find((r) => r.t !== " ")?.o}` : d.file))].slice(0, 12).join(", ")}`, done);
   const old = new Map(boxesOf(before).map((b) => [b.path, b.node])), stops = new Map((walk?.stops || []).map((s) => [s.node, s])), all = new Set(boxesOf(map).map((b) => b.path));
   for (const s of walk?.stops || []) if (!all.has(s.node) && !old.has(s.node)) bad("walk.json", `a stop at ${s.node}: no such box`);
-  const drawnNow = (n) => ["kind", "name", "short", "says", "rules", "example", "show"].map((k) => n?.[k]);
+  const drawnNow = (n) => ["kind", "name", "short", "says", "rules", "example", "look", "show"].map((k) => n?.[k]);
   for (const p of new Set([...all, ...old.keys()])) {
     const n = boxesOf(map).find((b) => b.path === p)?.node, lines = data.change.counts[p] || 0, moved = before && !same(drawnNow(n), drawnNow(old.get(p)));
     if ((lines || moved) && !stops.get(p)?.says) note(p, `${lines ? `${lines} changed lines` : "it changed"}, and walk.json does not say what that means`, done);
@@ -253,3 +272,22 @@ export function mapPage(template, dir, repo, { served = "", alone = false, nav =
 }
 /** What `align map` starts a repo's map from. */
 export const NEW_MAP = (title) => writeMap({ title, says: "What this is for, in one sentence.", nodes: [], links: [], stories: [], beside: [{ name: "Tests", at: ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"] }, { name: "Docs", at: ["**/*.md"] }] });
+
+/** The swap test: a map's drawings without their names, in another order, beside the names in an order of their own,
+ *  so a reader who has seen neither can match them. A drawing they put with another step is one that step could have
+ *  had. { count, html, key: { A: name } }. `at`: only the steps inside that box ("" is the outermost picture). */
+export function quiz(template, dir, repo, { at = null } = {}) {
+  const { map, errors } = loadMap(dir, repo); if (!map) return { count: 0, errors };
+  const all = boxesOf(drawn(map)).filter((b) => b.node.look && (at === null || b.in === at)), order = (salt) => [...all].sort((a, b) => sha(salt + a.path).localeCompare(sha(salt + b.path)));
+  const pics = order("pictures"), id = (i) => (i < 26 ? "" : String.fromCharCode(64 + Math.floor(i / 26))) + String.fromCharCode(65 + (i % 26)), text = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const style = template.match(/<style>[\s\S]*?<\/style>/)?.[0] || "", motion = template.split("// <motion>")[1]?.split("// </motion>")[0] || "";
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Which drawing is which step?</title>${style}
+<style>html,body{height:auto;overflow:auto;display:block}body{max-width:1180px;margin:0 auto;padding:24px}.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:22px;margin:24px 0}.pics button{border:1px solid var(--line);background:none;padding:12px;text-align:left;font:700 18px var(--sans);color:var(--ink)}ol{columns:260px;padding-left:28px}li{margin:0 0 8px}</style></head><body>
+<h1>Which drawing is which step?</h1><p>Each drawing belongs to one of the steps below. Tap a drawing to see it move.</p>
+<div class="pics">${pics.map((b, i) => `<button type="button"><svg class="lk" viewBox="0 0 200 130">${b.node.look}</svg>${id(i)}</button>`).join("")}</div>
+<ol>${order("names").map((b) => `<li>${text(b.node.name)}</li>`).join("")}</ol>
+<script>const still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+//${motion}
+for (const b of document.querySelectorAll(".pics button")) { const l = b.querySelector(".lk"); rest(l); b.addEventListener("click", () => act(l, 0)); }</script></body></html>`;
+  return { count: all.length, html, key: Object.fromEntries(pics.map((b, i) => [id(i), b.node.name])), errors };
+}
