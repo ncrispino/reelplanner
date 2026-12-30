@@ -1127,7 +1127,7 @@
             "says": "A real case to step through, and one picture of what the code does. Open things, draw on them, or rewrite what a box should do.",
             "at": ["templates/align/map.html","templates/align/run.js","templates/align/run.css"],
             "look": "<circle cx='22' cy='32' r='13' fill='teal2'/><path d='M35 32H60'/><rect x='60' y='18' width='36' height='28' rx='4' fill='clay2'/><path d='M96 32H118'/><path d='M118 32L134 18L150 32L134 46Z' fill='plum2'/><path d='M60 46L22 66M96 46L178 66' stroke='ink2' do='draw .15-.4'/><g do='grow y .3-.6'><rect x='20' y='66' width='160' height='60' rx='4' fill='clay2'/><circle cx='44' cy='96' r='10' fill='paper'/><rect x='76' y='86' width='24' height='20' rx='4' fill='paper'/><rect x='124' y='78' width='18' height='14' rx='4' fill='paper'/><rect x='124' y='102' width='18' height='14' rx='4' fill='paper'/><path d='M54 96H76M100 96H112V85H124M112 96V109H124'/></g>",
-            "seen": { "templates/align/run.js":"91ce46ebdb","templates/align/run.css":"a4b8bcc4a3" }
+            "seen": { "templates/align/run.js":"a29d3f1ea0","templates/align/run.css":"3addc900b5" }
           },
           {
             "id": "notes",

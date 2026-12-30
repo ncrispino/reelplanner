@@ -51,3 +51,5 @@ body.live #run{gap:8px 12px}
 .led .wait{display:grid;place-items:center;height:100%;min-height:60px;border:1.5px dashed var(--line);border-radius:8px}
 #run p b{font-weight:600}
 @media(max-width:860px){.asking .strip{display:none!important}.told #run>p{display:none}.told .ask .lead,.told .opt[aria-pressed=false] span{display:none}.told .ask h2{font-size:18px}.told .ask,.told .qs{gap:7px}.pane.page .told .opt{padding:8px 12px}}
+.whose{font-style:normal;font-size:13px;font-weight:600;color:var(--ink2);flex:none}
+@media(max-width:860px){.told .ask{gap:8px}.told .ask .qs{display:contents}.told .ask .led{order:1}.told .ask>.row{order:2}.told .ask .opts{order:3}}

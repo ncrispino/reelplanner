@@ -404,7 +404,7 @@ async function addNote() {
   $("say").value = ""; S.ink = null; S.target = null; S.tool = null; $("say").blur(); render(); if (narrow() && (x.ink || x.cell || x.to)) $("view").scrollIntoView({ block: "nearest" }); $("state").textContent = D.alone ? "Added. Copy your notes when you're done." : "Added. Send your notes when you're done.";
 }
 function plainText() {
-  const c = D.change, out = [c ? `My review of ${c.number ? `pull request ${c.number}` : "the change"}: ${c.title || c.branch || ""}` : `My notes on ${D.map.title}`]; if (idea) out.push(`What I thought it does: ${idea}`);
+  const c = D.change, out = [c ? `My review of ${c.number ? `pull request ${c.number}` : "the change"}: ${c.title || c.branch || ""}` : `My notes on ${D.map.title}`]; if (c && D.walk?.status) out.push(D.walk.status); if (idea) out.push(`What I thought it does: ${idea}`);
   for (const d of D.decisions) if (answers[d.id]) out.push(`${d.id} (${d.chose}): ${answers[d.id].answer === "keep" ? "keep it" : `change it: ${answers[d.id].words}`}`);
   for (const x of N) out.push(`About ${x.about}: ${worded(x)}`); return out.join("\n\n");
 }

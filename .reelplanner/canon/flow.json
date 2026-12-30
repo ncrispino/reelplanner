@@ -508,7 +508,7 @@
      }
     ]
    },
-   "says": "The real run's three answers. You send your approval, and it goes to the agent.",
+   "says": "This is how the real run was approved. Your own answers are written down next, in step 7.",
    "code": [
     "scripts/lib/inbox.mjs#writeReview"
    ],
@@ -583,21 +583,7 @@
     }
    ],
    "film": {
-    "for": 9,
-    "do": [
-     {
-      "wait": 5
-     },
-     {
-      "click": "[data-sverdict='a3:accept']"
-     },
-     {
-      "wait": 1
-     },
-     {
-      "click": "[data-sverdict='a5:accept']"
-     }
-    ]
+    "for": 4.4
    },
    "says": "A second video shows what was built, and stops at what the agent decided without asking. There were ten. Two are here for you to judge. The other eight were accepted.",
    "picks": [
