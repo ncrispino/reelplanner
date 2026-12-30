@@ -284,6 +284,7 @@ It stops at the first that takes it.
   ok(await until(() => servingPid() === 0), "a server that is stopped takes its record with it");
   const op2 = rp("open", sdir, "--port", String(sport));
   detached.push(servingPid());
+  await new Promise((r) => setTimeout(r, 100)); // `open` held this process up: let it see that the stopped server closed the connection it kept
   const keptBox = await boxNow();
   ok(op2.status === 0 && servingPid() !== detached[0] && keptBox.replies.length === 1 && keptBox.replies[0].value === "The queue" && keptBox.read === 0 && (await (await fetch(`${sbase}/main`)).text()).includes("Written before the restart."),
     "after its server has stopped, open starts one again: the page and what was sent from it are as they were", op2.stdout + op2.stderr);

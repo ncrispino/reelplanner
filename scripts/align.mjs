@@ -13,6 +13,7 @@
 //        reelplanner align check <dir> [--done]
 //        reelplanner align change [<dir>] [--base <ref> | --pr <number | URL>] [--repo <dir>]
 //        reelplanner align map [<dir>] [--out <file.html> | --take <dir> | --quiz <file.html> [--at <box>]] [--repo <dir>]
+//        reelplanner align record <dir>
 //        reelplanner align say <dir> "<words>" [--to <note number>] [--at <box>]
 //        reelplanner align canon [--repo <dir>]
 //        reelplanner align pin <dir> [--box <box>] [--accept <path:from-to>=<code>]…
@@ -47,6 +48,10 @@
 //         watches run, draws on and edits, and which `change` shows a change on, before and after. --out writes a map's
 //         page as one file that opens with no server (it holds the code it shows);
 //         --take makes what was drawn for a change the repo's map, once the change is in this checkout.
+// record  runs what the session's flow.json says, on the code before its change and after it (or on the code as it is), each
+//         from an empty home folder of its own, and keeps what really happened in run.json: what was printed, the files on
+//         disk, what a browser showed. The page then shows that run (docs/align.md, "A real run"). It runs the change's own
+//         code on this machine, so for a pull request from someone else, read it first.
 // say     the agent's answer on a map's page: to the note numbered --to, at the box --at.
 // canon makes .reelplanner/canon/page.html: the one page of what is true of this repo's code, kept across sessions
 //         (a session's page is scratch). On it, and on any free page, data-at="path:from-to" on an element names the
@@ -79,6 +84,7 @@ import { ROOT, rpDirOf, repoRoot, serverUp, realPath } from "./lib/env.mjs";
 import { slugOf, repoTop } from "./lib/explainer.mjs";
 import { loadAlign, checkAlign, tally, mainHtml, pageHtml, STATUSES, BUILDS, readShown, pinSession, readInbox, addReply, takeInbox, markRead, MAX_REPLY,
   startWatch, endWatch, readWatch, markServing, endServing, servingPort, surfaceHtml, BOARD, sessionId, loadChange } from "./lib/align.mjs";
+import { record, runFile } from "./lib/align-run.mjs";
 import { DECISIONS, decisionsFile, filesIn, isHere, localChange, pullChange, putChange, readChanges, toldBy } from "./lib/align-change.mjs";
 import { TIERS } from "./lib/align-review.mjs";
 import { changeRoutes, cspOf, sentReview } from "./lib/align-routes.mjs";
@@ -275,6 +281,14 @@ under a drawing of the path (<svg class="dg">; the classes are listed at the top
   next: reelplanner align serve ${rel(dir)} --detach     the page; a session's page links to it too
         reelplanner align pin ${rel(dir)}                after checking what it says against the lines it names`);
   process.exit(0);
+}
+
+if (cmd === "record") {
+  // what the code really does, before and after: run, and kept
+  if (!target) die("which one? reelplanner align record <dir>"); const { dir, repo } = session(); if (!isMap(dir)) die(`${rel(dir)}: no map there: a run is shown on a map's page (\`align map\`, \`align change\`)`);
+  const change = readChanges(dir)[0] || null; console.log(`running ${change ? "the code before the change, then the code after it" : "the code as it is"}`);
+  try { await record(dir, repo, change, { say: console.log }); } catch (e) { die(e.message); }
+  console.log(`✓ ${rel(runFile(dir))}   ${Math.round(statSync(runFile(dir)).size / 1024)} KB\n  read what each step did against what flow.json says of it, then: reelplanner align check ${rel(dir)}`); process.exit(0);
 }
 
 if (cmd === "map") {

@@ -7,7 +7,8 @@
   their parts and play a real case step by step. `align change` shows a change or a pull request on it as before and after, walks through what each part
   means, and marks what the agent chose on its own. You draw on it, add, connect, rewrite or cross out boxes, and the
   agent changes the code and answers on the page (`align say`). Every changed line is in a box, beside the drawing or
-  shown as unexplained. `align map <dir> --out <file>` makes one file that opens on a phone. This repo's own map is in
+  shown as unexplained. `align record` runs the code before and after a change and the page opens on what really happened:
+  the real page, terminal, folders and files, step by step. `align map <dir> --out <file>` makes one file that opens on a phone. This repo's own map is in
   `.reelplanner/canon/` ([docs/align.md](docs/align.md)).
 - **A change on an align page, and what the agent decided in it** (#69). `reelplanner align change` puts the work in
   your checkout on a page, and `align change --pr <number or URL>` a pull request, on a new page or one you have open.

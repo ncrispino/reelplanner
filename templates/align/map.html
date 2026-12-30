@@ -77,12 +77,13 @@ textarea{display:block;width:100%;resize:none;height:48px;padding:11px 13px;font
 @media(max-width:1180px){#app{grid-template-columns:minmax(0,1fr) 360px}#words{padding:22px 20px}#foot{padding-inline:20px 14px}#top,#run{padding-inline:16px}}
 @media(max-width:860px){html,body{height:auto}#app{display:block;height:auto}header{position:sticky;top:0;z-index:9;height:54px;padding:0 10px 0 16px;gap:8px}#crumbs{font-size:16px;gap:7px}header .b{padding:4px 11px}#stage{display:block}#top{padding:10px 16px;min-height:0}#top .seg:first-child{flex:1}#top .seg:first-child button{flex:1}#top .gap{flex-basis:100%;height:0;margin-top:-8px}#top [data-tool]{flex:1 1 auto}#top button{text-align:center;justify-content:center}#top .lead{display:block;order:-1;flex-basis:100%;margin:2px 0 4px;font-size:16.5px;line-height:1.4}#view{overflow:auto hidden;padding:0;border-bottom:1px solid var(--line)}#run{border-top:0;border-bottom:1px solid var(--line);padding:10px 16px}#run p{font-size:17px;flex-basis:100%}aside{border:0;display:block}#words{overflow:visible;padding:22px 16px 26px}#foot{position:sticky;bottom:0;z-index:8;background:var(--bg);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}#says{position:sticky;top:60px;margin:0 16px}.k{right:-6px}body.playing #run{position:fixed;left:0;right:0;bottom:0;z-index:10;border:0;border-top:2px solid var(--ink);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:8px}body.playing #foot{display:none}body.playing aside{padding-bottom:220px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/*RUN_CSS*/
 </style>
 </head>
 <body>
 <div id="app">
 <header><nav id="crumbs" aria-label="Where you are"></nav><button type="button" class="b" id="notes">Notes</button><a class="b" id="other" hidden></a><button type="button" class="b go" id="finish" hidden>Finish</button></header>
-<main id="stage"><div id="top"></div><div id="says" role="status" hidden></div><div id="view"><div id="world"></div></div><div id="run"></div></main>
+<main id="stage"><div id="top"></div><div id="says" role="status" hidden></div><div id="view"><div id="world"></div></div><div id="desk"></div><div id="run"></div></main>
 <aside><div id="words" tabindex="-1"></div><div id="foot"><div id="about"></div><textarea id="say" maxlength="1500" placeholder="Ask, or say what should be different" aria-label="Ask, or say what should be different"></textarea><div class="row" id="acts" hidden><button type="button" class="b me" id="add">Add note</button><button type="button" class="t" id="undo" hidden>Take the mark off</button></div><p class="q" id="state" role="status"></p><div class="row" id="nav"></div></div></aside>
 </div>
 <script type="application/json" id="data">/*DATA*/</script>
@@ -204,6 +205,7 @@ const rest = (el) => el.querySelectorAll("[data-do]").forEach((e) => pose(e, 1))
 const mineOn = (p) => N.filter((x) => x.p === p && p), callsIn = (p) => D.decisions.filter((d) => d.stops && d.box && (d.box === p || d.box.startsWith(`${p}/`))), stand = (d) => answers[d.id]?.mark === d.mark ? answers[d.id].answer : d.state, open = (d) => !["keep", "adjust"].includes(stand(d));
 let links = [];
 function draw() {
+  document.body.classList.toggle("live", live()); if (live()) return desk();
   const scene = layout(), old = D.change ? sceneOf(S.at, "was") : null, cur = D.change ? sceneOf(S.at, "now") : null, world = $("world"), by = new Map(G.list.map((x) => [x.id, x])), key = (l) => `${l.from}>${l.to}>${l.says || ""}`;
   world.style.width = `${G.W}px`; world.style.height = `${G.H}px`; world.className = S.tool || "";
   const lit = D.change && G.list.some((x) => state.has(x.p) || inner.has(x.p)), oldL = new Set((old?.links || []).map(key)), newL = new Set((cur?.links || []).map(key)), pairs = {};
@@ -218,7 +220,7 @@ function draw() {
     if (t) { labels += t; G.put.push([x - 15, y - 15, 30, 30]); } else if (l.says) later.push([l.says, ps, c]);
   }
   for (const x of later) labels += label(...x);
-  for (const x of N) if (x.ink && x.at === S.at) svg += `<path class="ink" d="M${x.ink.map(ofCell).join("L")}"/>`;
+  for (const x of N) if (x.ink && !x.step && x.at === S.at) svg += `<path class="ink" d="M${x.ink.map(ofCell).join("L")}"/>`;
   if (S.ink) svg += `<path class="ink" id="wet" d="M${S.ink.map(ofCell).join("L")}"/>`;
   const boxesHtml = G.list.map((x, i) => {
     const { n, p } = x, st = x.ghost ? "gone" : S.side === "was" && state.get(p) === "gone" ? "gone" : S.side === "was" ? (state.has(p) || inner.has(p) ? "old" : "") : state.get(p) || (inner.has(p) ? "inside" : ""), dim = lit && !st && S.sel !== p, mine = mineOn(p), edit = mine.find((m) => m.kind === "edit"), cs = p && S.side === "now" ? callsIn(p) : [], opens = !!n.inside && !x.ghost;
@@ -259,8 +261,8 @@ function crumbs() {
   $("crumbs").innerHTML = parts.length ? [`<button type="button" data-go="">${esc(title)}</button>`, ...parts.map((_, i) => { const p = parts.slice(0, i + 1).join("/"); return i === parts.length - 1 ? `<h1>${esc(nameOf(p))}</h1>` : `<button type="button" data-go="${esc(p)}">${esc(nameOf(p))}</button>`; })].slice(narrow() ? -2 : 0).join("<i>›</i>") : `<h1>${esc(title)}</h1>`;
 }
 function top() {
-  const both = D.change && D.before && (sceneOf(S.at, "was") || !S.at), tools = [["pen", "Draw"], ["box", "Add a box"], ["link", "Connect"]];
-  $("top").innerHTML = `${S.at ? `<button type="button" class="b" data-go="${esc(up(S.at))}">← Back out</button>` : ""}${both ? `<div class="seg" role="group" aria-label="Which side of the change"><button type="button" data-side="was" aria-pressed="${S.side === "was"}">Before</button><button type="button" data-side="now" aria-pressed="${S.side === "now"}">After</button></div>` : ""}<span class="gap"></span>${tools.map(([k, t]) => `<button type="button" class="b" data-tool="${k}" aria-pressed="${S.tool === k}">${t}</button>`).join("")}${!S.at && (D.walk?.says || D.map.says) ? `<p class="lead">${esc(D.walk?.says || D.map.says)}</p>` : ""}`;
+  const both = live() ? D.run.was : D.change && D.before && (sceneOf(S.at, "was") || !S.at), tools = [["pen", "Draw"], ...(live() ? [] : [["box", "Add a box"], ["link", "Connect"]])];
+  $("top").innerHTML = `${S.at ? `<button type="button" class="b" data-go="${esc(up(S.at))}">← Back out</button>` : ""}${both ? `<div class="seg" role="group" aria-label="Which side of the change"><button type="button" data-side="was" aria-pressed="${S.side === "was"}">Before</button><button type="button" data-side="now" aria-pressed="${S.side === "now"}">After</button></div>` : ""}<span class="gap"></span>${D.run ? `<div class="seg view" role="group" aria-label="What to look at"><button type="button" data-desk aria-pressed="${live()}">What happens</button><button type="button" data-map aria-pressed="${!live()}">The code</button></div>` : ""}${tools.map(([k, t]) => `<button type="button" class="b" data-tool="${k}" aria-pressed="${S.tool === k}">${t}</button>`).join("")}${!S.at && (D.walk?.says || D.map.says) ? `<p class="lead">${esc(D.walk?.says || D.map.says)}</p>` : ""}`;
 }
 
 // ── watching it run ──
@@ -270,6 +272,7 @@ const storiesHere = () => sceneOf(S.at)?.stories || [];
 const far = () => { const p = D.change && !S.at && stops[0] ? up(stops[0].node) : ""; return p && sceneOf(p)?.stories?.length ? p : ""; };
 function hush() { clearTimeout(clock); clock = null; cancelAnimationFrame(frame); try { speechSynthesis.cancel(); } catch {} document.querySelector(".tok")?.remove(); S.story = null; }
 function runbar() {
+  if (live()) return steps();
   const r = $("run"), list = storiesHere(), s = list.find((x) => x.id === S.story), f = far();
   document.body.classList.toggle("playing", !!s); r.hidden = !list.length && !f; if (r.hidden) return;
   if (!s) { r.innerHTML = `<span class="w">${f ? "Watch what changed" : "Watch it run"}</span>${f ? sceneOf(f).stories.map((x, i) => `<button type="button" class="b ${i ? "" : "go"}" data-story="${esc(x.id)}" data-in="${esc(f)}">▶ ${esc(x.name)}</button>`).join("") : list.map((x) => `<button type="button" class="b" data-story="${esc(x.id)}">▶ ${esc(x.name)}</button>`).join("")}`; return; }
@@ -358,14 +361,14 @@ function notesHtml() {
   const said = D.decisions.filter((d) => answers[d.id]?.mark === d.mark); return `<h2>Your notes</h2>${N.length || said.length || idea ? "" : `<p class="lead">None yet. Draw on the picture, rewrite a box, or type below.</p>`}${fresh.length || (D.alone && (judged || idea)) ? `<div class="row" style="margin:14px 0">${D.alone ? '<button type="button" class="b me" id="copy">Copy them all</button>' : `<button type="button" class="b me" id="send">Send ${fresh.length === 1 ? "it" : `all ${fresh.length}`} to the agent</button>${D.change?.number ? '<button type="button" class="b" id="hold">Keep for the GitHub review</button>' : ""}`}</div>` : ""}${[...N].reverse().map(noteHtml).join("")}${said.map((d) => `<div class="mynote"><p class="q">${esc(d.id)}: ${md(d.chose)}</p><p>${answers[d.id].answer === "keep" ? "Keep it" : `Change it: ${esc(answers[d.id].words)}`}</p><div class="row"><span class="q">${D.alone ? "Kept in this browser" : "Sent"}</span>${d.box ? `<button type="button" class="t" data-box="${esc(d.box)}">Show me</button>` : ""}</div></div>`).join("")}${idea ? `<div class="mynote"><p class="q">What you thought it does</p><p>${esc(idea)}</p></div>` : ""}`;
 }
 function editing(p) { const n = now.get(p); return `<h2>${esc(n.name)}</h2><p class="q">Write what it should do. The agent changes the code to match, then the picture.</p><textarea id="rewrite" class="big" maxlength="900" style="margin:12px 0">${esc(n.says)}</textarea><div class="row"><button type="button" class="b me" data-rewrite="${esc(p)}">Ask for this</button><button type="button" class="t" data-box="${esc(p)}">Leave it as it is</button></div>`; }
-function words() { $("words").innerHTML = S.page === "notes" ? notesHtml() : S.page === "edit" ? editing(S.sel || S.at) : S.sel ? boxHtml(S.sel) : sceneHtml(); rest($("words")); const now_ = `${S.at}|${S.sel}|${S.side}`; if (now_ !== shown_) { shown_ = now_; $("words").querySelectorAll(".big .lk").forEach((e) => act(e, 250)); } }
+function words() { $("words").innerHTML = S.page === "notes" ? notesHtml() : S.page === "edit" ? editing(S.sel || S.at) : S.page === "call" ? callHtml() : live() && S.told ? stepHtml() : S.sel ? boxHtml(S.sel) : sceneHtml(); rest($("words")); const now_ = `${S.at}|${S.sel}|${S.side}`; if (now_ !== shown_) { shown_ = now_; $("words").querySelectorAll(".big .lk").forEach((e) => act(e, 250)); } }
 let shown_ = "";
 function foot() {
-  const t = S.target, about = t ? t.label : S.sel ? nameOf(S.sel) : S.at ? nameOf(S.at) : "the whole picture";
+  const t = S.target, about = t ? t.label : S.sel ? nameOf(S.sel) : S.at ? nameOf(S.at) : live() && S.told ? stepName() : "the whole picture";
   $("about").innerHTML = `<span>About</span><b>${esc(about)}</b>${t || S.sel ? '<button type="button" data-clear aria-label="About the whole picture instead">×</button>' : ""}`; $("undo").hidden = !S.ink;
   $("acts").hidden = !$("say").value.trim() && !t;
   const i = S.walk ?? -1, on = D.change && stops.length, here = S.sel && stops[i]?.node === S.sel;
-  $("nav").innerHTML = !on || S.page === "notes" ? "" : here ? `<button type="button" class="b" data-stop-at="${i - 1}" ${i > 0 ? "" : 'data-home="1"'}>Back</button><span class="q">${i + 1} of ${stops.length}</span>${i < stops.length - 1 ? `<button type="button" class="b go" data-stop-at="${i + 1}">Next</button>` : '<button type="button" class="b go" data-home="1">Done</button>'}` : `<button type="button" class="b go" data-stop-at="${Math.max(0, stops.findIndex((s) => !did.has(s.node)))}">${did.size && stops.some((s) => !did.has(s.node)) ? "Carry on" : "Walk me through it"}</button>`;
+  $("nav").innerHTML = !on || live() || S.page === "notes" ? "" : here ? `<button type="button" class="b" data-stop-at="${i - 1}" ${i > 0 ? "" : 'data-home="1"'}>Back</button><span class="q">${i + 1} of ${stops.length}</span>${i < stops.length - 1 ? `<button type="button" class="b go" data-stop-at="${i + 1}">Next</button>` : '<button type="button" class="b go" data-home="1">Done</button>'}` : `<button type="button" class="b go" data-stop-at="${Math.max(0, stops.findIndex((s) => !did.has(s.node)))}">${did.size && stops.some((s) => !did.has(s.node)) ? "Carry on" : "Walk me through it"}</button>`;
   const fresh = N.filter((x) => !x.n && !x.kept).length + (D.alone ? D.decisions.filter((d) => answers[d.id]?.mark === d.mark).length : 0); $("notes").textContent = fresh ? `Notes (${fresh})` : "Notes"; $("notes").setAttribute("aria-pressed", String(S.page === "notes"));
 }
 function render() { crumbs(); top(); draw(); runbar(); words(); foot(); }
@@ -384,7 +387,7 @@ function photo(x) {
   for (const l of links) g.stroke(new Path2D(bend(l.ps))); for (const q of G.list) { g.clearRect(q.x, q.y, G.w, q.h); g.strokeRect(q.x, q.y, G.w, q.h); g.fillText(q.n.name, q.x + 10, q.y + q.h / 2, G.w - 20); }
   g.strokeStyle = col("--me"); g.lineWidth = 4; g.stroke(new Path2D(`M${x.ink.map(ofCell).join("L")}`)); return c.toDataURL("image/png");
 }
-async function mark(x) { const m = { fig: x.at || "", title: nameOf(x.at || ""), part: x.about || "", at: x.p ? placesOf(x.p) : x.touched ? x.touched.map(placesOf).join(" ").slice(0, 900) : x.line || "", body: worded(x) }; if (x.ink) { m.ink = { shape: "pen", pts: x.ink.slice(0, 600) }; if (x.png) m.picture = (await post("picture", { png: x.png })).picture; } return m; }
+async function mark(x) { const m = { fig: x.at || "", title: nameOf(x.at || ""), part: x.about || "", at: x.p ? placesOf(x.p) : x.touched ? x.touched.map(placesOf).join(" ").slice(0, 900) : x.line || codeAt(x.step), body: worded(x) }; if (x.ink) { m.ink = { shape: "pen", pts: x.ink.slice(0, 600).map((q) => (x.step ? q.map((v) => v * 100) : q)) }; if (x.png) m.picture = (await post("picture", { png: x.png })).picture; } return m; }
 async function deliver(hold) {
   const list = N.filter((x) => !x.n && !x.kept), say = (t) => { $("state").textContent = t; }; say("Sending…");
   try { for (const x of list) { const m = await mark(x); if (hold) { await post("keep", { pr: D.change.number, mark: m }); x.kept = true; } else x.n = (await post("reply", { kind: "text", about: (x.about || nameOf(x.at || "")).slice(0, 190), value: m.body, mark: m })).n; delete x.png; save(); } say(hold ? "Kept. They go to GitHub when you finish the review." : watched ? "Sent. The agent is watching for notes." : "Sent. The agent isn't watching right now, so tell it in its chat that you left notes."); }
@@ -394,10 +397,10 @@ async function deliver(hold) {
 let watched = false;
 async function hear() { if (D.alone || !D.served) return; try { const b = await (await fetch("inbox", { cache: "no-store" })).json(); sent = b.replies.map((r) => ({ ...r, read: r.n <= b.read })); watched = b.watch?.live; for (const x of N) if (x.n && !sent.some((r) => r.n === x.n)) delete x.n; } catch {} }
 function add(x) { N.push({ id: Date.now().toString(36) + N.length, ...x }); save(); }
-function addNote() {
+async function addNote() {
   const text = $("say").value.trim(), t = S.target || {}; if (!text && t.kind !== "cut") return $("say").focus();
-  const p = t.p !== undefined ? t.p : S.sel || S.at || null, base = { at: S.at, p, text, about: t.label || (p ? nameOf(p) : "the whole picture") };
-  const x = { ...base, ...t, kind: t.kind || "note", text }; delete x.label; if (S.ink) { x.ink = S.ink; if (!D.alone) try { x.png = photo(x); } catch {} } add(x);
+  const p = t.p !== undefined ? t.p : S.sel || S.at || null, base = { at: S.at, p, text, about: t.label || (p ? nameOf(p) : live() && S.told ? stepName() : "the whole picture") };
+  const x = { ...base, ...t, kind: t.kind || "note", text }; delete x.label; if (live() && (S.told || S.ink)) x.step = D.run.flow.steps[S.i].id + "/" + rside(); if (S.ink) { x.ink = S.ink; if (!D.alone) try { x.png = x.step ? await deskPhoto(x) : photo(x); } catch {} } add(x);
   $("say").value = ""; S.ink = null; S.target = null; S.tool = null; $("say").blur(); render(); if (narrow() && (x.ink || x.cell || x.to)) $("view").scrollIntoView({ block: "nearest" }); $("state").textContent = D.alone ? "Added. Copy your notes when you're done." : "Added. Send your notes when you're done.";
 }
 function plainText() {
@@ -411,9 +414,10 @@ async function answer(d, what, words = "") {
 }
 const words_ = () => { const y = $("words").scrollTop; words(); $("words").scrollTop = y; foot(); };
 
+/*RUN_JS*/
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("button,summary,a"); if (!t) return; const d = t.dataset;
-  if (d.go !== undefined) return go(d.go);
+  if (onDesk(t, d)) return; if (d.go !== undefined) return go(d.go);
   if (d.again !== undefined) return act(t.querySelector(".lk"));
   if (d.box) { const p = d.box; if (up(p) === S.at || p === S.at) { S.sel = p === S.at ? null : p; S.page = null; render(); } else go(up(p), { sel: p }); return; }
   if (t.classList.contains("n")) {
@@ -424,7 +428,7 @@ document.addEventListener("click", async (e) => {
   }
   if (d.cell) { const cell = d.cell.split(",").map(Number); S.target = { kind: "add", cell, p: null, label: "a new box" }; S.tool = null; render(); $("state").textContent = "Name it, then say what it does."; return $("say").focus(); }
   if (d.side) { if (S.side === d.side) return; const st = S.story; S.side = d.side; if (S.at && !sceneOf(S.at)) S.at = up(S.at); hush(); crumbs(); top(); draw(); words_(); if (st && storiesHere().some((x) => x.id === st)) play(st); else runbar(); return; }
-  if (d.tool) { const y = scrollY; S.tool = S.tool === d.tool ? null : d.tool; S.from = null; hush(); top(); draw(); runbar(); if (narrow()) scrollTo(0, y); $("state").textContent = { pen: "Draw anywhere on the picture.", box: "Pick where it goes.", link: "Pick the box it starts from." }[S.tool] || ""; return; }
+  if (d.tool) { const y = scrollY; S.tool = S.tool === d.tool ? null : d.tool; S.from = null; hush(); top(); draw(); runbar(); if (narrow()) scrollTo(0, y); $("state").textContent = { pen: "Draw anywhere on it.", box: "Pick where it goes.", link: "Pick the box it starts from." }[S.tool] || ""; return; }
   if (d.story) { if (d.in) go(d.in); return play(d.story); }
   if (d.run) { const n = Number(d.run), s = storiesHere().find((x) => x.id === S.story); if (n) return play(S.story, S.step + n, false); if (clock || S.moving) { clearTimeout(clock); clock = null; cancelAnimationFrame(frame); S.moving = false; try { speechSynthesis.cancel(); } catch {} return runbar(); } return play(S.story, S.step >= s.steps.length - 1 ? 0 : S.step + 1); }
   if (d.aloud !== undefined) { aloud = !aloud; if (S.story) play(S.story, S.step); return; }
@@ -437,7 +441,7 @@ document.addEventListener("click", async (e) => {
   if (d.cut) { S.target = { kind: "cut", p: d.cut, label: `taking out ${nameOf(d.cut)}` }; foot(); $("state").textContent = "Why? You can leave it empty."; return $("say").focus(); }
   if (d.line) { S.target = { kind: "line", line: d.line, old: !!d.old, label: d.line.split("/").pop() }; foot(); return $("say").focus(); }
   if (d.del) { N = N.filter((x) => x.id !== d.del); save(); draw(); return words_(); }
-  if (d.see) { const x = N.find((q) => q.id === d.see); return go(x.at, { sel: x.p && x.p !== x.at ? x.p : null }); }
+  if (d.see) { const x = N.find((q) => q.id === d.see); if (x.step && D.run) { const [id, side] = x.step.split("/"); S.side = side; S.live = true; S.at = ""; S.sel = null; S.page = null; S.told = true; S.i = Math.max(0, D.run.flow.steps.findIndex((q) => q.id === id)); return render(); } return go(x.at, { sel: x.p && x.p !== x.at ? x.p : null }); }
   if (d.ans) { const c = D.decisions.find((q) => q.id === t.closest("[data-d]").dataset.d); if (d.ans === "keep") return answer(c, "keep"); S.target = { decision: c, p: null, label: `changing ${c.id}` }; foot(); $("state").textContent = "What should it do instead?"; return $("say").focus(); }
   if (t.id === "said") { const v = $("idea").value.trim(); if (!v) return $("idea").focus(); idea = v; save(); if (!D.alone && D.served) { try { await post("reply", { kind: "text", about: "Their picture of the change, before seeing it", value: v }); await hear(); } catch (x) { $("state").textContent = `Not sent: ${x.message}`; } } return words_(); }
   if (t.id === "notes") { S.page = S.page === "notes" ? null : "notes"; words(); foot(); if (narrow()) $("words").scrollIntoView(); return; }
@@ -451,7 +455,7 @@ document.addEventListener("click", async (e) => {
 document.addEventListener("pointerover", (e) => { const n = e.pointerType === "mouse" && e.target.closest?.(".n"); if (n && !n.contains(e.relatedTarget) && !S.story && !S.tool) { const l = n.querySelector(".lk"); if (!moving.has(l)) act(l); } });
 $("say").addEventListener("input", foot);
 $("say").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("add").click(); } });
-document.addEventListener("keydown", (e) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; if (e.key === "Escape") { if (S.tool) { S.tool = null; top(); draw(); } else if (S.story) { hush(); draw(); runbar(); } else if (S.sel) { S.sel = null; render(); } else if (S.at) go(up(S.at)); } else if (/^Arrow(Left|Right)$/.test(e.key) && S.story) document.querySelector(`[data-run="${e.key === "ArrowLeft" ? -1 : 1}"]`)?.click(); });
+document.addEventListener("keydown", (e) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return; if (e.key === "Escape" && $("sheet")) return $("sheet").remove(); if (live() && !$("sheet") && /^Arrow(Left|Right)$/.test(e.key)) return toStep(S.i + (e.key === "ArrowLeft" ? -1 : 1)); if (e.key === "Escape") { if (S.tool) { S.tool = null; top(); draw(); } else if (S.story) { hush(); draw(); runbar(); } else if (S.sel) { S.sel = null; render(); } else if (S.at) go(up(S.at)); } else if (/^Arrow(Left|Right)$/.test(e.key) && S.story) document.querySelector(`[data-run="${e.key === "ArrowLeft" ? -1 : 1}"]`)?.click(); });
 // drawing: with the pen on, or with a mouse from an empty place, so a partner that can use the mouse can draw too
 { const world = $("world"); let pts = null, id = null; const at = (e) => { const r = world.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   world.addEventListener("pointerdown", (e) => { if (e.button || S.tool === "link" || S.tool === "box") return; if (S.tool !== "pen" && (e.pointerType !== "mouse" || e.target.closest(".n"))) return; hush(); pts = [at(e)]; id = e.pointerId; if (S.tool === "pen") e.preventDefault(); });

@@ -227,6 +227,15 @@ included, so you can watch the old behaviour and then the new. "Walk me through 
 says what each means for you. What the agent chose without asking is in yellow on the box it is in, with Keep it and Change
 it. You can first say what you think the change does; the agent compares.
 
+**A real run.** Where a change does something that can be run, the page opens on that instead of the drawing: the real page in a
+browser, the terminal, the folders and the server, laid out by what matters in this case. `align record <dir>` runs what
+`flow.json` describes twice, on the code before the change and on the code after it, each from an empty home folder, and keeps
+what happened in `run.json`. You take each step by pressing its button on the thing it acts on. A file goes because it
+went, and a page says "not found" because it did. Open any folder or file for what was in it, switch to Before or After at the
+same step, and draw on any of it. Parts that differ between the two are marked; that is worked out, not written. The drawing
+is one press away, under "The code". What stands in for something real, such as a week that was not waited for, is said on
+the page. Recording runs the change's own code on your machine, so read a stranger's pull request first.
+
 **Changing it.** Everything you do is in blue: draw on the picture, add a box, connect two, rewrite what a box should do,
 cross one out, or comment on a line. The agent gets your words, the box, its code and a picture of a mark. It changes the
 code, then the drawing, and answers on the page at the box it is about (`align say`). You never edit code there, and what

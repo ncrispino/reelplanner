@@ -23,6 +23,7 @@ import { rpDirOf } from "./env.mjs";
 import { filesIn, readChanges, textAt } from "./align-change.mjs";
 import { hides, masked } from "./align-pins.mjs";
 import { alike, readLook } from "./align-look.mjs";
+import { readFlow, readRun, checkFlow, flowMark } from "./align-run.mjs";
 import { MAX_SHOWN, checkChange, loadChange, readShown } from "./align.mjs";
 
 export const KINDS = { person: "someone", action: "something the code does", question: "a choice the code makes", store: "something kept: a file, a table, a queue", screen: "something a person sees", agent: "a coding agent", outside: "not this repo's: a service, a tool" };
@@ -119,6 +120,7 @@ export function mapData(dir, repo) {
   out.files = [...new Set([...places.values()].flat().map((p) => p.path))];
   for (const { path, node } of boxesOf(map)) for (const p of places.get(path)) if (!change && node.seen && !p.error && p.ref in node.seen && node.seen[p.ref] !== seenOf(now(p.path), p)) out.stale.push(path);
   out.stale = [...new Set(out.stale)];
+  out.run = runData(dir, repo, change);
   if (!change) return out;
 
   const was = reader(repo, change.prefix.was), old = before || map, oldPlaces = placed(old, was), files = filesIn(repo, change);
@@ -158,6 +160,17 @@ export function mapData(dir, repo) {
     return { id: c.id, box, about: c.about, chose: c.chose, insteadOf: c.insteadOf, why: c.why, because: c.because, stops: c.stops, state: c.state, words: c.words, mark: c.mark };
   });
   return out;
+}
+/** What a real run did (lib/align-run.mjs), with the lines each step stands on and which of them the change made. */
+function runData(dir, repo, change) {
+  const flow = readFlow(dir), run = flow && readRun(dir); if (!run || flow.error || checkFlow(flow).length) return null;
+  const files = change ? filesIn(repo, change) : [], code = {};
+  for (const side of change ? ["was", "now"] : ["now"]) {
+    const read = reader(repo, change?.prefix[side] || ""), hit = new Map(files.map((f) => [side === "now" ? f.path : f.from || f.path, new Set(f.hunks.flatMap((h) => h.lines.filter((l) => l.t === (side === "now" ? "+" : "-")).map((l) => (side === "now" ? l.n : l.o))))]));
+    for (const s of flow.steps) (code[s.id] ||= {})[side] = ((Array.isArray(s.code) ? s.code : s.code?.[side]) || []).map((ref) => { const p = placeOf(ref), text = read(p.path), at = text === null ? { error: "no such file" } : spanOf(text, p.sel); if (at.error) return { ref, error: at.error }; const lines = masked(text).split("\n").slice(at.from - 1, at.to).map((t, i) => [at.from + i, t, hit.get(p.path)?.has(at.from + i) ? 1 : 0]); return { file: p.path, lines: lines.slice(0, 24), more: Math.max(0, lines.length - 24) }; });
+  }
+  const { links, bin, setup, end, ...said } = flow;
+  return { flow: { ...said, steps: flow.steps.map(({ run: a, open: b, shown, film, wait, ...s }) => s) }, was: run.was, now: run.now, texts: run.texts, when: run.when, old: run.mark !== flowMark(flow), code };
 }
 function codeOfBoxes(places, read) {
   const out = {};
@@ -242,6 +255,7 @@ export function checkMap(dir, repo, { done = false } = {}) {
     if ((lines || moved) && !stops.get(p)?.says) note(p, `${lines ? `${lines} changed lines` : "it changed"}, and walk.json does not say what that means`, done);
     if (lines && before && !moved && n) note(p, "its code changed and its words did not: say in the walk that it does the same as before, or correct the box");
   }
+  const flow = readFlow(dir); if (flow) { for (const e of checkFlow(flow)) bad("flow.json", e); if (!readRun(dir)) note("flow.json", "nothing recorded yet: `align record <dir>` runs it", done); else if (data.run?.old) note("flow.json", "what it runs has changed since it was recorded: `align record <dir>` again", done); for (const [id, c] of Object.entries(data.run?.code || {})) for (const side of ["was", "now"]) for (const x of c[side] || []) if (x.error) bad(`flow.json, ${id}, code (${side})`, `${x.ref}: ${x.error}`); }
   const seen = loadChange(dir, repo); if (seen) checkChange({ change: seen }, { done, out, bad });
   return out;
 }
@@ -255,20 +269,21 @@ export function sayOn(dir, { says, to = null, at = null }) { const t = { n: read
 /** The files a map's page is made from, to look at for changes. */
 export function mapFiles(dir, repo) {
   const { map, change } = tried(() => loadMap(dir, repo)) || {};
-  return [...["map.json", "before.json", "walk.json", "talk.jsonl", "change.json", "decisions.md"].map((f) => join(dir, f)), canonMap(repo), ...(map && !change?.head ? [...new Set(boxesOf(map).flatMap((b) => (b.node.at || []).map((r) => join(repo, placeOf(r).path))))] : []), ...(map ? boxesOf(map).filter((b) => b.node.show).map((b) => join(dir, b.node.show)) : [])];
+  return [...["map.json", "before.json", "walk.json", "flow.json", "run.json", "talk.jsonl", "change.json", "decisions.md"].map((f) => join(dir, f)), canonMap(repo), ...(map && !change?.head ? [...new Set(boxesOf(map).flatMap((b) => (b.node.at || []).map((r) => join(repo, placeOf(r).path))))] : []), ...(map ? boxesOf(map).filter((b) => b.node.show).map((b) => join(dir, b.node.show)) : [])];
 }
 /** The files of the folder a map shows, by the names it shows them by. */
 export const shownBy = (dir, repo) => new Set(boxesOf(loadMap(dir, repo).map).concat(boxesOf(loadMap(dir, repo).before)).map((b) => b.node.show).filter(Boolean));
 
 const inPage = (data) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const part = (f) => readFileSync(new URL(`../../templates/align/${f}`, import.meta.url), "utf8");
 /** The page: templates/align/map.html with its data in it. `alone`: a file to open anywhere, with no server behind it. */
 export function mapPage(template, dir, repo, { served = "", alone = false, nav = null } = {}) {
   const data = { ...mapData(dir, repo), served, alone, nav, talk: readTalk(dir) };
   if (alone) data.media = Object.fromEntries([...shownBy(dir, repo)].map((f) => [f, readShown(dir, f)]).filter(([, x]) => !x.error && x.size <= MAX_SHOWN && !x.type.startsWith("text/html")).map(([f, x]) => [f, `data:${x.type.split(";")[0]};base64,${readFileSync(x.path).toString("base64")}`]));
   const name = data.change ? data.walk?.title || data.change.title || data.change.branch || "What changed" : data.map.title;
   const fonts = alone ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">' : "";
-  return template.replace("<!--TITLE-->", () => esc(name)).replace("<!--FONTS-->", () => fonts).replace("/*DATA*/", () => inPage(data));
+  return template.replace("<!--TITLE-->", () => esc(name)).replace("<!--FONTS-->", () => fonts).replace("/*RUN_CSS*/", () => part("run.css")).replace("/*RUN_JS*/", () => part("run.js")).replace("/*DATA*/", () => inPage(data));
 }
 /** What `align map` starts a repo's map from. */
 export const NEW_MAP = (title) => writeMap({ title, says: "What this is for, in one sentence.", nodes: [], links: [], stories: [], beside: [{ name: "Tests", at: ["test/**", "tests/**", "**/*.test.*", "**/*.spec.*"] }, { name: "Docs", at: ["**/*.md"] }] });

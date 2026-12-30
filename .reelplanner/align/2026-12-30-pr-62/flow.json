@@ -1,0 +1,183 @@
+{
+ "title": "A review page, left open for a week",
+ "work": "my-app",
+ "links": [
+  "node_modules"
+ ],
+ "bin": {
+  "reelplanner": "node \"$CODE/bin/reelplanner.mjs\"",
+  "reel": "node \"$CODE/bin/reel.mjs\""
+ },
+ "setup": [
+  "git init -q && mkdir videos && cp -r \"$CODE/videos/l1-upload-resume\" videos/upload-resume",
+  "reel init . --name my-app --kind brownfield",
+  "git add -A && git commit -qm start"
+ ],
+ "end": [
+  "reelplanner review --stop"
+ ],
+ "panes": [
+  {
+   "id": "web",
+   "kind": "page",
+   "name": "Your browser"
+  },
+  {
+   "id": "term",
+   "kind": "terminal",
+   "name": "Terminal",
+   "says": "The agent runs these"
+  },
+  {
+   "id": "serv",
+   "kind": "facts",
+   "name": "Server",
+   "path": "$WORK/.reelplanner/inbox/.server.json",
+   "alive": "pid",
+   "facts": {
+    "out": "sends the page from"
+   }
+  },
+  {
+   "id": "temp",
+   "kind": "files",
+   "name": "Temporary folder",
+   "path": "$TMPDIR"
+  },
+  {
+   "id": "home",
+   "kind": "files",
+   "name": "reelplanner's own folder",
+   "path": "$HOME/.reelplanner/review",
+   "choice": "A2"
+  }
+ ],
+ "desk": {
+  "areas": [
+   "web web web term term",
+   "web web web term term",
+   "web web web serv serv",
+   "temp temp home home home"
+  ],
+  "rows": [
+   3,
+   2,
+   3,
+   5
+  ]
+ },
+ "steps": [
+  {
+   "id": "open",
+   "name": "The review is opened",
+   "when": "Monday",
+   "in": "term",
+   "press": "Run it",
+   "run": "reelplanner review videos/upload-resume --detach --no-open --no-notify",
+   "says": {
+    "was": "The agent opens a video for review. Its page is packed into the system's temporary folder, and a server sends it from there.",
+    "now": "The agent opens a video for review. Its page is packed into a folder in your home, and a server sends it from there."
+   },
+   "code": [
+    "scripts/review.mjs#const out = packedDir"
+   ]
+  },
+  {
+   "id": "watch",
+   "name": "You watch it",
+   "in": "web",
+   "press": "Open the page",
+   "open": "http://127.0.0.1:8787/?project=upload-resume",
+   "film": {
+    "press": "[data-act=poster-play]",
+    "after": 2,
+    "for": 6
+   },
+   "says": "You open the page, and the video plays."
+  },
+  {
+   "id": "week",
+   "name": "A week passes",
+   "when": "A week later",
+   "in": "temp",
+   "press": "Let a week pass",
+   "run": "find \"$HOME/.reelplanner/review\" \"$TMPDIR\" -type f -exec touch -a -d '7 days ago' {} + 2>/dev/null; find \"$TMPDIR\" -type f -atime +3 -delete; find \"$TMPDIR\" -mindepth 1 -type d -empty -delete",
+   "shown": "find \"$TMPDIR\" -type f -atime +3 -delete",
+   "says": {
+    "was": "macOS clears temporary files nobody has read for a few days. The page goes with them, and the server doesn't notice.",
+    "now": "macOS clears temporary files nobody has read for a few days. There is nothing of ours in there, so the page stays."
+   }
+  },
+  {
+   "id": "back",
+   "name": "You come back",
+   "in": "web",
+   "press": "Reload the page",
+   "open": "http://127.0.0.1:8787/?project=upload-resume",
+   "film": {
+    "now": {
+     "press": "[data-act=poster-play]",
+     "after": 2,
+     "for": 6
+    }
+   },
+   "says": {
+    "was": "The server is still running, so it answers. It has nothing to send, so you get two words.",
+    "now": "The page is still there, and it plays."
+   },
+   "code": [
+    "scripts/review.mjs#if (!existsSync(file)) {"
+   ]
+  },
+  {
+   "id": "lost",
+   "name": "The folder is deleted",
+   "when": "Later",
+   "in": "home",
+   "press": "Delete the page's folder",
+   "run": "rm -rf \"$HOME/.reelplanner/review\" \"$TMPDIR/reelplanner-review\"",
+   "says": {
+    "was": "Now suppose the page's folder is deleted some other way. Here it had already gone.",
+    "now": "Now suppose the page's folder is deleted some other way. The server is still running, over nothing."
+   }
+  },
+  {
+   "id": "told",
+   "name": "What you are told",
+   "in": "web",
+   "press": "Reload the page",
+   "choice": "A1",
+   "open": "http://127.0.0.1:8787/?project=upload-resume",
+   "says": {
+    "was": "Still two words. Nothing says what happened, or what to do about it.",
+    "now": "This time the page says what happened, and gives the command that puts it back."
+   },
+   "code": [
+    "scripts/review.mjs#if (!existsSync(file)) {"
+   ]
+  },
+  {
+   "id": "again",
+   "name": "It is packed again",
+   "in": "term",
+   "press": "Run it again",
+   "run": "reelplanner review videos/upload-resume --detach --no-open --no-notify",
+   "says": {
+    "was": "Running the command again puts the page back, and doesn't mention that it had gone.",
+    "now": "Running the command puts the page back, and says that it had gone."
+   },
+   "code": [
+    "scripts/review.mjs#if (running) {"
+   ]
+  },
+  {
+   "id": "plays",
+   "name": "It plays again",
+   "in": "web",
+   "press": "Reload the page",
+   "open": "http://127.0.0.1:8787/?project=upload-resume",
+   "says": "You reload, and the video is there again."
+  }
+ ],
+ "note": "The week was made by hand: every file was marked as last read seven days ago, then files nobody had read for three days were deleted, which is what macOS does to its temporary folder."
+}
