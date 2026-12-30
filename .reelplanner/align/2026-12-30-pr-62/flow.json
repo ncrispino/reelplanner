@@ -50,7 +50,7 @@
    "kind": "files",
    "name": "reelplanner's own folder",
    "path": "$HOME/.reelplanner/review",
-   "ages": 3
+   "ages": 9999
   }
  ],
  "desk": {
@@ -201,5 +201,9 @@
    "says": "You reload, and the video is there again."
   }
  ],
- "note": "The week was made by hand: every file was marked as last read seven days ago, then files nobody had read for three days were deleted, which is what macOS does to its temporary folder."
+ "note": "The week was made by hand: every file was marked as last read seven days ago, then files nobody had read for three days were deleted, which is what macOS does to its temporary folder.",
+ "tag": {
+  "is": "fixed",
+  "says": "Fixed"
+ }
 }

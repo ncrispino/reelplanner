@@ -167,10 +167,10 @@ function runData(dir, repo, change, name) {
   const seen = flow.was && flow.now ? { id: `case/${name}`, base: flow.was, head: flow.now } : change, files = seen ? filesIn(repo, seen) : [], code = {};
   for (const side of run.was ? ["was", "now"] : ["now"]) {
     const read = reader(repo, rev(side)), hit = new Map(files.map((f) => [side === "now" ? f.path : f.from || f.path, new Set(f.hunks.flatMap((h) => h.lines.filter((l) => l.t === (side === "now" ? "+" : "-")).map((l) => (side === "now" ? l.n : l.o))))]));
-    for (const s of flow.steps) (code[s.id] ||= {})[side] = ((Array.isArray(s.code) ? s.code : s.code?.[side]) || []).map((ref) => { const p = placeOf(ref), text = read(p.path), at = text === null ? { error: "no such file" } : spanOf(text, p.sel); if (at.error) return { ref, error: at.error }; const lines = masked(text).split("\n").slice(at.from - 1, at.to).map((t, i) => [at.from + i, t, hit.get(p.path)?.has(at.from + i) ? 1 : 0]); return { file: p.path, lines: lines.slice(0, 24), more: Math.max(0, lines.length - 24) }; });
+    for (const s of flow.steps) (code[s.id] ||= {})[side] = ((Array.isArray(s.code) ? s.code : s.code?.[side]) || []).map((ref) => { const p = placeOf(ref), text = read(p.path), at = text === null ? { error: "no such file" } : spanOf(text, p.sel); if (at.error) return { ref, error: at.error }; const lines = masked(text).split("\n").slice(at.from - 1, at.to).map((t, i) => [at.from + i, t, hit.get(p.path)?.has(at.from + i) ? 1 : 0]); return { ref, file: p.path, lines: lines.slice(0, 24), more: Math.max(0, lines.length - 24) }; });
   }
   const { links, bin, setup, end, ...said } = flow;
-  return { name, flow: { ...said, steps: flow.steps.map(({ run: a, open: b, shown, film, wait, ...s }) => s) }, was: run.was, now: run.now, texts: run.texts, when: run.when, old: run.mark !== flowMark(flow), code };
+  return { name, flow: { ...said, steps: flow.steps.map(({ run: a, open: b, shown, film, wait, then, each, picks, ...s }) => ({ ...s, ...(each ? { each: { of: each.of } } : {}), ...(picks ? { picks: picks.map(({ crop, options, ...q }) => ({ ...q, options: options.map(({ id, name: n, says }) => ({ id, name: n, says })) })) } : {}) })) }, was: run.was, now: run.now, texts: run.texts, when: run.when, old: run.mark !== flowMark(flow), code };
 }
 function codeOfBoxes(places, read) {
   const out = {};

@@ -58,7 +58,7 @@
    "kind": "files",
    "name": "reelplanner's own folder",
    "path": "$HOME/.reelplanner/review",
-   "ages": 3
+   "ages": 9999
   }
  ],
  "desk": {
@@ -144,5 +144,9 @@
     "now": "The page is there."
    }
   }
- ]
+ ],
+ "tag": {
+  "is": "later",
+  "says": "Fixed later"
+ }
 }

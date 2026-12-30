@@ -8,7 +8,8 @@
   means, and marks what the agent chose on its own. You draw on it, add, connect, rewrite or cross out boxes, and the
   agent changes the code and answers on the page (`align say`). Every changed line is in a box, beside the drawing or
   shown as unexplained. `align record` runs the code before and after a change and the page opens on what really happened:
-  the real page, terminal, folders and files, step by step, in one case or several. `align map <dir> --out <file>` makes one file that opens on a phone. This repo's own map is in
+  the real page, terminal, folders and files, step by step, in one case or several. Where the person decided something in
+  the case, the reader decides it too, and sees what each answer led to. `align map <dir> --out <file>` makes one file that opens on a phone. This repo's own map is in
   `.reelplanner/canon/` ([docs/align.md](docs/align.md)).
 - **A review server from before an update no longer puts pages back in the temporary folder.** `review --detach` starts the
   repo's server again, at the same address, on `~/.reelplanner/review/`, where nothing clears the page, and says so. A

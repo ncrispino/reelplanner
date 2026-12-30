@@ -10,6 +10,13 @@
 //   (a list: { path, at: "the key it is under", show: ["key"], last: 12 })
 //   desk: { areas: ["web web term", …], rows: [3, 2] },
 //   steps: [{ id, name, when, in: "<pane it acts on>", types: "<terminal that shows its command>", press, run | open, do, film, says, code: ["path#name"], choice }] }
+// A step the person decides in has `picks`: [{ id, real: "<the option the case went on with>", ask, options: [{ id, name, says, open, do }] }], each option
+// opened on its own so the page can show where it leads. `each: { of: "<step>", run }`, on that step or a later one, runs a
+// command once for every option (its $PICK and $OPTION) on a copy of the machine as it was before the step.
+// `near` is the part of the page that matters (a selector, or [x, y, width] as shares), shown close up on a phone; `spot` is a
+// selector: what the person presses to take the next step.
+// `then` is done after what is shown. `because: { "path#name": ["<step>", "<pick>"] }` ties code to an answer. A case can carry `tag: { is: "fixed" |
+// "later" | "broken", says }`, `ask: { who, says, about }` (kept in view), and `same: true` when both sides do the same: only one is run.
 // `says`, `code`, `press` and `name` may be { was, now }. In a command: $HOME, $TMPDIR, $WORK (an empty folder to work
 // in), $CODE (this side's code) and $OLD (the code at `old`); each side has its own of each, away from the person's.
 import { spawn, execFileSync } from "node:child_process";
@@ -31,7 +38,7 @@ export const readFlow = (dir, name) => { const f = flowFile(dir, name); return e
 export const readRun = (dir, name) => (existsSync(runFile(dir, name)) ? tried(() => JSON.parse(readFileSync(runFile(dir, name), "utf8"))) : null);
 const of = (v, side) => (v && typeof v === "object" && !Array.isArray(v) ? v[side] : v);
 /** The part of a flow a recording depends on: words can be changed without running it again. */
-export const flowMark = (f) => createHash("sha1").update(JSON.stringify([f.was, f.now, f.old, f.window, f.links, f.bin, f.setup, (f.panes || []).map((p) => [p.id, p.kind, p.path, p.facts, p.alive, p.at, p.show, p.last]), (f.steps || []).map((s) => [s.id, s.run, s.open, s.do, s.film])])).digest("hex").slice(0, 10);
+export const flowMark = (f) => createHash("sha1").update(JSON.stringify([f.was, f.now, f.old, f.window, f.links, f.bin, f.setup, (f.panes || []).map((p) => [p.id, p.kind, p.path, p.facts, p.alive, p.at, p.show, p.last, ...(p.ends || p.more ? [p.ends, p.more] : [])]), (f.steps || []).map((s) => [s.id, s.run, s.open, s.do, s.film, ...(s.picks || s.each || s.near || s.spot || s.then || s.within ? [(s.picks || []).map((q) => [q.id, q.options.map((o) => [o.id, o.open, o.do])]), s.each, s.near, s.spot, s.then, s.within] : [])])])).digest("hex").slice(0, 10);
 
 /** What is wrong with a flow: ["…"]. */
 export function checkFlow(f) {
@@ -40,7 +47,9 @@ export function checkFlow(f) {
   for (const p of f.panes || []) { if (!/^[a-z][a-z0-9]*$/.test(p.id || "")) out.push(`pane "${p.id}": an id is small letters and digits`); if (!(p.kind in PANES)) out.push(`${p.id}: kind "${p.kind}": one of ${Object.keys(PANES).join(", ")}`); if (["files", "facts", "list"].includes(p.kind) && !p.path) out.push(`${p.id}: path: what it reads`); if (!p.name) out.push(`${p.id}: a name a newcomer knows it by`); }
   const areas = (f.desk?.areas || []).map((r) => r.split(/\s+/)); if (areas.length) { if (new Set(areas.map((r) => r.length)).size > 1) out.push("desk.areas: each row has as many places as the next"); for (const a of new Set(areas.flat())) if (!ids.has(a)) out.push(`desk.areas: no pane "${a}"`); for (const i of ids) if (!areas.flat().includes(i)) out.push(`desk.areas: ${i} has no place`); }
   if (!(f.steps?.length > 1)) out.push("steps: two or more"); const seen = new Set();
-  for (const s of f.steps || []) { if (!s.id || seen.has(s.id)) out.push(`step "${s.id}": an id of its own`); seen.add(s.id); for (const x of new Set([of(s.in, "was"), of(s.in, "now")])) if (!ids.has(x)) out.push(`${s.id}: in "${x}": no such pane`); if (s.types && !ids.has(s.types)) out.push(`${s.id}: types "${s.types}": no such pane`); if (!s.run === !s.open) out.push(`${s.id}: either run (a command) or open (an address)`); for (const side of ["was", "now"]) if (!of(s.says, side)) out.push(`${s.id}: says: what happened${typeof s.says === "object" ? `, ${side} too` : ""}`); if (!s.name) out.push(`${s.id}: a name of two to four words`); }
+  for (const s of f.steps || []) { if (!s.id || seen.has(s.id)) out.push(`step "${s.id}": an id of its own`); seen.add(s.id); for (const x of new Set([of(s.in, "was"), of(s.in, "now")])) if (!ids.has(x)) out.push(`${s.id}: in "${x}": no such pane`); if (s.types && !ids.has(s.types)) out.push(`${s.id}: types "${s.types}": no such pane`); if (!s.run === !s.open) out.push(`${s.id}: either run (a command) or open (an address)`); for (const side of ["was", "now"]) if (!of(s.says, side)) out.push(`${s.id}: says: what happened${typeof s.says === "object" ? `, ${side} too` : ""}`); if (!s.name) out.push(`${s.id}: a name of two to four words`);
+    for (const q of s.picks || []) { if (!q.id || !q.ask || !(q.options?.length > 1)) out.push(`${s.id}: a pick has an id, what is asked, and two options or more`); else if (!q.options.some((o) => o.id === q.real)) out.push(`${s.id}, ${q.id}: real: which option the case went on with`); }
+    if (s.each && !(s.each.run && f.steps.some((x) => x.id === s.each.of && x.picks))) out.push(`${s.id}: each: { of: "<a step with picks>", run: "<command>" }`); }
   return out;
 }
 
@@ -68,7 +77,7 @@ function tree(root, texts, clean) {
 }
 
 /** Run a flow on one side. `put(dir)` writes that side's code into dir. */
-async function side(flow, name, put, browser, say, root) {
+async function side(flow, name, put, browser, say, root, alt) {
   const at = { HOME: join(root, "home"), TMPDIR: join(root, "T"), WORK: join(root, "home", flow.work || "my-app"), CODE: join(root, "code"), OLD: join(root, "old"), BIN: join(root, "bin") }, texts = {}, steps = [];
   for (const d of Object.values(at)) mkdirSync(d, { recursive: true }); await put.code(at.CODE); if (put.old) await put.old(at.OLD);
   const env = { ...at, PATH: `${at.BIN}:${dirname(process.execPath)}:/usr/local/bin:/usr/bin:/bin`, LANG: "C.UTF-8", TERM: "dumb", NO_COLOR: "1", GIT_AUTHOR_NAME: "you", GIT_AUTHOR_EMAIL: "you@example.com", GIT_COMMITTER_NAME: "you", GIT_COMMITTER_EMAIL: "you@example.com" }; delete env.BIN; if (!put.old) delete env.OLD;
@@ -77,10 +86,12 @@ async function side(flow, name, put, browser, say, root) {
   // what is shown never names this machine's folders
   const clean = (s) => String(s).replaceAll(at.WORK, `~/${basename(at.WORK)}`).replaceAll(at.CODE, "$CODE").replaceAll(at.OLD, "$OLD").replaceAll(at.HOME, "~").replaceAll(at.TMPDIR, "$TMPDIR").replaceAll(root, "").replaceAll(process.execPath, "node").replace(/\u001b\[[0-9;]*m/g, "");
   const page = await browser.newPage({ viewport: flow.window || { width: 820, height: 500 }, deviceScaleFactor: 1.5 });
+  // the list's own words for an entry this one ends: "D-021: Side panel"
+  const word = (p, all, e, k) => { const v = e[k]; if (k !== p.ends) return clean(Array.isArray(v) ? v.map((x) => x?.label || x).join(" · ") : v ?? ""); return [v].flat().filter(Boolean).map((id) => { const x = all.find((q) => q[p.show[0]] === id); return x ? `${id}: ${x[p.show.at(-1)]}` : id; }).join(", "); };
   const look = () => Object.fromEntries(flow.panes.filter((p) => p.path).map((p) => {
     if (p.kind === "files") return [p.id, tree(fill(p.path), texts, clean)];
     const f = found(fill(p.path)), v = f && tried(() => JSON.parse(readFileSync(f, "utf8"))); if (!v) return [p.id, null];
-    if (p.kind === "list") { const all = (p.at ? v[p.at] : v) || [], keep = p.last || 12; return [p.id, { total: all.length, rows: all.slice(-keep).map((e) => (p.show || Object.keys(e).slice(0, 3)).map((k) => clean(e[k] ?? "").slice(0, 400))) }]; }
+    if (p.kind === "list") { const all = (p.at ? v[p.at] : v) || [], keep = p.last || 12; return [p.id, { total: all.length, rows: all.slice(-keep).map((e) => [...(p.show || Object.keys(e).slice(0, 3)), ...(p.ends ? [p.ends] : []), ...(p.more || [])].map((k) => word(p, all, e, k).slice(0, 400))) }]; }
     const up = p.alive && v[p.alive] ? tried(() => process.kill(v[p.alive], 0)) === true : undefined;
     return [p.id, { up, rows: Object.entries(p.facts || {}).map(([k, label]) => [label, clean(v[k] ?? "")]) }]; }));
   try {
@@ -88,13 +99,33 @@ async function side(flow, name, put, browser, say, root) {
     let start = look();
     for (const s of flow.steps) {
       const step = { id: s.id };
+      if (s.each) {   // what each answer would have led to, on a copy: the run itself goes on with the real one
+        step.each = {}; const home = join(alt, "home"), work = join(home, basename(at.WORK)), said = (t) => clean(String(t).replaceAll(alt, root));
+        for (const q of flow.steps.find((x) => x.id === s.each.of).picks) for (const o of q.options) {
+          rmSync(alt, { recursive: true, force: true }); mkdirSync(alt, { recursive: true }); execFileSync("cp", ["-a", at.HOME, home]);
+          const r = await sh(s.each.run, { cwd: work, env: { ...env, HOME: home, WORK: work, PICK: q.id, OPTION: o.id } }), had = { ...at }; Object.assign(at, { HOME: home, WORK: work });
+          const v = Object.fromEntries(flow.panes.filter((p) => p.kind === "list").map((p) => [p.id, look()[p.id]])); Object.assign(at, had);
+          step.each[`${q.id}/${o.id}`] = { out: said(r.out).split("\n").filter(Boolean).slice(0, 12), code: r.code, panes: v }; if (r.code) say(`  ${q.id}/${o.id}: ended with ${r.code}: ${said(r.out).slice(-300)}`);
+        } rmSync(alt, { recursive: true, force: true });
+      }
       if (s.run) { const cmd = of(s.run, name), r = await sh(cmd, { cwd: at.WORK, env }), lines = clean(r.out).split("\n"); if (lines.at(-1) === "") lines.pop(); Object.assign(step, { cmd: clean(s.shown || cmd), out: lines.slice(0, MAX_OUT), cut: Math.max(0, lines.length - MAX_OUT), code: r.code, ms: r.ms }); }
       else {
-        const url = fill(of(s.open, name)), res = await page.goto(url, { waitUntil: "load", timeout: 20000 }).catch((e) => ({ err: e.message.split("\n")[0] })); await page.waitForTimeout(s.wait ?? 1200); if (!res?.err && s.do) await acted(page, s.do, fill);
+        // (a step that opens "same" goes on with the page as it was left)
+        const same = of(s.open, name) === "same", url = same ? page.url() : fill(of(s.open, name)), res = same ? { status: () => 200 } : await page.goto(url, { waitUntil: "load", timeout: 20000 }).catch((e) => ({ err: e.message.split("\n")[0] })); if (!same) await page.waitForTimeout(s.wait ?? 1200); if (!res?.err && s.do) await acted(page, s.do, fill);
         const text = res?.err ? "" : await page.evaluate(() => document.body?.innerText || ""), jpg = async (q = 72) => `data:image/jpeg;base64,${(await page.screenshot({ type: "jpeg", quality: q })).toString("base64")}`;
         Object.assign(step, { url: clean(url), status: res?.err ? 0 : res.status(), err: res?.err ? clean(res.err) : undefined, title: await page.title().catch(() => ""), text: clean(text).slice(0, 700) });
         if (!res?.err) step.shot = await jpg();
         const film = s.film?.for ? s.film : of(s.film, name); if (!res?.err && film) { step.film = await filmed(page, film, root, fill); step.shot = await jpg(); }
+        const box = async (q) => { const b = await page.locator(q).first().boundingBox().catch(() => null), w = page.viewportSize(); return b && [b.x / w.width, b.y / w.height, b.width / w.width, b.height / w.height].map((n) => +n.toFixed(4)); };
+        if (s.near) step.near = Array.isArray(s.near) ? s.near : await box(s.near); if (s.spot) { step.spot = await box(s.spot); if (!step.spot) throw new Error(`${s.id}: spot: nothing at ${s.spot}`); }
+        if (s.then) await acted(page, s.then, fill); // done, and not shown: what the reader does on the page instead
+        // the words of a page held inside this one, when it says something is wrong
+        if (s.within) step.within = clean((await Promise.all(page.frames().slice(1).map((f) => f.evaluate(() => document.body?.innerText || "").catch(() => "")))).join(" ").trim()).slice(0, 300);
+      }
+      if (s.picks?.some((q) => q.options.some((o) => o.open))) {
+        step.picks = {}; const other = await browser.newContext({ viewport: flow.window || { width: 820, height: 500 }, deviceScaleFactor: 1.5 });
+        for (const q of s.picks) for (const o of q.options) { if (!o.open) continue; const p2 = await other.newPage(); await p2.goto(fill(o.open), { waitUntil: "load" }); await p2.waitForTimeout(800); await acted(p2, o.do || [], fill); const it = q.crop ? p2.locator(q.crop).first() : p2; step.picks[`${q.id}/${o.id}`] = `data:image/jpeg;base64,${(await it.screenshot({ type: "jpeg", quality: 66 })).toString("base64")}`; await p2.close(); }
+        await other.close();
       }
       step.panes = look(); steps.push(step); say(`  ${name === "was" ? "before" : "after"}  ${s.id.padEnd(12)} ${s.run ? `exit ${step.code}, ${step.ms} ms` : step.err || `HTTP ${step.status}`}`);
     }
@@ -125,9 +156,9 @@ export async function record(dir, repo, change, { say = () => {}, name: which = 
   const here = async (to) => { const list = git("ls-files", "-co", "--exclude-standard", "-z").toString().split("\0").filter((f) => f && existsSync(join(repo, f)) && statSync(join(repo, f)).isFile()); execFileSync("tar", ["x", "-C", to], { input: execFileSync("tar", ["c", "-C", repo, "--null", "-T", "-"], { input: list.join("\0"), maxBuffer: 1 << 30 }), maxBuffer: 1 << 30 }); links(to); };
   const { chromium } = await import("playwright-core"); // only a recording needs a browser, and it is slow to load
   const browser = await chromium.launch(launchOpts()), out = { mark: flowMark(flow), when: new Date().toISOString(), texts: {}, was: null, now: null };
-  const was = flow.was || change?.base, head = flow.now || change?.head, old = flow.old && from(flow.old), root = realpathSync(mkdtempSync(join(tmpdir(), "rp-run-"))); // the same place for both, so a name made from a path is the same too
+  const was = flow.same ? null : flow.was || change?.base, head = flow.now || change?.head, old = flow.old && from(flow.old), root = realpathSync(mkdtempSync(join(tmpdir(), "rp-run-"))), alt = `${root}-each`; // the same place for both, so a name made from a path is the same too
   try {
-    for (const [name, code] of [...(was ? [["was", from(was)]] : []), ["now", head ? from(head) : here]]) { const { texts, ...r } = await side(flow, name, { code, old }, browser, say, root); Object.assign(out.texts, texts); out[name] = r; }
-  } finally { await browser.close(); rmSync(root, { recursive: true, force: true }); }
+    for (const [name, code] of [...(was ? [["was", from(was)]] : []), ["now", head ? from(head) : here]]) { const { texts, ...r } = await side(flow, name, { code, old }, browser, say, root, alt); Object.assign(out.texts, texts); out[name] = r; }
+  } finally { await browser.close(); for (const d of [root, alt]) rmSync(d, { recursive: true, force: true }); }
   writeFileSync(runFile(dir, which), `${JSON.stringify(out)}\n`); return out;
 }

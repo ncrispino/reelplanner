@@ -311,6 +311,18 @@ what differs between two recorded steps, so nothing on it is invented. For examp
   ones that would surprise the person: an older version still running, half of it missing. Say so where the change does
   not help. A case can name its own commits, `was` and `now` (with `sides: { was, now }` for what to call them), and a
   third, `old`, whose code is at `$OLD`.
+- Say what each case comes to with `tag: { is: "fixed" | "later" | "broken", says }`. `same: true` runs one side only, for
+  a case the change does not touch. `ask: { who, says, about }` is the request in the person's words: large at the start, and in
+  view all the way.
+- **Where the person decided something, let the reader decide it.** `picks` on that step: `[{ id, ask, plain, real, options: [{
+  id, name, says, open, do }] }]`, the words as they were asked, `plain` for a reader new to it. Each option's page is
+  recorded, and `each: { of: "<that step>", run }` on it or a later step runs a command once per option (`$PICK`, `$OPTION`)
+  on a copy of the machine, so the page shows what their answer does. `real` is the one the case went on with; what comes
+  after is that one's, and the page says so. `because: { "path#name": ["<step>", "<pick>"] }` ties code to an answer.
+- End on the thing working, pressed by the reader: `spot` is a selector for what they press on the page as it stands, and
+  the next step, with `open: "same"`, films what it does.
+- `near` (a selector, or `[x, y, width]` in shares) is the part of the page that matters, shown close up. A step can have a
+  `desk` of its own, when one thing is worth the whole of it. `look: { <files pane>: "folder" }` opens a folder.
 - With no change to show, such as for the canon, one side is run: the code as it is.
 - Say in `note` what stands in for something, such as time moved by hand. `shown` is the part of a long command that is shown.
 - Then read `run.json` against your words. A sentence the recording does not bear out is wrong: change the sentence.

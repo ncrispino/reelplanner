@@ -1,6 +1,6 @@
 {
  "title": "One file goes missing",
- "note": "One file was deleted by hand. This is what the code does today; pull request 62 didn't change it.",
+ "note": "One file was deleted by hand. Pull request 62 didn't change this, so it is the same before and after, and only the code after it was run.",
  "work": "my-app",
  "links": [
   "node_modules"
@@ -78,14 +78,14 @@
   {
    "id": "gone",
    "name": "One file is deleted",
-   "in": {
-    "was": "temp",
-    "now": "home"
-   },
+   "in": "home",
    "press": "Delete the video's own page",
    "run": "rm $(find \"$HOME/.reelplanner/review\" \"$TMPDIR\" -path '*/upload-resume/index.html' 2>/dev/null)",
    "shown": "rm …/upload-resume/index.html",
-   "says": "One file goes: the video's own page. The review page around it is still there."
+   "says": "One file goes: index.html, the video's own page. The review page around it is still there.",
+   "look": {
+    "home": "upload-resume"
+   }
   },
   {
    "id": "see",
@@ -101,7 +101,14 @@
      "wait": 1.5
     }
    ],
-   "says": "The review page opens as if all were well, with no video in it. The explanation is only for when the whole page has gone, so nothing tells you what is wrong."
+   "says": "The review page opens as if all were well, with no video in it. The explanation is only for when the whole page has gone, so nothing tells you what is wrong.",
+   "within": true,
+   "near": ".stage"
   }
- ]
+ ],
+ "tag": {
+  "is": "broken",
+  "says": "Still broken"
+ },
+ "same": true
 }

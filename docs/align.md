@@ -235,7 +235,9 @@ went, and a page says "not found" because it did. Open any folder or file for wh
 same step, and draw on any of it. Parts that differ between the two are marked; that is worked out, not written. The drawing
 is one press away, under "The code". What stands in for something real, such as a week that was not waited for, is said on
 the page. A session can hold more than one case (`flow-<name>.json`), such as an older version still running, picked above the
-picture. The repo's own map can open on one too: this repo's follows one idea from a comment on a video to the feature in
+picture, each saying whether the change fixes it. Where the person decided something in the case, you decide it too: every answer was
+run when the case was recorded, so you see where yours leads and what it leaves in the decision log. What was built after
+it is the real answer's, and the page says so. The repo's own map can open on one too: this repo's follows one idea from a comment on a video to the feature in
 use. Recording runs the change's own code on your machine, so read a stranger's pull request first.
 
 **Changing it.** Everything you do is in blue: draw on the picture, add a box, connect two, rewrite what a box should do,
